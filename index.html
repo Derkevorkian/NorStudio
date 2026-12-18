@@ -192,6 +192,10 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 .edfoot button{min-height:48px}
 #edTwin{background:#000;color:var(--y);border-color:#000}
 #edPos{grid-template-columns:repeat(3,minmax(0,1fr))}
+#edFPre{grid-template-columns:repeat(5,minmax(0,1fr))}
+#edFPre button{font-size:13px;padding:0 4px}
+#edDragM{grid-template-columns:repeat(2,minmax(0,1fr))}
+#edDragM button{font-size:13px;padding:0 6px}
 @media(max-width:860px){.modal.ed{overflow:auto}.modal.ed>div{height:auto}.edgrid{grid-template-columns:minmax(0,1fr)}.edctl{border-left:0}.edfoot{grid-template-columns:minmax(0,1fr) minmax(0,1fr);position:sticky;bottom:0}}
 #edCv{display:block;width:min(100%,calc((100vh - 220px) * var(--arn)));height:auto;aspect-ratio:var(--ar);flex:none;background:#222;touch-action:none;cursor:grab;border-radius:4px}
 @media(max-width:860px){#edCv{width:min(100%,calc(72vh * var(--arn)))}.edstage{justify-content:flex-start}}
@@ -588,6 +592,16 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
      <p class="hint" style="margin:4px 0 0">Le texte de chaque slide est commun aux 3 propositions ; la mise en page, elle, ne change que sur ce visuel (et s’applique à toutes ses slides).</p>
     </div>
     <p class="hint" id="edPhotoHint" hidden>Agrandissez la photo pour pouvoir la déplacer : à 100 %, elle remplit juste le cadre.</p>
+    <div class="photoonly">
+     <label>Cadre de la photo (zone visible)</label>
+     <div class="sl"><span>Largeur</span><input type="range" id="edFW" min="120" max="1080" step="4" aria-label="Largeur du cadre"></div>
+     <div class="sl"><span>Hauteur</span><input type="range" id="edFH" min="120" max="1350" step="4" aria-label="Hauteur du cadre"></div>
+     <div class="sl"><span>Position X</span><input type="range" id="edFX" min="-300" max="1080" step="4" aria-label="Position horizontale du cadre"></div>
+     <div class="sl"><span>Position Y</span><input type="range" id="edFY" min="-300" max="1350" step="4" aria-label="Position verticale du cadre"></div>
+     <div class="seg" id="edFPre"><button type="button" data-r="1:1">Carré</button><button type="button" data-r="4:5">4:5</button><button type="button" data-r="9:16">Vertical</button><button type="button" data-r="16:9">Horizontal</button><button type="button" data-r="full">Plein cadre</button></div>
+     <label>À la souris, glisser déplace</label>
+     <div class="seg" id="edDragM"><button type="button" data-m="crop">L'image dans le cadre</button><button type="button" data-m="frame">Le cadre entier</button></div>
+    </div>
     <div class="logoonly"><label>Emplacement du logo</label><div class="seg" id="edPos"><button type="button" data-pos="left">Haut gauche</button><button type="button" data-pos="center">Haut centre</button><button type="button" data-pos="right">Haut droite</button></div><p class="hint" style="margin:4px 0 0">Logo toujours sans contour ni fond blanc.</p></div>
     <label id="edPosLbl">Position</label>
     <div class="sl"><span>Horizontal</span><input type="range" id="edX" min="-700" max="700" step="2" aria-label="Décalage horizontal"></div>
@@ -704,7 +718,19 @@ function drawCover(ctx, src, box, zoom, fx, fy, ox = 0, oy = 0){
   ctx.restore();
 }
 
+/* every photo drawn on a visual has its own editor entry: photo (main), photo2, photo3... with
+   crop (dx, dy, scale) and frame (bx, by, bw, bh: position and size of the photo area itself) */
+let PHOTO_N = 0;
+const photoKey = n => n ? 'photo' + (n + 1) : 'photo';
+function frameOverride(b){ const pe = ED?.[photoKey(PHOTO_N)]; if (pe?.bw){ b.x = pe.bx; b.y = pe.by; b.w = pe.bw; b.h = pe.bh; } return b; }
 function drawPhoto(ctx, v, box = {x:0,y:0,w:W,h:H}, light = false){
+  const n = PHOTO_N++, key = photoKey(n), pe = ED?.[key], orig = box;
+  if (pe?.bw){
+    /* a resized full-page photo leaves the page background visible around it */
+    if (orig.x <= 0 && orig.y <= 0 && orig.w >= W && orig.h >= H){ ctx.fillStyle = light ? WHITE : BLACK; ctx.fillRect(0, 0, W, H); }
+    box = {x:pe.bx, y:pe.by, w:pe.bw, h:pe.bh};
+  }
+  BOXES[key] = {x:box.x, y:box.y, w:box.w, h:box.h};
   if (!CUR){
     const g = ctx.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
     if (light){ g.addColorStop(0,'#bdbdb8'); g.addColorStop(1,'#7d7d78'); }
@@ -721,10 +747,8 @@ function drawPhoto(ctx, v, box = {x:0,y:0,w:W,h:H}, light = false){
   let zoom = (v.fx0 != null ? 1 : +$('zoom').value/100) * (v.zoom||1);
   /* "serré visage": tighter crop on the upper third, where faces usually are */
   if (FX.tight){ zoom *= 1.4; fy = Math.min(fy, .24); }
-  const pe = ED?.photo;
   if (pe?.scale) zoom *= Math.max(1, pe.scale);
   drawCover(ctx, src, box, zoom, fx, fy, pe?.dx || 0, pe?.dy || 0);
-  BOXES.photo ||= {x:box.x, y:box.y, w:box.w, h:box.h};
   if (FX.vig){
     const cx = box.x + box.w/2, cy = box.y + box.h*.42, r = Math.hypot(box.w, box.h) * .62;
     const g = ctx.createRadialGradient(cx, cy, r * .35, cx, cy, r);
@@ -747,7 +771,7 @@ function noise(){
 }
 /* draw one particular photo (collages) */
 function photoOf(ctx, img, v, box, light){ const keep = CUR; CUR = img; drawPhoto(ctx, v, box, light); CUR = keep; }
-function frameBox(ctx, b, color, w){ ctx.fillStyle = color; ctx.fillRect(b.x - w, b.y - w, b.w + w*2, b.h + w*2); }
+function frameBox(ctx, b, color, w){ frameOverride(b); ctx.fillStyle = color; ctx.fillRect(b.x - w, b.y - w, b.w + w*2, b.h + w*2); }
 /* thin white / yellow contour around the whole visual */
 function drawFrame(ctx){
   const c = FX.frameY ? Y : FX.frameW ? WHITE : null; if (!c) return;
@@ -1282,7 +1306,7 @@ function renderDeclaration(ctx, v){
    (top bar, like / comment / share buttons on the right, caption at the bottom); colour logo top right */
 const SAFE = {top:250, bottom:420, right:150};
 const STORY_N = {
-  _:[['Plein écran', 'Photo plein cadre, dégradé noir, texte sous le milieu de l’écran.'], ['Bandeau noir', 'Photo plein cadre, bandeau noir sous le texte.'], ['Photo + fond noir', 'Photo en haut, texte sur fond noir.']],
+  _:[['Plein écran', 'Photo plein cadre 9:16, dégradé noir, texte sous le milieu de l’écran.'], ['Grand cadre vertical', 'Grande photo verticale encadrée, texte en dessous sur fond noir.'], ['Photo + fond noir', 'Photo sur les deux tiers haut, texte sur fond noir.']],
   commem:[['Fondu blanc', 'Photo en haut fondue dans le blanc, texte noir, logo noir.'], ['Photo encadrée', 'Photo encadrée sur fond blanc, texte noir.'], ['Bandeau blanc', 'Photo plein cadre éclaircie, bandeau blanc sous le texte.']],
   declaration:[['Photo + texte', 'Photo en haut, grand texte blanc sur noir.'], ['Texte seul', 'Grand texte blanc sur fond noir.'], ['Photo assombrie', 'Photo noir et blanc assombrie derrière le texte.']]
 };
@@ -1305,7 +1329,11 @@ function renderStory(ctx, v, i){
     if (CUR && i === 2){ drawPhoto(ctx, {...v, bw:true, bri:.5}); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H); }
   } else if (i === 2){
     ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
-    drawPhoto(ctx, v, {x:0, y:0, w:W, h:top0 - 40}); vGrad(ctx, top0 - 320, top0 - 40, BLACK, 0, 1);
+    drawPhoto(ctx, v, {x:0, y:0, w:W, h:top0 + 60}); const pb = BOXES.photo; vGrad(ctx, pb.y + pb.h - 360, pb.y + pb.h, BLACK, 0, 1);
+  } else if (i === 1){
+    /* tall vertical frame filling most of the screen (cover crop), text underneath */
+    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
+    drawPhoto(ctx, v, {x:40, y:40, w:W - 80, h:top0 + 140}); const pb = BOXES.photo; vGrad(ctx, pb.y + pb.h - 420, pb.y + pb.h, BLACK, 0, 1);
   } else drawPhoto(ctx, v);
   if (c === 'perso' && PHOTOS[1]){ const tb = {x:pad, y:SAFE.top + 80, w:300, h:375}; frameBox(ctx, tb, WHITE, 10); photoOf(ctx, PHOTOS[1], {...v, fx0:.5, fy0:.3, zoom:1}, tb); }
   const subR = fit(ctx, subTxt, {role:'sub', maxW, maxH:200, start:commem ? 56 : 48, min:30, maxLines:3});
@@ -1315,7 +1343,6 @@ function renderStory(ctx, v, i){
   const blockH = (tag ? tagH + 30 : 0) + mainR.h + (subR.h ? 30 + subR.h : 0);
   const top = Math.max(SAFE.top + 60, Math.min(top0, bottom - blockH));
   if (commem && i === 2) band(ctx, top - 60, WHITE);
-  else if (!commem && !decl && i === 1) band(ctx, top - 60, BLACK);
   else if (!commem && !decl && i === 0) vGrad(ctx, top - 420, H, BLACK, 0, .9, [.5, .8]);
   let y = top;
   if (tag){ drawTag(ctx, tag, pad, y, 'left', 40, c === 'breaking' ? RED : Y, c === 'breaking' ? WHITE : BLACK); y += tagH + 30; }
@@ -1358,7 +1385,7 @@ const editKey = i => (S.fmt === 'story' ? 'story|' : '') + S.cat + '|' + i;
 function drawCard(i, ctx, slide){
   SL = slideInfo(clamp(slide ?? S.slide, 0, totalSlides() - 1));
   if (SL.lang === 'hy') ensureArmenianFont();
-  ED = S.edits[editKey(i)] || null; BOXES = {};
+  ED = S.edits[editKey(i)] || null; BOXES = {}; PHOTO_N = 0;
   const fam = famOf(S.cat), v0 = VARS[fam][i], manual = S.mode === 'manual';
   const v = manual ? v0 : jitter(v0, i);
   let slots;
@@ -1860,7 +1887,9 @@ grid.addEventListener('click', e => {
 
 /* ---------- "Modifier ce visuel": direct editing of one proposal ---------- */
 let EDI = null, EDR = 'main', EDBOX = {}, drag = null;
-const ROLES = {photo:'Photo de fond', main:'Texte principal', sub:'Sous-texte', tag:'Étiquette', logo:'Logo'};
+const ROLES = {photo:'Photo principale', photo2:'Vignette 2', photo3:'Vignette 3', photo4:'Vignette 4', main:'Texte principal', sub:'Sous-texte', tag:'Étiquette', logo:'Logo'};
+const isPhotoRole = r => /^photo\d*$/.test(r);
+let EDDRAG = 'crop';
 const fieldOf = r => r === 'tag' ? 'tag' : ({main:{citation:'quote', declaration:'quote', commem:'phrase'}, sub:{citation:'bio', declaration:'bio', commem:'dates'}}[r]?.[S.cat] || (r === 'main' ? 'title' : r === 'sub' ? 'sub' : null));
 const edAll = () => (S.edits[editKey(EDI)] ||= {});
 const edCur = () => (edAll()[EDR] ||= {});
@@ -1884,8 +1913,8 @@ function paintEditor(){
   /* selection frame: only on this preview, never on the exported PNG */
   ctx.save(); ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
   for (const r of roles){
-    const b = EDBOX[r], p = r === 'photo' ? -6 : 12, sel = r === EDR;
-    if (r === 'photo' && !sel) continue;
+    const b = EDBOX[r], p = isPhotoRole(r) ? -6 : 12, sel = r === EDR;
+    if (isPhotoRole(r) && !sel) continue;
     ctx.strokeStyle = sel ? '#000' : 'rgba(255,255,255,.55)'; ctx.lineWidth = sel ? 8 : 3; ctx.setLineDash(sel ? [] : [14, 10]);
     ctx.strokeRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2);
     if (sel){ ctx.strokeStyle = Y; ctx.lineWidth = 4; ctx.strokeRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2); }
@@ -1898,7 +1927,7 @@ function paintEditor(){
   const rs = $('edRole');
   if (rs.dataset.k !== roles.join()){ rs.dataset.k = roles.join(); rs.innerHTML = roles.map(r => `<button type="button" data-r="${r}">${ROLES[r]}</button>`).join(''); }
   rs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === EDR));
-  const e = edAll()[EDR] || {}, b = EDBOX[EDR] || {}, isText = EDR !== 'logo' && EDR !== 'photo', f = isText ? fieldOf(EDR) : null;
+  const e = edAll()[EDR] || {}, b = EDBOX[EDR] || {}, isText = EDR !== 'logo' && !isPhotoRole(EDR), f = isText ? fieldOf(EDR) : null;
   $('edTextWrap').hidden = !f;
   if (f){
     const si = slideInfo(S.slide);
@@ -1908,7 +1937,14 @@ function paintEditor(){
     $('edText').rows = EDR === 'main' ? (S.cat === 'declaration' ? 8 : 4) : 2;
   }
   $('edX').value = e.dx || 0; $('edY').value = e.dy || 0;
-  const ph = EDR === 'photo';
+  const ph = isPhotoRole(EDR);
+  document.querySelector('.edctl .photoonly').hidden = !ph;
+  if (ph){
+    const fb = EDBOX[EDR] || {x:0, y:0, w:W, h:H};
+    $('edFH').max = H; $('edFY').max = H;
+    $('edFW').value = Math.round(fb.w); $('edFH').value = Math.round(fb.h); $('edFX').value = Math.round(fb.x); $('edFY').value = Math.round(fb.y);
+    $('edDragM').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === EDDRAG));
+  }
   $('edS').min = ph ? 100 : 40; $('edS').max = ph ? 300 : 250;
   $('edS').value = Math.round((e.scale || 1) * 100); $('edSv').textContent = $('edS').value + ' %';
   $('edSn').firstChild.textContent = ph ? 'Zoom ' : EDR === 'logo' ? 'Taille du logo ' : 'Taille de la police ';
@@ -1954,6 +1990,29 @@ $('edPrev').addEventListener('click', () => { S.slide = Math.max(0, S.slide - 1)
 $('edNext').addEventListener('click', () => { S.slide = Math.min(totalSlides() - 1, S.slide + 1); render(); });
 $('edDl').addEventListener('click', () => document.querySelector(`.dl[data-i="${EDI}"]`).click());
 $('edSz').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const lo = +$('edS').min, hi = +$('edS').max; setEd('scale', clamp(Math.round((edCur().scale || 1) * 100) + +b.dataset.z, lo, hi) / 100); });
+/* photo frame: starts from the frame the layout drew, then follows the sliders */
+function frameStart(){ const c = edCur(); if (!c.bw){ const fb = EDBOX[EDR] || {x:0, y:0, w:W, h:H}; Object.assign(c, {bx:Math.round(fb.x), by:Math.round(fb.y), bw:Math.round(fb.w), bh:Math.round(fb.h)}); } return c; }
+for (const [id, k] of [['edFW', 'bw'], ['edFH', 'bh'], ['edFX', 'bx'], ['edFY', 'by']]){
+  $(id).addEventListener('input', () => {
+    const c = frameStart(), v = +$(id).value;
+    /* width and height grow around the centre of the frame */
+    if (k === 'bw'){ c.bx = Math.round(c.bx + (c.bw - v) / 2); c.bw = v; }
+    else if (k === 'bh'){ c.by = Math.round(c.by + (c.bh - v) / 2); c.bh = v; }
+    else c[k] = v;
+    render();
+  });
+}
+$('edFPre').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const c = frameStart();
+  if (b.dataset.r === 'full'){ Object.assign(c, {bx:0, by:0, bw:W, bh:H}); render(); return; }
+  const [rw, rh] = b.dataset.r.split(':').map(Number), cx = c.bx + c.bw / 2, cy = c.by + c.bh / 2;
+  let w = Math.max(c.bw, c.bh * rw / rh), h = w * rh / rw;
+  if (w > W){ w = W; h = w * rh / rw; } if (h > H){ h = H; w = h * rw / rh; }
+  Object.assign(c, {bw:Math.round(w), bh:Math.round(h), bx:Math.round(clamp(cx - w / 2, 0, W - w)), by:Math.round(clamp(cy - h / 2, 0, H - h))});
+  render();
+});
+$('edDragM').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ EDDRAG = b.dataset.m; paintEditor(); } });
 $('edPos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = edCur(); c.pos = b.dataset.pos; delete c.dx; delete c.dy; render(); });
 $('edBack').addEventListener('click', () => { const i = EDI; closeEditor(); flashCard(i); });
 $('edSave').addEventListener('click', () => { if (saveDraft(true)) toast('Modifications enregistrées (retrouvez-les dans « Mes brouillons »)'); });
@@ -1962,15 +2021,19 @@ $('edTwin').addEventListener('click', () => { setFmt(S.fmt === 'story' ? 'post' 
 const edPt = e => { const r = $('edCv').getBoundingClientRect(); return {x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height}; };
 $('edCv').addEventListener('pointerdown', e => {
   const p = edPt(e), inside = r => { const b = EDBOX[r]; return b && p.x >= b.x - 20 && p.x <= b.x + b.w + 20 && p.y >= b.y - 20 && p.y <= b.y + b.h + 20; };
-  const hit = ['logo', 'tag', 'sub', 'main', 'photo'].filter(inside).sort((a, b) => EDBOX[a].w * EDBOX[a].h - EDBOX[b].w * EDBOX[b].h)[0];
+  const hit = ['logo', 'tag', 'sub', 'main', ...Object.keys(EDBOX).filter(isPhotoRole)].filter(inside).sort((a, b) => EDBOX[a].w * EDBOX[a].h - EDBOX[b].w * EDBOX[b].h)[0];
   if (!hit) return;
   EDR = hit; const c = edCur();
-  drag = {id:e.pointerId, p, dx:c.dx || 0, dy:c.dy || 0};
+  if (isPhotoRole(hit) && EDDRAG === 'frame'){ frameStart(); drag = {id:e.pointerId, p, frame:true, bx:c.bx, by:c.by}; }
+  else drag = {id:e.pointerId, p, dx:c.dx || 0, dy:c.dy || 0};
   $('edCv').setPointerCapture(e.pointerId); $('edCv').classList.add('drag'); paintEditor();
 });
 $('edCv').addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
-  const p = edPt(e), c = edCur(); c.dx = Math.round(drag.dx + p.x - drag.p.x); c.dy = Math.round(drag.dy + p.y - drag.p.y); render();
+  const p = edPt(e), c = edCur();
+  if (drag.frame){ c.bx = Math.round(drag.bx + p.x - drag.p.x); c.by = Math.round(drag.by + p.y - drag.p.y); }
+  else { c.dx = Math.round(drag.dx + p.x - drag.p.x); c.dy = Math.round(drag.dy + p.y - drag.p.y); }
+  render();
 });
 const endDrag = () => { drag = null; $('edCv').classList.remove('drag'); };
 $('edCv').addEventListener('pointerup', endDrag); $('edCv').addEventListener('pointercancel', endDrag);
