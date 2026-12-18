@@ -165,6 +165,34 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 .tg .tf label{margin:4px 0 0;font-size:12.5px;color:var(--mute)}
 .tg button{margin:0 12px 12px}
 .cal-n{color:var(--mute);font-size:12.5px}
+.prop canvas.editable{cursor:pointer}
+.prop canvas.editable:hover{outline:4px solid var(--y);outline-offset:-4px}
+.prop .acts .edit{grid-column:1/-1;background:var(--y);color:#000;border-color:#000}
+.prop .acts .dlall{grid-column:1/-1}
+.car{padding:10px 14px 0}
+.carnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.carnav b{font:400 20px Anton,Impact,sans-serif}
+.carnav button{min-width:52px;font-size:26px;line-height:1;padding:0 10px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}
+.sth{padding:2px;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;border:2px solid transparent;background:transparent;font-size:12px;border-radius:6px}
+.sth canvas{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px}
+.sth[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--y)}
+.modal.ed{z-index:25;align-items:start;overflow:auto}
+.modal.ed>div{max-width:1180px;width:100%}
+.edhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.edhead h2{font-size:32px}
+.edgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:20px;align-items:start}
+@media(max-width:860px){.edgrid{grid-template-columns:minmax(0,1fr)}}
+.edstage{display:flex;flex-direction:column;gap:8px;align-items:center}
+#edCv{display:block;width:100%;max-width:min(100%,calc(78vh * .8));height:auto;aspect-ratio:4/5;background:#222;touch-action:none;cursor:grab;border-radius:4px}
+#edCv.drag{cursor:grabbing}
+.edstage .carnav{width:100%;max-width:min(100%,calc(78vh * .8))}
+.edctl label{margin-top:12px}
+.edctl .sl{grid-template-columns:8.5em minmax(0,1fr)}
+.nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.edrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:16px 0 8px}
+#edRole{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -284,7 +312,6 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   <select id="logoMode">
    <option value="auto">Automatique (selon catégorie et photo)</option>
    <option value="color">Couleur</option>
-   <option value="cart">Couleur en cartouche blanc</option>
    <option value="white">Blanc</option>
    <option value="black">Noir</option>
   </select>
@@ -410,6 +437,40 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
  <div class="gal" id="pickGal" style="max-height:50vh"></div>
  <div class="drop" style="min-height:56px"><input type="file" accept="image/*" id="pickFile" aria-label="Photo depuis l'ordinateur"><span>Ou choisir une photo sur mon ordinateur</span></div>
 </div></div>
+<div class="modal ed" id="editor" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+ <div class="edbox">
+  <div class="edhead"><h2 id="edTitle">Modifier ce visuel</h2><button type="button" id="edClose">Fermer</button></div>
+  <div class="edgrid">
+   <div class="edstage">
+    <canvas id="edCv" width="1080" height="1350" aria-label="Visuel en cours de modification"></canvas>
+    <div class="carnav" id="edCar" hidden><button type="button" id="edPrev" aria-label="Slide précédente">‹</button><b id="edN"></b><button type="button" id="edNext" aria-label="Slide suivante">›</button></div>
+    <p class="hint">Cliquez un élément sur l'image pour le choisir, puis glissez-le pour le déplacer. Le cadre pointillé n'apparaît pas sur l'image téléchargée.</p>
+   </div>
+   <div class="edctl">
+    <label>Élément à modifier</label>
+    <div class="seg" id="edRole"></div>
+    <div id="edTextWrap">
+     <label for="edText" id="edTextLbl">Texte</label>
+     <textarea id="edText" rows="4"></textarea>
+     <p class="hint" style="margin:4px 0 0">Le texte est commun aux 3 propositions ; la mise en page, elle, ne change que sur ce visuel.</p>
+    </div>
+    <label>Position</label>
+    <div class="sl"><span>Horizontal</span><input type="range" id="edX" min="-700" max="700" step="2" aria-label="Décalage horizontal"></div>
+    <div class="sl"><span>Vertical</span><input type="range" id="edY" min="-1100" max="1100" step="2" aria-label="Décalage vertical"></div>
+    <div class="nudge" id="edNudge"><button type="button" data-d="-10,0" aria-label="Gauche">←</button><button type="button" data-d="0,-10" aria-label="Haut">↑</button><button type="button" data-d="0,10" aria-label="Bas">↓</button><button type="button" data-d="10,0" aria-label="Droite">→</button></div>
+    <label>Taille et forme</label>
+    <div class="sl"><span>Taille <b id="edSv"></b></span><input type="range" id="edS" min="40" max="250" step="1" aria-label="Taille"></div>
+    <div class="txtonly">
+     <div class="sl"><span>Interligne</span><input type="range" id="edG" min="-5" max="60" step="1" aria-label="Interligne"></div>
+     <div class="sl"><span>Largeur du bloc</span><input type="range" id="edWd" min="240" max="1000" step="10" aria-label="Largeur du bloc de texte"></div>
+    </div>
+    <div class="alonly"><label>Alignement</label><div class="seg" id="edAl"><button type="button" data-al="left">Gauche</button><button type="button" data-al="center">Centre</button><button type="button" data-al="right">Droite</button></div></div>
+    <div class="edrow"><button type="button" id="edResetEl">Réinitialiser cet élément</button><button type="button" id="edResetAll">Tout réinitialiser</button></div>
+    <button type="button" class="primary" id="edDl">Télécharger en PNG (1080×1350)</button>
+   </div>
+  </div>
+ </div>
+</div>
 <div class="modal" id="modal"><div><h3 style="font-size:24px">Enregistrer l'image</h3><p class="hint" style="margin:0">Le téléchargement direct n'est pas disponible ici : faites clic droit (ou appui long) sur l'image puis « Enregistrer l'image ».</p><img id="modalImg" alt="Post généré"><button type="button" id="modalClose">Fermer</button></div></div>
 
 <script data-own>
@@ -428,7 +489,7 @@ const store = {
 /* ---------- state ---------- */
 /* slots[i] = {img, credit, key} : photo of proposal i ; thumb = 2nd photo (citation) */
 /* mode 'auto' : 3 proposals, each its own photo ; mode 'manual' : one layout (S.layout) with the user's own photo (S.manual) */
-const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null}, fx:new Set(), slide:0, tone:'nors' };
+const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null}, fx:new Set(), slide:0, tone:'nors', edits:{} };
 let CUR = null; // photo being drawn
 const hasPhoto = () => S.mode === 'manual' && S.cat !== 'perso' ? !!S.manual : S.slots.some(Boolean);
 const PRESET = (() => { try { return JSON.parse($('nors-preset').textContent); } catch { return null; } })();
@@ -585,7 +646,22 @@ function wrap(ctx, text, maxW){
   for (let i = 0; i < 12; i++){ const m = (lo + hi) / 2; if (greedy(ctx, text, m).length > base.length) lo = m; else hi = m; }
   return greedy(ctx, text, hi);
 }
+/* hand edits of the card being drawn ("Modifier ce visuel"): per role main / sub / tag / logo
+   {dx, dy, scale, gap, width, align}; BOXES collects where each element landed, for dragging */
+let ED = null, BOXES = {};
 function fit(ctx, text, o){
+  const e = o.role && ED?.[o.role];
+  if (e && !o._raw){
+    const o2 = {...o, _raw:true};
+    if (e.width) o2.maxW = e.width;
+    if (e.gap != null) o2.gap = e.gap;
+    let r = fit(ctx, text, o2);
+    if (e.scale && e.scale !== 1){ const s = Math.max(16, Math.round(r.size * e.scale)); r = fit(ctx, text, {...o2, start:s, min:s, maxH:9999, maxLines:30}); }
+    r.role = o.role; return r;
+  }
+  const r = fit0(ctx, text, o); r.role = o.role; return r;
+}
+function fit0(ctx, text, o){
   const {maxW, maxH = 9999, start, min = 28, gap = .13, maxLines = 7} = o;
   let r;
   for (let s = start; s >= min; s -= 2){
@@ -600,9 +676,17 @@ function fit(ctx, text, o){
   }
   return r;
 }
+const anchorX = a => a === 'center' ? W / 2 : a === 'right' ? W - 72 : 72;
 function drawText(ctx, r, x, top, o = {}){
-  const {align = 'left', color = WHITE, band = null, shadow = 0} = o;
+  let {align = 'left', color = WHITE, band = null, shadow = 0} = o;
+  const e = r.role && ED?.[r.role];
+  if (e){ if (e.align && e.align !== align){ align = e.align; x = anchorX(align); } x += e.dx || 0; top += e.dy || 0; }
   ctx.font = font(r.size); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  if (r.role && r.lines.length){
+    const ws = r.lines.map(l => ctx.measureText(l).width), mw = Math.max(...ws);
+    const bx = align === 'center' ? x - mw / 2 : align === 'right' ? x - mw : x;
+    BOXES[r.role] = {x:bx, y:top, w:mw, h:r.h, gap:r.g / r.size, align};
+  }
   r.lines.forEach((l, i) => {
     const w = ctx.measureText(l).width;
     const lx = align === 'center' ? x - w/2 : align === 'right' ? x - w : x;
@@ -619,10 +703,13 @@ function drawText(ctx, r, x, top, o = {}){
   });
 }
 function drawTag(ctx, text, x, top, align, size = 40, bg = Y, fg = BLACK){
+  const e = ED?.tag;
+  if (e){ if (e.align && e.align !== align){ align = e.align; x = anchorX(align); } x += e.dx || 0; top += e.dy || 0; size = Math.round(size * (e.scale || 1)); }
   ctx.font = font(size);
   const capH = ctx.measureText('H').actualBoundingBoxAscent || size*.73;
   const padX = size * .42, padY = size * .3, w = ctx.measureText(text).width;
-  const bx = align === 'center' ? x - (w + padX*2)/2 : x;
+  const bx = align === 'center' ? x - (w + padX*2)/2 : align === 'right' ? x - w - padX*2 : x;
+  BOXES.tag = {x:bx, y:top, w:w + padX*2, h:capH + padY*2};
   ctx.fillStyle = bg; ctx.fillRect(bx, top, w + padX*2, capH + padY*2);
   ctx.fillStyle = fg; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   ctx.fillText(text, bx + padX, top + padY + capH);
@@ -665,25 +752,20 @@ function busy(ctx, b){
   for (let i = 0; i < d.length; i += 16){ const l = .299*d[i] + .587*d[i+1] + .114*d[i+2]; s += l; s2 += l*l; n++; }
   const m = s / n; return {mean:m, sd:Math.sqrt(Math.max(0, s2/n - m*m))};
 }
+/* the logo is always laid raw on the image: never a white outline, halo, shadow or box behind it */
 function drawLogo(ctx, def, maxH, adapt){
   if (!logoBox(maxH)) return;
   const b = logoBox(maxH, adapt ? calmestPos(ctx, maxH) : S.pos);
   LOGO_POS = b.pos;
+  const e = ED?.logo;
+  if (e){ const s = e.scale || 1, cx = b.x + b.w / 2, cy = b.y + b.h / 2; b.w *= s; b.h *= s; b.x = cx - b.w / 2 + (e.dx || 0); b.y = cy - b.h / 2 + (e.dy || 0); }
   let mode = $('logoMode').value;
-  let cart = mode === 'cart';
-  if (mode === 'auto'){
-    const q = busy(ctx, b);
-    /* black logo (commemorations) stays black; on a dark or busy area it gets a white cartouche to stay readable */
-    if (def === 'black'){ mode = 'black'; cart = q.mean < 170 || q.sd > 46; }
-    else { mode = 'color'; cart = q.sd > 46; }
-  }
-  const src = logoSrc(mode === 'cart' ? 'color' : mode);
-  if (cart){
-    const p = b.h * .22;
-    ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(b.x - p, b.y - p, b.w + p*2, b.h + p*2, 10) : ctx.rect(b.x - p, b.y - p, b.w + p*2, b.h + p*2); ctx.fill();
-  }
-  ctx.drawImage(src, b.x, b.y, b.w, b.h);
+  /* auto: colour logo; black logo for commemorations (light background), white one if that area is dark */
+  if (mode === 'auto' || mode === 'cart') mode = def === 'black' ? (busy(ctx, b).mean < 110 ? 'white' : 'black') : 'color';
+  ctx.save(); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.filter = 'none'; ctx.globalAlpha = 1;
+  ctx.drawImage(logoSrc(mode), b.x, b.y, b.w, b.h);
+  ctx.restore();
+  BOXES.logo = {x:b.x, y:b.y, w:b.w, h:b.h};
 }
 
 /* ---------- templates ---------- */
@@ -739,8 +821,8 @@ function band(ctx, top, color){ vGrad(ctx, top - 90, top, color, 0, 1); }
 function renderNews(ctx, v){
   drawPhoto(ctx, v);
   const pad = 72, maxW = W - pad*2, align = v.align || 'left', x = align === 'center' ? W/2 : pad;
-  const sub = fit(ctx, $('sub').value, {maxW, maxH:150, start:46, min:30, maxLines:3});
-  const title = fit(ctx, up($('title').value), {maxW, maxH:v.band ? 500 : 560, start:v.ts, min:52, maxLines:6});
+  const sub = fit(ctx, $('sub').value, {role:'sub', maxW, maxH:150, start:46, min:30, maxLines:3});
+  const title = fit(ctx, up($('title').value), {role:'main', maxW, maxH:v.band ? 500 : 560, start:v.ts, min:52, maxLines:6});
   const tag = ($('tag').value || TAGS[S.cat] || '').trim().toLocaleUpperCase('fr');
   const bottom = H - pad - (v.lift || 0);
   const subTop = bottom - sub.h;
@@ -773,8 +855,8 @@ function renderCitation(ctx, v){
   drawPhoto(ctx, v);
   const pad = 72, maxW = W - pad*2, q = quoteText(), bio = $('bio').value;
   const align = v.align || 'left', x = align === 'center' ? W/2 : pad + (v.hl ? 12 : 0);
-  const qt = fit(ctx, q, {maxW:maxW - (v.hl ? 30 : 0), maxH:v.band ? 500 : 560, start:v.ts, min:46, maxLines:7, gap:v.hl ? .26 : .13});
-  const bt = fit(ctx, bio, {maxW:maxW - 40, maxH:150, start:42, min:28, maxLines:3, gap:v.hl ? .4 : .13});
+  const qt = fit(ctx, q, {role:'main', maxW:maxW - (v.hl ? 30 : 0), maxH:v.band ? 500 : 560, start:v.ts, min:46, maxLines:7, gap:v.hl ? .26 : .13});
+  const bt = fit(ctx, bio, {role:'sub', maxW:maxW - 40, maxH:150, start:42, min:28, maxLines:3, gap:v.hl ? .4 : .13});
   const bottom = H - pad - (v.lift || 0);
   const bTop = bottom - bt.h, qTop = bTop - (bt.h ? (v.hl ? 46 : 32) : 0) - qt.h;
   if (v.band) band(ctx, qTop - 60, BLACK);
@@ -801,9 +883,9 @@ function renderCommem(ctx, v, i){
   const ph = up($('phrase').value), dt = $('dates').value;
   const pad = 72, maxW = W - pad*2, bottom = H - 90;
   let align = i === 2 ? 'left' : 'center', x = i === 2 ? pad : W/2, logoMax;
-  const dts = fit(ctx, dt, {maxW, maxH:110, start:58, min:32, maxLines:2});
+  const dts = fit(ctx, dt, {role:'sub', maxW, maxH:110, start:58, min:32, maxLines:2});
   const room = i === 1 ? (H - 90) - 1000 - (dts.h ? dts.h + 24 : 0) : 380;
-  const pht = fit(ctx, ph, {maxW, maxH:room, start:v.ts, min:40, maxLines:4});
+  const pht = fit(ctx, ph, {role:'main', maxW, maxH:room, start:v.ts, min:40, maxLines:4});
   const dTop = bottom - dts.h, pTop = dTop - (dts.h ? 24 : 0) - pht.h;
   ctx.fillStyle = WHITE; ctx.fillRect(0, 0, W, H);
   if (i === 0){
@@ -825,8 +907,8 @@ function renderCommem(ctx, v, i){
 /* bottom block shared by Portrait and Breaking news: tag, white title, yellow subtitle */
 function textBlock(ctx, v, o = {}){
   const pad = 72, maxW = W - pad*2, align = v.align || 'left', x = align === 'center' ? W/2 : pad;
-  const sub = fit(ctx, $('sub').value, {maxW, maxH:150, start:46, min:30, maxLines:3});
-  const title = fit(ctx, up($('title').value), {maxW, maxH:o.maxH ?? 480, start:v.ts, min:48, maxLines:6});
+  const sub = fit(ctx, $('sub').value, {role:'sub', maxW, maxH:150, start:46, min:30, maxLines:3});
+  const title = fit(ctx, up($('title').value), {role:'main', maxW, maxH:o.maxH ?? 480, start:v.ts, min:48, maxLines:6});
   const tag = ($('tag').value || TAGS[S.cat] || '').trim().toLocaleUpperCase('fr');
   const bottom = H - pad - (v.lift || 0);
   const subTop = bottom - sub.h, titleTop = subTop - (sub.h ? 30 : 0) - title.h;
@@ -888,7 +970,18 @@ function renderBreaking(ctx, v){
 }
 
 /* Déclaration / carrousel: long quotes or analyses, one slide per paragraph block */
-const slidesOf = () => { const t = $('quote').value.trim(); return t ? t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) : ['']; };
+/* a blank line starts a new slide; a long text without blank lines is cut into slides at sentence ends (~220 characters each) */
+const SLIDE_MAX = 220;
+function slidesOf(){
+  const t = $('quote').value.trim(); if (!t) return [''];
+  const blocks = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  if (S.cat !== 'declaration' || blocks.length > 1 || t.length <= SLIDE_MAX + 60) return blocks;
+  const sent = t.replace(/\s+/g, ' ').match(/[^.!?…»]+(?:[.!?…]+[»"”]?|»|$)\s*/g) || [t], out = [];
+  let cur = '';
+  for (const s of sent){ if (cur && (cur + s).length > SLIDE_MAX){ out.push(cur.trim()); cur = ''; } cur += s; }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
 function slideText(s, n){
   let t = slidesOf()[s] || '';
   if (S.cat === 'declaration' && t){ if (s === 0) t = '« ' + t.replace(/^[«"“\s]+/, ''); if (s === n - 1) t = t.replace(/[»"”\s]+$/, '') + ' »'; }
@@ -905,9 +998,9 @@ function renderDeclaration(ctx, v){
     ctx.fillStyle = Y; ctx.fillRect(0, 0, W, H);
     const pb = {x:W - pad - 300, y:H - pad - 360, w:300, h:360};
     if (CUR){ frameBox(ctx, pb, BLACK, 8); drawPhoto(ctx, {...v, zoom:1}, pb); }
-    const t = fit(ctx, text, {maxW, maxH:pb.y - 60 - 250, start:v.ts, min:40, maxLines:11});
+    const t = fit(ctx, text, {role:'main', maxW, maxH:pb.y - 60 - 250, start:v.ts, min:40, maxLines:11});
     drawText(ctx, t, pad, 250, {color:BLACK});
-    const bt = fit(ctx, bio, {maxW:maxW - (CUR ? 340 : 0), maxH:130, start:40, min:26, maxLines:3});
+    const bt = fit(ctx, bio, {role:'sub', maxW:maxW - (CUR ? 340 : 0), maxH:130, start:40, min:26, maxLines:3});
     drawText(ctx, bt, pad, H - pad - bt.h, {color:BLACK, band:WHITE});
     drawPager(ctx, s, n, pad, 64 + 44 * .73, BLACK, 'left');
     drawLogo(ctx, 'color');
@@ -916,8 +1009,8 @@ function renderDeclaration(ctx, v){
   if (v.lay === 'dark'){
     drawPhoto(ctx, {...v, bw:true, bri:.5});
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
-    const t = fit(ctx, text, {maxW, maxH:H - 560, start:v.ts, min:40, maxLines:11});
-    const bt = fit(ctx, bio, {maxW, maxH:120, start:38, min:26, maxLines:2});
+    const t = fit(ctx, text, {role:'main', maxW, maxH:H - 560, start:v.ts, min:40, maxLines:11});
+    const bt = fit(ctx, bio, {role:'sub', maxW, maxH:120, start:38, min:26, maxLines:2});
     const total = t.h + 50 + 12 + (bt.h ? 40 + bt.h : 0), top = Math.max(250, (H - total) / 2);
     drawText(ctx, t, W/2, top, {align:'center', color:WHITE});
     ctx.fillStyle = Y; ctx.fillRect(W/2 - 80, top + t.h + 50, 160, 12);
@@ -929,8 +1022,8 @@ function renderDeclaration(ctx, v){
   ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
   let top = 250;
   if (CUR){ drawPhoto(ctx, v, {x:0, y:0, w:W, h:520}); vGrad(ctx, 260, 520, BLACK, 0, 1); top = 470; }
-  const bt = fit(ctx, bio, {maxW, maxH:120, start:40, min:26, maxLines:2});
-  const t = fit(ctx, text, {maxW, maxH:H - top - 150 - bt.h, start:v.ts, min:40, maxLines:11});
+  const bt = fit(ctx, bio, {role:'sub', maxW, maxH:120, start:40, min:26, maxLines:2});
+  const t = fit(ctx, text, {role:'main', maxW, maxH:H - top - 150 - bt.h, start:v.ts, min:40, maxLines:11});
   drawText(ctx, t, pad, top, {color:WHITE});
   drawText(ctx, bt, pad, H - pad - bt.h, {color:Y});
   drawPager(ctx, s, n, W - pad, H - pad, Y);
@@ -939,13 +1032,16 @@ function renderDeclaration(ctx, v){
 
 /* ---------- rendering grid ---------- */
 const grid = $('grid');
-grid.innerHTML = [0,1,2].map(i => `<article class="prop"><canvas width="${W}" height="${H}" id="cv${i}" aria-label="Proposition ${i+1}"></canvas><div class="meta"><h3><i>${i+1}</i><span id="vn${i}"></span></h3><p id="vd${i}"></p><div class="credit" id="crw${i}" hidden><span id="cr${i}"></span><button type="button" class="cp" data-i="${i}">Copier le crédit</button></div><div class="acts"><button type="button" class="chg" data-i="${i}">Changer la photo</button><button type="button" class="nxt" data-i="${i}">Photo suivante</button><button type="button" class="dl" data-i="${i}">Télécharger en PNG (1080×1350)</button><button type="button" class="dlall" data-i="${i}" hidden style="grid-column:1/-1">Télécharger toutes les slides</button></div></div></article>`).join('');
+grid.innerHTML = [0,1,2].map(i => `<article class="prop"><canvas width="${W}" height="${H}" id="cv${i}" class="editable" data-i="${i}" title="Cliquer pour modifier ce visuel" aria-label="Proposition ${i+1}"></canvas><div class="car" id="car${i}" hidden><div class="carnav"><button type="button" class="cprev" data-i="${i}" aria-label="Slide précédente">‹</button><b id="carn${i}"></b><button type="button" class="cnext" data-i="${i}" aria-label="Slide suivante">›</button></div><div class="strip" id="strip${i}"></div></div><div class="meta"><h3><i>${i+1}</i><span id="vn${i}"></span></h3><p id="vd${i}"></p><div class="credit" id="crw${i}" hidden><span id="cr${i}"></span><button type="button" class="cp" data-i="${i}">Copier le crédit</button></div><div class="acts"><button type="button" class="edit" data-i="${i}">Modifier ce visuel</button><button type="button" class="chg" data-i="${i}">Changer la photo</button><button type="button" class="nxt" data-i="${i}">Photo suivante</button><button type="button" class="dl" data-i="${i}">Télécharger en PNG (1080×1350)</button><button type="button" class="dlall" data-i="${i}" hidden>Télécharger toutes les slides</button></div></div></article>`).join('');
 
 let fontReady = (document.fonts ? document.fonts.load('100px Anton').catch(()=>{}) : Promise.resolve());
 document.fonts?.addEventListener?.('loadingdone', () => render());
 const slotOf = i => S.slots[i] || S.slots.find(Boolean) || null;
 /* draw proposal i on ctx (also used to export every slide of a carousel); returns the variant and the photos used */
-function drawCard(i, ctx){
+const editKey = i => S.cat + '|' + i;
+function drawCard(i, ctx, slide){
+  if (slide != null && slide !== S.slide){ const keep = S.slide; S.slide = slide; try { return drawCard(i, ctx); } finally { S.slide = keep; } }
+  ED = S.edits[editKey(i)] || null; BOXES = {};
   const fam = famOf(S.cat), v0 = VARS[fam][i], manual = S.mode === 'manual';
   const v = manual ? v0 : jitter(v0, i);
   let slots;
@@ -966,8 +1062,8 @@ function drawCard(i, ctx){
     else if (fam === 'breaking') renderBreaking(ctx, v); else renderCommem(ctx, v, i);
     if (fam !== 'breaking' || v.lay !== 'frame') drawFrame(ctx);
   } catch (e) { console.error(e); }
-  CUR = null; PHOTOS = [];
-  return {v0, slots};
+  CUR = null; PHOTOS = []; ED = null;
+  return {v0, slots, boxes:BOXES};
 }
 function paintSlides(){
   const n = slidesOf().length, seg = $('slideSeg');
@@ -978,21 +1074,38 @@ function paintSlides(){
 let raf = 0;
 function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(async () => {
   await fontReady;
-  const manual = S.mode === 'manual', nSl = slidesOf().length;
+  const manual = S.mode === 'manual', nSl = slidesOf().length, multi = S.cat === 'declaration' && nSl > 1;
+  S.slide = clamp(S.slide, 0, nSl - 1);
+  const off = multi ? mk(W, H) : null;
   [0,1,2].forEach(i => {
     const card = $('cv' + i).closest('.prop');
     card.hidden = manual && i !== S.layout;
     if (card.hidden) return;
+    /* carousel: every slide of this proposal side by side under the big preview */
+    $('car' + i).hidden = !multi;
+    if (multi){
+      const strip = $('strip' + i);
+      if (strip.childElementCount !== nSl) strip.innerHTML = Array.from({length:nSl}, (_, s) => `<button type="button" class="sth" data-i="${i}" data-s="${s}" aria-label="Slide ${s + 1}"><canvas width="216" height="270"></canvas><span>Slide ${s + 1}</span></button>`).join('');
+      strip.querySelectorAll('.sth').forEach(b => {
+        const s = +b.dataset.s, c = b.querySelector('canvas').getContext('2d');
+        drawCard(i, off.getContext('2d'), s); c.clearRect(0, 0, 216, 270); c.drawImage(off, 0, 0, 216, 270);
+        b.setAttribute('aria-pressed', s === S.slide);
+      });
+      $('carn' + i).textContent = `Slide ${S.slide + 1} / ${nSl}`;
+    }
+    card.querySelector('.dl').textContent = multi ? `Télécharger la slide ${S.slide + 1} (PNG)` : 'Télécharger en PNG (1080×1350)';
+    card.querySelector('.dlall').textContent = `Télécharger les ${nSl} slides d’un coup`;
     const {v0, slots} = drawCard(i, $('cv' + i).getContext('2d'));
     $('vn' + i).textContent = v0.n;
     const posName = {left:'haut gauche', center:'haut centre', right:'haut droite'}[LOGO_POS];
     const fxs = Object.keys(FX).filter(k => FX[k]).map(k => FX_NAMES[k]);
-    $('vd' + i).textContent = v0.d + (v0.adapt ? ' (logo : ' + posName + ')' : '') + (fxs.length ? ' Traitement : ' + fxs.join(', ') + '.' : '') + (S.seed ? ' Variation n° ' + S.seed + '.' : '');
+    $('vd' + i).textContent = v0.d + (v0.adapt ? ' (logo : ' + posName + ')' : '') + (fxs.length ? ' Traitement : ' + fxs.join(', ') + '.' : '') + (S.seed ? ' Variation n° ' + S.seed + '.' : '') + (S.edits[editKey(i)] ? ' Mise en page retouchée à la main.' : '');
     const credits = [...new Set([...slots.map(s => s?.credit), v0.thumb && S.thumb?.credit ? 'vignette : ' + S.thumb.credit : ''].filter(Boolean))].join(' — ');
     $('crw' + i).hidden = !credits; $('cr' + i).textContent = credits ? 'Photo : ' + credits : ''; $('cr' + i).title = credits;
-    card.querySelector('.dlall').hidden = !(S.cat === 'declaration' && nSl > 1);
+    card.querySelector('.dlall').hidden = !multi;
   });
   paintSlides();
+  if (EDI != null) paintEditor();
   $('logoWarn').hidden = !!(S.logos.color || S.logos.black || S.logos.white);
   const names = {citation:'Citation', sport:'Sport', info:'Actualité', commem:'Commémoration', perso:'Portrait 2-3 photos', declaration:'Déclaration / carrousel', breaking:'Breaking news'};
   $('resTitle').textContent = (manual ? 'Aperçu · ' : '3 propositions · ') + names[S.cat];
@@ -1315,6 +1428,112 @@ grid.addEventListener('click', async e => {
   }
   S.slide = keep; render();
 });
+/* carousel navigation on the cards */
+grid.addEventListener('click', e => {
+  const b = e.target.closest('.cprev,.cnext,.sth'); if (!b) return;
+  const n = slidesOf().length;
+  S.slide = b.classList.contains('sth') ? +b.dataset.s : clamp(S.slide + (b.classList.contains('cnext') ? 1 : -1), 0, n - 1);
+  render();
+});
+
+/* ---------- "Modifier ce visuel": direct editing of one proposal ---------- */
+let EDI = null, EDR = 'main', EDBOX = {}, drag = null;
+const ROLES = {main:'Texte principal', sub:'Sous-texte', tag:'Étiquette', logo:'Logo'};
+const fieldOf = r => r === 'tag' ? 'tag' : ({main:{citation:'quote', declaration:'quote', commem:'phrase'}, sub:{citation:'bio', declaration:'bio', commem:'dates'}}[r]?.[S.cat] || (r === 'main' ? 'title' : r === 'sub' ? 'sub' : null));
+const edAll = () => (S.edits[editKey(EDI)] ||= {});
+const edCur = () => (edAll()[EDR] ||= {});
+function setEd(k, val){ edCur()[k] = val; render(); }
+function openEditor(i){
+  EDI = i; EDR = 'main'; $('editor').classList.add('show'); document.body.style.overflow = 'hidden';
+  paintEditor(); $('edClose').focus();
+}
+function closeEditor(){
+  const key = editKey(EDI), e = S.edits[key];
+  if (e){ for (const r in e) if (!Object.keys(e[r]).length) delete e[r]; if (!Object.keys(e).length) delete S.edits[key]; }
+  EDI = null; $('editor').classList.remove('show'); document.body.style.overflow = ''; render();
+}
+function paintEditor(){
+  if (EDI == null) return;
+  const cv = $('edCv'), ctx = cv.getContext('2d'), n = slidesOf().length, multi = S.cat === 'declaration' && n > 1;
+  EDBOX = drawCard(EDI, ctx).boxes;
+  const roles = Object.keys(ROLES).filter(r => EDBOX[r]);
+  if (!roles.includes(EDR)) EDR = roles[0] || 'main';
+  /* selection frame: only on this preview, never on the exported PNG */
+  ctx.save(); ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+  for (const r of roles){
+    const b = EDBOX[r], p = 12, sel = r === EDR;
+    ctx.strokeStyle = sel ? '#000' : 'rgba(255,255,255,.55)'; ctx.lineWidth = sel ? 8 : 3; ctx.setLineDash(sel ? [] : [14, 10]);
+    ctx.strokeRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2);
+    if (sel){ ctx.strokeStyle = Y; ctx.lineWidth = 4; ctx.strokeRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2); }
+  }
+  ctx.restore();
+  $('edTitle').textContent = `Modifier la proposition ${EDI + 1}`;
+  $('edCar').hidden = !multi; $('edN').textContent = `Slide ${S.slide + 1} / ${n}`;
+  const rs = $('edRole');
+  if (rs.dataset.k !== roles.join()){ rs.dataset.k = roles.join(); rs.innerHTML = roles.map(r => `<button type="button" data-r="${r}">${ROLES[r]}</button>`).join(''); }
+  rs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === EDR));
+  const e = edAll()[EDR] || {}, b = EDBOX[EDR] || {}, isText = EDR !== 'logo', f = fieldOf(EDR);
+  $('edTextWrap').hidden = !f;
+  if (f){
+    $('edTextLbl').textContent = ROLES[EDR] + (S.cat === 'declaration' && EDR === 'main' ? ' (toutes les slides ; une ligne vide = slide suivante)' : '');
+    if (document.activeElement !== $('edText')) $('edText').value = $(f).value;
+    $('edText').rows = EDR === 'main' ? (S.cat === 'declaration' ? 8 : 4) : 2;
+  }
+  $('edX').value = e.dx || 0; $('edY').value = e.dy || 0;
+  $('edS').value = Math.round((e.scale || 1) * 100); $('edSv').textContent = $('edS').value + ' %';
+  document.querySelector('.edctl .txtonly').hidden = !(isText && EDR !== 'tag');
+  document.querySelector('.edctl .alonly').hidden = !isText;
+  $('edG').value = Math.round((e.gap ?? b.gap ?? .13) * 100);
+  $('edWd').value = Math.round(e.width || b.w || 800);
+  const al = e.align || b.align || 'left';
+  $('edAl').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.al === al));
+}
+$('grid').addEventListener('click', e => {
+  const t = e.target.closest('canvas.editable, .edit'); if (t) openEditor(+t.dataset.i);
+});
+$('edClose').addEventListener('click', closeEditor);
+$('editor').addEventListener('click', e => { if (e.target.id === 'editor') closeEditor(); });
+document.addEventListener('keydown', e => {
+  if (EDI == null) return;
+  if (e.key === 'Escape') closeEditor();
+  else if (e.key.startsWith('Arrow') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    e.preventDefault(); const st = e.shiftKey ? 30 : 6, c = edCur();
+    if (e.key === 'ArrowLeft') c.dx = (c.dx || 0) - st; if (e.key === 'ArrowRight') c.dx = (c.dx || 0) + st;
+    if (e.key === 'ArrowUp') c.dy = (c.dy || 0) - st; if (e.key === 'ArrowDown') c.dy = (c.dy || 0) + st;
+    render();
+  }
+});
+$('edRole').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ EDR = b.dataset.r; paintEditor(); } });
+$('edText').addEventListener('input', () => { const f = fieldOf(EDR); if (f){ $(f).value = $('edText').value; $(f).dispatchEvent(new Event('input', {bubbles:true})); } });
+$('edX').addEventListener('input', () => setEd('dx', +$('edX').value));
+$('edY').addEventListener('input', () => setEd('dy', +$('edY').value));
+$('edS').addEventListener('input', () => setEd('scale', +$('edS').value / 100));
+$('edG').addEventListener('input', () => setEd('gap', +$('edG').value / 100));
+$('edWd').addEventListener('input', () => setEd('width', +$('edWd').value));
+$('edAl').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setEd('align', b.dataset.al); });
+$('edNudge').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const [x, y] = b.dataset.d.split(',').map(Number), c = edCur(); c.dx = (c.dx || 0) + x; c.dy = (c.dy || 0) + y; render(); });
+$('edResetEl').addEventListener('click', () => { delete edAll()[EDR]; render(); });
+$('edResetAll').addEventListener('click', () => { delete S.edits[editKey(EDI)]; render(); toast('Mise en page d’origine rétablie'); });
+$('edPrev').addEventListener('click', () => { S.slide = Math.max(0, S.slide - 1); render(); });
+$('edNext').addEventListener('click', () => { S.slide = Math.min(slidesOf().length - 1, S.slide + 1); render(); });
+$('edDl').addEventListener('click', () => document.querySelector(`.dl[data-i="${EDI}"]`).click());
+/* drag on the big preview */
+const edPt = e => { const r = $('edCv').getBoundingClientRect(); return {x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height}; };
+$('edCv').addEventListener('pointerdown', e => {
+  const p = edPt(e), inside = r => { const b = EDBOX[r]; return b && p.x >= b.x - 20 && p.x <= b.x + b.w + 20 && p.y >= b.y - 20 && p.y <= b.y + b.h + 20; };
+  const hit = ['logo', 'tag', 'sub', 'main'].filter(inside).sort((a, b) => EDBOX[a].w * EDBOX[a].h - EDBOX[b].w * EDBOX[b].h)[0];
+  if (!hit) return;
+  EDR = hit; const c = edCur();
+  drag = {id:e.pointerId, p, dx:c.dx || 0, dy:c.dy || 0};
+  $('edCv').setPointerCapture(e.pointerId); $('edCv').classList.add('drag'); paintEditor();
+});
+$('edCv').addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const p = edPt(e), c = edCur(); c.dx = Math.round(drag.dx + p.x - drag.p.x); c.dy = Math.round(drag.dy + p.y - drag.p.y); render();
+});
+const endDrag = () => { drag = null; $('edCv').classList.remove('drag'); };
+$('edCv').addEventListener('pointerup', endDrag); $('edCv').addEventListener('pointercancel', endDrag);
+
 $('modalClose').addEventListener('click', () => $('modal').classList.remove('show'));
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').classList.remove('show'); });
 
