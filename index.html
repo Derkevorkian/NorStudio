@@ -455,6 +455,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <button type="button" id="calImpBtn">Importer (.ics, texte)</button>
    <button type="button" id="calClean">Nettoyer / Re-formater</button>
    <button type="button" id="calIcs">Exporter .ics</button>
+   <button type="button" id="calJson">Exporter .json</button>
    <button type="button" id="calCsv">Exporter .csv</button>
   </div>
 
@@ -462,7 +463,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <h3 id="calFormTitle">Ajouter une date / commémoration</h3>
    <div class="fgrid">
     <label>Date<input type="date" id="evDate" required></label>
-    <label>Catégorie<select id="evCat"><option value="commem">Commémoration</option><option value="info">Information</option><option value="sport">Sport</option><option value="citation">Citation</option></select></label>
+    <label>Catégorie<select id="evCat"><option value="commem">Commémoration</option><option value="info">Actualité, histoire</option><option value="perso">Portrait</option><option value="declaration">Déclaration forte</option><option value="citation">Citation</option><option value="sport">Sport</option><option value="breaking">Breaking news</option></select></label>
     <label class="wide">Titre (dans la liste)<input type="text" id="evTitle" required placeholder="Mort de Komitas"></label>
     <label class="wide">Texte du visuel<input type="text" id="evPhrase" placeholder="Hommage à Komitas  ·  {ans} = nombre d'années"></label>
     <label class="wide">Contexte<input type="text" id="evCtx" placeholder="Prêtre, compositeur, musicologue"></label>
@@ -476,7 +477,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   <div class="calpanel" id="calImp" hidden>
    <h3>Importer depuis Google Agenda ou une liste</h3>
    <p class="hint">Dans Google Agenda : Paramètres → votre agenda → « Exporter l'agenda » (fichier .ics). Vous pouvez aussi coller le contenu d'un .ics, ou une liste texte, une ligne par date : <code>24/04 ; Commémoration ; Génocide arménien ; 24 avril 1915</code></p>
-   <div class="drop" style="min-height:56px;margin-top:10px"><input type="file" accept=".ics,.csv,.txt,text/calendar,text/plain,text/csv" id="calFile" aria-label="Importer un fichier .ics, .csv ou .txt"><span>Choisir un fichier .ics, .csv ou .txt</span></div>
+   <div class="drop" style="min-height:56px;margin-top:10px"><input type="file" accept=".ics,.json,.csv,.txt,text/calendar,text/plain,text/csv,application/json" id="calFile" aria-label="Importer un fichier .ics, .csv ou .txt"><span>Choisir un fichier .ics, .csv ou .txt</span></div>
    <form class="row" id="calUrlForm" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="calUrl" placeholder="URL d'un flux .ics" style="flex:1"><button type="submit" style="flex:none">Lire l'URL</button></form>
    <textarea id="calText" rows="4" style="margin-top:8px" placeholder="Collez ici le contenu .ics ou votre liste de dates"></textarea>
    <div class="row" style="margin-top:8px"><button type="button" id="calParse" class="primary">Ajouter au calendrier</button><button type="button" id="calReset">Remettre les dates par défaut</button></div>
@@ -484,7 +485,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   </div>
 
   <div class="cal" id="calList"></div>
-  <p class="hint">Calendrier enrichi : vos dates Google Agenda (traduites de l'arménien) et des dates proposées par Claude. Relisez-les avant publication. Les fêtes à date mobile (Vartavar, Saints Traducteurs, Ascension…) sont signalées : vérifiez leur date chaque année.</p>
+  <p class="hint">Calendrier éditorial validé F.R.A. Nor Seround : 89 dates (histoire, mémoire, politique, littérature, culture), environ 2 posts par semaine. Chaque date a son style, ses mots-clés photo en français, anglais et arménien, et son statut. « Générer visuels + textes » lance les 3 propositions et la description Instagram. Exportez en .ics pour Google Agenda, ou en .json pour sauvegarder et réimporter ce calendrier tel quel.</p>
  </details>
 
  <div class="fmtbar" id="fmtSeg" role="group" aria-label="Format">
@@ -1576,6 +1577,7 @@ const T_ARCHIVE = /traité|treaty|accord|conférence|conference|fondation|paruti
 const T_LABEL = {person:'portrait, statue et scène', place:'lieu, carte et archive', archive:'archive et document', monument:'mémorial, drapeau et rassemblement', '':'photos du sujet'};
 function imgTypeOf(q, ev){
   if (S.imgType) return S.imgType;
+  if (ev?.it) return ev.it;
   const t = ev ? ev.t + ' ' + (ev.p || '') : q;
   if (ev && /^(naissance|mort|martyre|anniversaire|hommage)/i.test(ev.t)) return 'person';
   if (T_BATTLE.test(t)) return 'place';
@@ -1597,8 +1599,10 @@ function imageQueries(q, type){
   return [...new Set(Q.map(s => s.trim()))];
 }
 async function wikiLeads(q, type){
+  /* a calendar date brings its own keywords in French, English and Armenian */
+  const kw = S.ev && S.evQ === q ? S.ev.kw : null, qOf = w => kw?.[w] || q;
   /* Armenian Wikipedia is searched directly for Armenian words; otherwise it is reached through the fr/en article's Armenian version */
-  const found = await Promise.allSettled(['fr', 'en', ...(/[\u0531-\u058F]/.test(q) ? ['hy'] : [])].map(w => getJSON(`https://${w}.wikipedia.org/w/api.php?` + qs({action:'query', generator:'search', gsrsearch:q, gsrlimit:'1', prop:'pageimages|langlinks', piprop:'name', lllang:'hy', lllimit:'1'}))));
+  const found = await Promise.allSettled(['fr', 'en', ...(/[\u0531-\u058F]/.test(q) || kw?.hy ? ['hy'] : [])].map(w => getJSON(`https://${w}.wikipedia.org/w/api.php?` + qs({action:'query', generator:'search', gsrsearch:qOf(w), gsrlimit:'1', prop:'pageimages|langlinks', piprop:'name', lllang:'hy', lllimit:'1'}))));
   const files = [], titles = [], hy = [];
   for (const a of found) if (a.status === 'fulfilled') for (const p of Object.values(a.value.query?.pages || {}).sort((x, y) => (x.index ?? 0) - (y.index ?? 0))){
     titles.push(p.title); if (p.pageimage) files.push('File:' + p.pageimage);
@@ -1957,532 +1961,107 @@ function parseCal(txt){
 /* event = {id, md:'MM-DD' ('' = sans date), y:year or 0, c:category, t:list title, p:visual text ({ans} = years since y), x:context, dt:dates shown, s:photo keyword, rec:repeats yearly, day:weekday label} */
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const MSHORT = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-const CAT_LABEL = {sport:'SPORT', info:'INFO', citation:'CITATION', commem:'COMMÉMO'};
-const CAT_NAME = {commem:'Commémoration', info:'Information', sport:'Sport', citation:'Citation'};
-const catFromName = s => ({commemoration:'commem', commem:'commem', information:'info', info:'info', actualite:'info', actualites:'info', sport:'sport', sports:'sport', citation:'citation', citations:'citation'})[norm(s)] || null;
-const D = (md, y, c, t, p, x, dt, s) => ({md, y, c, t, p, x, dt, s, rec:true});
-const DEFAULTS = [
-  D('01-01',0,'info','Nouvel An arménien','Shnorhavor Nor Tari !','Bonne année à toutes et à tous','','Yerevan New Year'),
-  D('01-06',0,'info','Noël arménien (Sourp Dznount)','Krisdos dzunav yev haydnetsav !','Noël et Théophanie dans l’Église apostolique arménienne','6 janvier','Etchmiadzin Cathedral'),
-  D('01-09',1924,'info','Naissance de Sergueï Paradjanov','Il y a {ans} ans naissait Sergueï Paradjanov','Cinéaste, auteur de « Sayat-Nova (La Couleur de la grenade) »','9 janvier 1924','Sergei Parajanov'),
-  D('01-19',2007,'commem','Assassinat de Hrant Dink','Hommage à Hrant Dink','Journaliste, fondateur du journal Agos, assassiné à Istanbul','1954 – 2007','Hrant Dink'),
-  D('01-21',1989,'sport','Anniversaire d’Henrikh Mkhitaryan','Joyeux anniversaire Henrikh Mkhitaryan','Meilleur buteur de l’histoire de la sélection arménienne','21 janvier 1989','Henrikh Mkhitaryan'),
-  D('01-24',1924,'info','Naissance de Parouïr Sevak','Il y a {ans} ans naissait Parouïr Sevak','Poète, auteur du « Clocher qui ne se tait pas », dédié à Komitas','24 janvier 1924','Paruyr Sevak'),
-  D('01-28',1992,'commem','Jour de l’Armée arménienne','Gloire à l’Armée arménienne','Création des forces armées de la République d’Arménie','28 janvier 1992','Armenian Armed Forces'),
-  D('01-29',1919,'commem','Mort d’Aram Manoukian','Hommage à Aram Manoukian','« Aram de Van », figure de la FRA et fondateur de la Première République','1879 – 1919','Aram Manukian'),
-  D('01-29',2001,'info','La France reconnaît le génocide arménien','La France reconnaît le génocide arménien','Loi du 29 janvier 2001','29 janvier 2001','Assemblée nationale France'),
-  D('02-19',1869,'info','Naissance de Hovhannès Toumanian · Journée du livre','Il y a {ans} ans naissait Hovhannès Toumanian','« Poète de tous les Arméniens » ; en Arménie, journée du don de livres','19 février 1869','Hovhannes Tumanyan'),
-  D('02-21',1944,'commem','Exécution de Missak Manouchian','Hommage à Missak Manouchian et à ses camarades','Résistants FTP-MOI fusillés au Mont-Valérien ; entrés au Panthéon le 21 février 2024','21 février 1944','Missak Manouchian'),
-  D('02-27',1988,'commem','Pogrom de Soumgaït','Nous n’oublions pas Soumgaït','Violences anti-arméniennes à Soumgaït (Azerbaïdjan soviétique)','27 – 29 février 1988','Sumgait'),
-  D('02-28',1880,'info','Naissance de Martiros Sarian','Il y a {ans} ans naissait Martiros Sarian','Peintre des couleurs et des paysages d’Arménie','28 février 1880','Martiros Saryan'),
-  D('03-08',1956,'commem','Mort du général Dro','Hommage au général Dro','Drastamat Kanayan, figure de la FRA, héros de Bash-Abaran (1918)','1884 – 1956','Drastamat Kanayan'),
-  D('03-09',1968,'sport','Anniversaire de Youri Djorkaeff','Joyeux anniversaire Youri Djorkaeff','Champion du monde 1998 et champion d’Europe 2000 avec la France','9 mars 1968','Youri Djorkaeff'),
-  D('03-13',1897,'info','Naissance d’Eghiché Tcharents','Il y a {ans} ans naissait Eghiché Tcharents','Poète majeur, victime des purges staliniennes en 1937','13 mars 1897','Yeghishe Charents'),
-  D('03-15',1921,'commem','Opération Némésis : Soghomon Tehlirian','Justice pour les victimes du génocide','Soghomon Tehlirian abat Talaat Pacha à Berlin ; il est acquitté le 3 juin 1921','15 mars 1921','Soghomon Tehlirian'),
-  D('03-17',1905,'commem','Mort de Christapor Mikaelian','Hommage à Christapor Mikaelian','Cofondateur de la Fédération révolutionnaire arménienne (1890)','1859 – 1905','Christapor Mikaelian'),
-  D('04-07',0,'info','Fête de la maternité et de la beauté','Bonne fête à toutes les mères','Fête célébrée en Arménie le 7 avril','7 avril','Armenian mother'),
-  D('04-20',1915,'commem','Défense de Van','Gloire aux défenseurs de Van','Autodéfense de la population arménienne de Van','avril – mai 1915','Defense of Van 1915'),
-  D('04-24',1915,'commem','Commémoration du génocide arménien','Nous n’oublions pas','Rafle des intellectuels arméniens à Constantinople, début du génocide','24 avril 1915','Tsitsernakaberd'),
-  D('05-09',1992,'commem','Victoire et paix · Libération de Chouchi','Victoire et paix','Victoire de 1945 et libération de Chouchi le 9 mai 1992','9 mai 1945 · 9 mai 1992','Shushi'),
-  D('05-21',1918,'commem','Bataille de Sardarabad','Gloire aux héros de Sardarabad','Victoire décisive qui ouvre la voie à l’indépendance','21 – 29 mai 1918','Sardarapat Memorial'),
-  D('05-22',1924,'info','Naissance de Charles Aznavour','Il y a {ans} ans naissait Charles Aznavour','Chanteur, auteur-compositeur, ambassadeur de l’Arménie','22 mai 1924','Charles Aznavour'),
-  D('05-28',1918,'commem','Fête de la Première République','Vive la Première République','Proclamation de la République démocratique d’Arménie','28 mai 1918','First Republic of Armenia'),
-  D('06-06',1903,'info','Naissance d’Aram Khatchatourian','Il y a {ans} ans naissait Aram Khatchatourian','Compositeur de « Gayaneh » et de la « Danse du sabre »','6 juin 1903','Aram Khachaturian'),
-  D('06-12',1993,'commem','Mort de Monte Melkonian','Hommage à Monte Melkonian','Commandant, héros de l’Artsakh','1957 – 1993','Monte Melkonian'),
-  D('06-17',1929,'sport','Naissance de Tigran Petrossian','Il y a {ans} ans naissait Tigran Petrossian','Champion du monde d’échecs de 1963 à 1969','17 juin 1929','Tigran Petrosian'),
-  D('07-05',1995,'info','Jour de la Constitution','Jour de la Constitution','Adoption de la Constitution de la République d’Arménie','5 juillet 1995','National Assembly of Armenia'),
-  D('07-25',1897,'commem','Expédition de Khanasor','Gloire aux fedayis de Khanasor','Expédition menée par la FRA','25 – 27 juillet 1897','Khanasor Expedition'),
-  D('07-29',1817,'info','Naissance d’Ivan Aïvazovski','Il y a {ans} ans naissait Ivan Aïvazovski','Peintre de marines d’origine arménienne','29 juillet 1817','Ivan Aivazovsky'),
-  D('08-23',1990,'info','Déclaration d’indépendance de l’Arménie','Déclaration d’indépendance','Adoptée par le Conseil suprême de l’Arménie soviétique','23 août 1990','Armenia independence'),
-  D('08-26',1896,'commem','Prise de la Banque ottomane','Hommage aux combattants de la Banque ottomane','Action de la FRA à Constantinople pour alerter l’Europe','26 août 1896','Ottoman Bank Istanbul'),
-  D('08-31',1927,'commem','Mort du général Antranik','Hommage au général Antranik','Héros de la libération nationale arménienne','1865 – 1927','Andranik Ozanian'),
-  D('08-31',1908,'info','Naissance de William Saroyan','Il y a {ans} ans naissait William Saroyan','Écrivain américain d’origine arménienne, prix Pulitzer 1940 (qu’il refusa)','31 août 1908','William Saroyan'),
-  D('09-02',1991,'commem','Proclamation de la République d’Artsakh','L’Artsakh dans nos cœurs','République du Haut-Karabagh','2 septembre 1991','Stepanakert'),
-  D('09-19',2023,'commem','Offensive contre l’Artsakh et exode','Nous n’oublions pas l’Artsakh','Plus de 100 000 Arméniens contraints à l’exil','19 septembre 2023','Artsakh refugees 2023'),
-  D('09-21',1991,'commem','Fête de l’Indépendance','Vive l’Arménie indépendante','Référendum d’indépendance de la République d’Arménie','21 septembre 1991','Republic Square Yerevan'),
-  D('09-27',2020,'commem','Début de la guerre des 44 jours','Hommage à nos héros','Guerre en Artsakh du 27 septembre au 10 novembre 2020','27 septembre 2020','Artsakh 2020'),
-  D('10-01',2018,'commem','Mort de Charles Aznavour','Hommage à Charles Aznavour','Le grand Charles, voix de la France et de l’Arménie','1924 – 2018','Charles Aznavour'),
-  D('10-06',1982,'sport','Anniversaire de Levon Aronian','Joyeux anniversaire Levon Aronian','Grand maître, vainqueur de l’Olympiade d’échecs avec l’Arménie','6 octobre 1982','Levon Aronian'),
-  D('10-22',1935,'commem','Mort de Komitas','Hommage à Komitas','Prêtre, compositeur, sauveur de la musique arménienne','1869 – 1935','Komitas'),
-  D('12-07',1988,'commem','Séisme de Spitak','Nous n’oublions pas Spitak','Séisme dévastateur dans le nord de l’Arménie','7 décembre 1988','Spitak'),
-  D('12-09',2015,'commem','Journée de commémoration des victimes de génocide','Contre tous les génocides','Journée internationale instituée par l’ONU en 2015','9 décembre','United Nations General Assembly'),
-  D('12-21',1955,'commem','Mort de Garegin Njdeh','Hommage à Garegin Njdeh','Héros national, figure de la FRA, mort à la prison de Vladimir','1886 – 1955','Garegin Nzhdeh'),
-  /* added in v2: artists, scientists, sportspeople, key dates */
-  D('01-22',1921,'info','Naissance d’Arno Babadjanian','Il y a {ans} ans naissait Arno Babadjanian','Compositeur et pianiste','22 janvier 1921','Arno Babajanian'),
-  D('02-20',1980,'sport','Anniversaire d’Arthur Abraham','Joyeux anniversaire Arthur Abraham','Boxeur né à Erevan, champion du monde','20 février 1980','Arthur Abraham'),
-  D('03-01',2008,'commem','Événements du 1er mars 2008','Nous n’oublions pas le 1er mars','Répression des manifestations à Erevan, 10 morts','1er mars 2008','Yerevan 1 March 2008'),
-  D('03-23',1869,'info','Naissance de Calouste Gulbenkian','Il y a {ans} ans naissait Calouste Gulbenkian','Homme d’affaires, mécène et collectionneur','23 mars 1869','Calouste Gulbenkian'),
-  D('04-13',1963,'sport','Anniversaire de Garry Kasparov','Joyeux anniversaire Garry Kasparov','Champion du monde d’échecs, né d’une mère arménienne à Bakou','13 avril 1963','Garry Kasparov'),
-  D('04-29',1970,'sport','Anniversaire d’André Agassi','Joyeux anniversaire André Agassi','Légende du tennis, d’origine arménienne par son père','29 avril 1970','Andre Agassi'),
-  D('05-01',1978,'commem','Mort d’Aram Khatchatourian','Hommage à Aram Khatchatourian','Compositeur de « Gayaneh » et de « Spartacus »','1903 – 1978','Aram Khachaturian'),
-  D('05-20',1946,'info','Anniversaire de Cher','Joyeux anniversaire Cher','Chanteuse et actrice, d’origine arménienne par son père','20 mai 1946','Cher'),
-  D('06-04',2006,'sport','L’Arménie remporte l’Olympiade d’échecs de Turin','L’Arménie championne olympique d’échecs','Premier de ses trois titres olympiques (2006, 2008, 2012)','4 juin 2006','Chess Olympiad 2006 Armenia'),
-  D('06-13',1956,'sport','Naissance de Youri Vardanian','Il y a {ans} ans naissait Youri Vardanian','Haltérophile, champion olympique en 1980','13 juin 1956','Yurik Vardanyan'),
-  D('06-15',2006,'info','Journée du drapeau arménien','Journée du drapeau tricolore','Rouge, bleu, orange : le drapeau de la République d’Arménie','15 juin','Flag of Armenia'),
-  D('07-04',1930,'info','Naissance de Frounzik Mkrtchian','Il y a {ans} ans naissait Frounzik Mkrtchian','Acteur légendaire du cinéma arménien','4 juillet 1930','Frunzik Mkrtchyan'),
-  D('07-20',1990,'commem','Mort de Sergueï Paradjanov','Hommage à Sergueï Paradjanov','Cinéaste, auteur de « Sayat-Nova »','1924 – 1990','Sergei Parajanov'),
-  D('08-05',1905,'info','Naissance d’Artem Mikoyan','Il y a {ans} ans naissait Artem Mikoyan','Ingénieur, cofondateur des avions MiG','5 août 1905','Artem Mikoyan'),
-  D('08-13',1984,'commem','Mort de Tigran Petrossian','Hommage à Tigran Petrossian','Champion du monde d’échecs de 1963 à 1969','1929 – 1984','Tigran Petrosian'),
-  D('08-15',1944,'info','Anniversaire de Sylvie Vartan','Joyeux anniversaire Sylvie Vartan','Chanteuse, d’origine arménienne par son père','15 août 1944','Sylvie Vartan'),
-  D('08-21',1967,'info','Anniversaire de Serj Tankian','Joyeux anniversaire Serj Tankian','Chanteur de System of a Down, voix de la cause arménienne','21 août 1967','Serj Tankian'),
-  D('09-01',1906,'info','Naissance de Missak Manouchian','Il y a {ans} ans naissait Missak Manouchian','Poète, résistant FTP-MOI, au Panthéon depuis 2024','1er septembre 1906','Missak Manouchian'),
-  D('09-09',2012,'sport','Troisième titre olympique d’échecs','L’Arménie à nouveau championne olympique d’échecs','Olympiade d’Istanbul, après Turin 2006 et Dresde 2008','9 septembre 2012','Chess Olympiad 2012 Armenia'),
-  D('09-15',1954,'info','Naissance de Hrant Dink','Il y a {ans} ans naissait Hrant Dink','Journaliste, fondateur du journal Agos','15 septembre 1954','Hrant Dink'),
-  D('09-18',1908,'info','Naissance de Victor Hambardzoumian','Il y a {ans} ans naissait Victor Hambardzoumian','Astrophysicien, fondateur de l’observatoire de Byurakan','18 septembre 1908','Viktor Ambartsumian'),
-  D('09-23',1969,'info','Anniversaire de Patrick Fiori','Joyeux anniversaire Patrick Fiori','Chanteur, d’origine arménienne par sa mère','23 septembre 1969','Patrick Fiori'),
-  D('10-03',1935,'info','Naissance d’Armen Djigarkhanian','Il y a {ans} ans naissait Armen Djigarkhanian','Acteur du théâtre et du cinéma arménien et russe','3 octobre 1935','Armen Dzhigarkhanyan'),
-  D('10-08',1897,'info','Naissance de Rouben Mamoulian','Il y a {ans} ans naissait Rouben Mamoulian','Réalisateur à Hollywood et à Broadway','8 octobre 1897','Rouben Mamoulian'),
-  D('10-12',1928,'info','Naissance de Djivan Gasparian','Il y a {ans} ans naissait Djivan Gasparian','Maître du doudouk','12 octobre 1928','Djivan Gasparyan'),
-  D('10-12',1926,'sport','Naissance de Nikita Simonian','Il y a {ans} ans naissait Nikita Simonian','Légende du football soviétique, d’origine arménienne','12 octobre 1926','Nikita Simonyan'),
-  D('10-15',1920,'info','Naissance d’Henri Verneuil','Il y a {ans} ans naissait Henri Verneuil','Cinéaste, auteur de « Mayrig »','15 octobre 1920','Henri Verneuil'),
-  D('10-21',1991,'sport','Anniversaire d’Artur Aleksanian','Joyeux anniversaire Artur Aleksanian','Lutteur, champion olympique 2016','21 octobre 1991','Artur Aleksanyan'),
-  D('10-27',1999,'commem','Fusillade au Parlement arménien','Nous n’oublions pas le 27 octobre','Attaque contre l’Assemblée nationale : 8 morts dont le Premier ministre','27 octobre 1999','National Assembly of Armenia'),
-  D('10-27',1970,'sport','Anniversaire d’Alain Boghossian','Joyeux anniversaire Alain Boghossian','Champion du monde 1998 avec l’équipe de France','27 octobre 1970','Alain Boghossian'),
-  D('11-25',2008,'sport','L’Arménie gagne l’Olympiade d’échecs de Dresde','Champions olympiques d’échecs','Deuxième titre olympique de l’Arménie','25 novembre 2008','Chess Olympiad 2008 Armenia'),
-  D('12-03',1953,'info','Anniversaire de Robert Guédiguian','Joyeux anniversaire Robert Guédiguian','Cinéaste marseillais, d’origine arménienne par son père','3 décembre 1953','Robert Guédiguian')
-];
-/* the user's own Google calendar (Armenian dates, translated): MMDD|year|kind|name or title|context|photo keyword
-   kinds: N birth · M death · H martyrdom · B birth of a 2020 Artsakh war martyr · C commemoration · I information · F fixed feast · R movable feast */
-const USERCAL = `
-0101|1886|N|Garéguine Njdeh|Héros national, figure de la FRA|Garegin Nzhdeh
-0101|1993|B|Arman Khatchatrian
-0101|1963|N|camarade Hampig Sassounian
-0101|1878|N|Siamanto (Atom Yardjanian)|Poète|Siamanto
-0101|1918|M|Bédros Alexanian|Acteur arménien de Constantinople
-0101|1946|M|Abraham Gulkhandanian|Écrivain et figure de la FRA
-0101|1890|I|Exil de Khrimian Hayrig à Jérusalem||Khrimian Hayrik
-0102|1943|M|Khanasori Vartan (Sarkis Mehrabian)|Commandant de l’expédition de Khanasor|Khanasor Vardan
-0102|1952|N|camarade Chahen Meghrian
-0102|1898|M|Vazguen (Tigran Téroyan)|Fedayi
-0102|1908|M|Hovaguim Atchekgueuzian|Révolutionnaire
-0103|1900|M|Srpouhi Dussap|Première romancière arménienne|Srpuhi Dusap
-0103|1922|I|Évacuation de la Cilicie par les forces françaises||Cilicia 1921
-0103|1931|M|Rouben Vorpérian|Poète
-0104|1866|N|Avédis Aharonian|Écrivain, président du Parlement de la Première République|Avetis Aharonian
-0104|1962|M|Malkhas (Ardachès Hovsépian)|Écrivain|Malkhas
-0105|1908|M|Smbat Chahaziz|Poète|Smbat Shahaziz
-0106|1868|M|père Arsène Bagratouni|Mékhitariste, poète|Arsen Bagratuni
-0106|1958|M|Karo Halabian|Architecte|Karo Halabyan
-0106|1992|I|Première session du Conseil suprême du Haut-Karabagh à Stepanakert||Stepanakert
-0107|1920|M|Vahan Térian|Poète|Vahan Terian
-0108|1992|I|Arthur Mkrtchian élu premier président du Conseil suprême du Haut-Karabagh||Artur Mkrtchyan
-0108|2001|B|Benyamin Nalbandian
-0108|1962|N|camarade Hratch Kasparian
-0108|1825|N|père Arsène Aydenian|Philologue et grammairien mékhitariste
-0109|1985|B|Manouk Torossian
-0109|1953|M|Bédros Baltazar|Acteur
-0110|1994|H|camarade Albert Alaverdian (Abo de Hrazdan)
-0110|1822|M|vartabed Kadertchian|Historien
-0112|1867|N|Nikol Douman (Nikoghos Ter-Hovhannessian)|Héros de la FRA|Nikol Duman
-0113|0|F|Fête du Nom du Christ (Anvanagotchoutioun)|Fête de l’Église apostolique arménienne
-0113|1826|N|Gabriel Soundoukian|Père du théâtre arménien du Caucase|Gabriel Sundukian
-0113|1878|I|L’armée russe prend San Stefano||San Stefano
-0113|1919|M|K. Kostandian|Philologue et historien
-0113|1858|I|Parution à Moscou de la revue « Hiusisapayl »||Hyusisapayl
-0114|0|R|Saint Jean-Baptiste (Sourp Hovhannès Garabed)
-0114|1922|M|Anton Gosh|Participant à l’attentat de Yıldız
-0114|1899|M|Nubar Pacha|Premier ministre d’Égypte|Nubar Pasha
-0114|1991|I|L’Azerbaïdjan dissout le district de Chahoumian et le rattache au district de Kasum-Ismayilov||Shahumyan
-0115|1901|M|Matthéos Mamourian|Écrivain|Matteos Mamurian
-0116|1972|B|Christapor Artin
-0117|1894|N|Matthéos Zarifian|Poète
-0117|1991|C|Premier martyr de la FRA dans la guerre d’Artsakh : le camarade Stépan||Artsakh
-0118|1867|N|Rostom (Stépan Zorian)|Cofondateur de la FRA|Rostom Zorian
-0119|1919|M|Rostom (Stépan Zorian)|Cofondateur de la FRA|Rostom Zorian
-0119|1920|I|L’Arménie reconnue de facto à la Conférence de paix de Paris||Paris Peace Conference 1919
-0119|1903|I|Attentat contre le patriarche Ormanian||Maghakia Ormanian
-0120|2001|B|Krikor Ghazarian
-0121|0|I|Mémorandum du Bureau de la FRA à la conférence fondatrice de l’ONU||San Francisco Conference 1945
-0123|1904|C|Bataille de Heghin, menée par Kévork Tchavouch et Mourad||Gevorg Chavush
-0125|1988|M|Dr Samson Stépanian
-0126|1957|M|Chavarch Missakian|Journaliste, fondateur du quotidien Haratch|Shavarsh Misakian
-0126|1992|C|Bataille héroïque de Karintak||Karintak
-0126|1990|M|Dr Papken Papazian
-0126|1826|M|Hovaguim Lazarian|Fondateur de l’Institut Lazarian de Moscou|Lazarev Institute
-0127|1987|B|Archak Mélikian
-0127|1893|C|Le vartabed Markar pendu à Bitlis||Bitlis
-0128|1982|I|Le consul général turc Kemal Arıkan abattu à Los Angeles par les Justiciers du génocide arménien
-0130|1964|N|camarade Bédo Ghévontian
-0130|1965|I|Mémorandum du 50e anniversaire du génocide présenté à l’ONU||United Nations
-0130|1992|I|L’Arménie rejoint la CSCE (future OSCE)||OSCE
-0131|1986|C|Enlèvement de Hagop Barsoumian
-0131|1986|C|Assassinat des camarades Vartkès Ter-Karapétian, Lévon Berbérian et Nersès Khudavérdian
-0131|1965|M|Aharon Dadourian|Poète
-0201|1868|N|Hovhannès Katchaznouni|Premier chef de gouvernement de la Première République|Hovhannes Katchaznouni
-0202|1985|B|Gor Sarkissian
-0202|1911|M|Samson Ter-Boghossian|Héros du roman « Le Fou » de Raffi
-0202|1923|M|Krikor Tchilinguirian|Écrivain et traducteur
-0203|1872|M|Bédros Tourian|Poète|Bedros Tourian
-0204|1878|N|Zabel Essayan|Écrivaine|Zabel Yesayan
-0204|1966|N|David Sarabian
-0204|1952|M|Hagop Manandian|Historien|Hakob Manandian
-0205|1990|H|camarade Joseph Bilezikdjian
-0206|1905|C|Début des affrontements arméno-tatars à Bakou et Gandzak||Armenian-Tatar massacres
-0206|1919|I|Congrès des Arméniens occidentaux à Erevan : programme de « l’Arménie unie et indépendante »||Yerevan 1919
-0206|1939|N|Simon Atchikgueuzian
-0206|1980|I|Attentat contre l’ambassadeur turc en Suisse, Doğan Türkmen
-0207|1676|N|Mékhitar Sébastatsi|Fondateur de la congrégation mékhitariste|Mkhitar Sebastatsi
-0209|1953|M|Sossé Mayrig|Héroïne fedayie|Sose Mayrig
-0209|1978|H|camarade Kévork Bardakdjian
-0209|1872|N|Armen Garo (Karékine Pastermadjian)|Figure de la FRA, chef de l’opération de la Banque ottomane|Armen Garo
-0209|1824|M|Haroutioun Chmavonian|Fondateur du premier journal arménien, « Azdarar » (Madras)|Harutyun Shmavonyan
-0209|1837|N|patriarche Nersès Varjabédian|Patriarche arménien de Constantinople|Nerses Varjabedian
-0210|1939|M|patriarche Torkom Kouchakian|Philologue et patriarche de Jérusalem
-0210|1904|M|Garabed Utudjian|Publiciste, fondateur de « Massis »
-0212|1973|I|La Turquie rappelle son ambassadeur à Paris contre le mémorial de Marseille||Marseille Armenian memorial
-0212|1908|M|Arpiar Arpiarian|Écrivain|Arpiar Arpiarian
-0213|1988|I|Début du mouvement pour l’Artsakh||Karabakh movement
-0213|1937|M|Vartan Makhokhian|Peintre de marines|Vartan Makhokhian
-0214|1994|H|camarade Bédo Ghévontian
-0214|0|F|Présentation du Christ au Temple (Diarnentaratch)|Fête de l’Église apostolique arménienne|Trndez
-0214|1963|B|Daniel Tovmassian
-0214|1854|I|Garabed Utudjian lance le journal « Massis »
-0216|1959|N|Arthur Mkrtchian|Premier président du Conseil suprême du Haut-Karabagh|Artur Mkrtchyan
-0217|1948|M|Hagop Ochagan|Écrivain, critique et enseignant|Hagop Oshagan
-0217|1888|M|Dzérents (Dr Hovsep Chichmanian)|Romancier|Tserents
-0217|1916|C|Prise d’Erzurum (Karin) par l’armée russe, avec les volontaires arméniens||Erzurum offensive
-0218|1921|C|Soulèvement de février contre le pouvoir bolchevique||February Uprising 1921
-0218|1904|C|Bataille de Hunan, menée par Hrayr et Arakel
-0219|1931|M|général Tovmas Nazarbékian|Commandant de l’armée de la Première République|Tovmas Nazarbekian
-0219|1964|N|Garod Mkrtchian
-0219|1996|B|Souren Vantsian
-0219|2004|C|L’officier arménien Gourguen Markarian tué à Budapest lors d’un séminaire de l’OTAN||Gurgen Margaryan
-0219|1822|I|Fondation de l’école Nersissian à Tiflis||Nersisian School
-0219|1911|M|Zouloumat|Fedayi
-0220|1992|B|Karen Badalian
-0220|1909|H|Martiros Tcharoukhdjian|Tombé lors de la révolution constitutionnelle iranienne
-0220|1940|M|Stépan Essayan
-0221|1919|M|Lévon Manuélian|Poète
-0222|1920|M|Mardiros Mnakian|Acteur
-0223|1962|N|camarade Sarkis Abrahamian
-0223|1901|M|Stépan Voskan|Publiciste
-0224|1931|M|Ervand Lalayan|Ethnographe|Yervand Lalayan
-0224|1968|M|père Hamazasp Voskian|Mékhitariste de Vienne
-0225|1857|M|Nersès Achtaraketsi|Catholicos de tous les Arméniens|Nerses Ashtaraketsi
-0227|1897|C|Prise du village de Sokhort, menée par Sérop Aghbiur||Serob Aghbyur
-0301|1962|N|camarade Simon Yahnian
-0301|1945|M|Samson Khan (Samson Tadéossian)
-0301|1991|I|Le Conseil suprême décide d’un référendum de sortie de l’URSS||Armenia 1991 referendum
-0302|1992|I|L’Arménie devient membre de l’ONU||United Nations Armenia
-0302|1816|I|Fondation de la congrégation mékhitariste de Vienne||Mechitarists Vienna
-0302|1920|C|Défense héroïque de Hadjin||Hadjin
-0303|1878|I|Traité de San Stefano||Treaty of San Stefano
-0303|1986|C|Assassinat du camarade Zaven Tachdjian
-0305|1924|M|Vrouyr|Acteur
-0306|1905|M|Makar Yeklamian
-0307|1994|H|camarade Hratch Kasparian
-0308|1974|B|Ervand Tadévossian
-0308|1966|N|Vartan Touchman (Vartan Stépanian)
-0309|1921|I|Accord franco-turc : la France décide d’évacuer la Cilicie||Cilicia
-0309|1974|M|Khatchik Dachtents|Écrivain|Khachik Dashtents
-0309|1983|I|Le diplomate turc Galip Balkar abattu à Belgrade
-0310|1885|I|Un décret tsariste ferme 600 écoles arméniennes du Caucase
-0310|1925|M|Kris Fenerdjian|Participant à l’attentat contre le sultan Abdülhamid
-0310|1945|M|Alexandre Khatissian|Chef de gouvernement de la Première République|Alexander Khatisian
-0311|1952|M|Varditer Félékian|Actrice
-0312|1985|I|Un commando de l’Armée révolutionnaire arménienne occupe l’ambassade de Turquie à Ottawa
-0314|1984|M|Hovhannès Chiraz|Poète|Hovhannes Shiraz
-0315|1969|N|camarade Viguen Zakarian
-0316|2001|M|camarade Hratch Dasnabédian|Figure de la FRA
-0316|1921|I|Traité de Moscou entre la Turquie et la Russie soviétique||Treaty of Moscow 1921
-0316|1956|M|commandant Smbat|Chef fedayi
-0318|1984|C|Attentat contre le centre arménien de Marseille||Marseille
-0319|1879|N|Aram Manoukian|Fondateur de la Première République|Aram Manukian
-0319|1956|M|commandant Mouchegh Avédissian
-0319|1993|M|Diran Garvarents|Compositeur
-0321|1898|M|Dikran Tchouhadjian|Compositeur de l’opéra « Archak II »|Tigran Chukhajian
-0322|1920|C|Soulèvement des Arméniens d’Artsakh contre l’Azerbaïdjan||Artsakh
-0322|1982|I|Attentat contre un commerce lié au consulat turc à Cambridge
-0323|1923|M|Armen Garo (Karékine Pastermadjian)|Figure de la FRA|Armen Garo
-0323|1866|M|Mikaël Nalbandian|Écrivain, auteur de l’hymne « Mer Hayrenik »|Mikael Nalbandian
-0323|1908|C|Dadjad Terlemezian exécute le traître Davo
-0323|1923|M|Hovhannès Toumanian|Poète de tous les Arméniens|Hovhannes Tumanyan
-0323|1994|H|camarade Mourad Zakarian
-0324|1875|N|Nicole Aghbalian|Penseur et ministre de la Première République|Nikol Aghbalian
-0325|1976|H|camarade Hovsep Krikorian
-0325|1927|M|Lorto (Haroutioun Hampartsoumian)
-0327|1994|B|Tavros Abrahamian
-0327|1920|C|Archavir Chiraguian abat Vahé Ihsan (opération Némésis)||Arshavir Shirakian
-0327|1902|M|Christapor Kara-Mourza|Musicologue et compositeur|Kara-Murza
-0327|1952|M|Kaspar Ipékian|Acteur et intellectuel
-0328|1976|H|camarade Serge Tovmassian
-0328|1985|C|Enlèvement des camarades Sarkis Zeitlian et Garo Kolandjian
-0329|1974|M|camarade Hovhannès Ter-Hovhannessian
-0329|1912|M|Gabriel Soundoukian|Dramaturge|Gabriel Sundukian
-0401|1909|C|Début des massacres de Cilicie (environ 25 000 victimes)||Adana massacre
-0401|1953|M|Archak Hovhannessian
-0402|1896|N|Soghomon Tehlirian|Héros de l’opération Némésis|Soghomon Tehlirian
-0402|2013|C|Assassinat de Hratch Mouradian
-0402|1848|I|Disparition de Khatchatour Abovian|Écrivain, père de la littérature arménienne moderne|Khachatur Abovian
-0402|1981|I|Attentat contre le premier secrétaire de l’ambassade de Turquie à Copenhague
-0403|1989|H|camarade Yéghig Gayayan
-0403|1915|C|Ichkhan de Van (Nikol Boghossian) assassiné sur la route de Chatakh||Van 1915
-0404|1919|C|Massacre des Arméniens de Chouchi||Shusha
-0404|1945|M|Vahan Tékéyan|Poète|Vahan Tekeyan
-0404|1915|C|Archak Vramian assassiné||Arshak Vramian
-0404|1820|N|Khrimian Hayrig (Mguerditch Khrimian)|Catholicos, « le petit père » des Arméniens|Khrimian Hayrik
-0405|1993|H|Viguen Krikorian
-0405|1983|M|camarade Gaydz Koganian
-0405|1919|M|Haroutioun Alpiar|Humoriste
-0406|1998|H|camarade Smbat Tatossian
-0406|1986|M|Alexan Mnakian|Musicologue
-0407|1915|C|Début de la défense héroïque du Vaspourakan||Defense of Van 1915
-0408|1958|M|Karnig Guzalian
-0409|1924|M|Matthéos Zarifian|Poète
-0410|1900|M|Ivan Aïvazovski|Peintre de marines|Ivan Aivazovsky
-0410|1904|C|Bataille de Ladjgants, menée par Mourad
-0413|1904|C|Deuxième soulèvement de Sassoun||Sasun 1904
-0414|1992|H|camarade Arthur Mkrtchian|Président du Conseil suprême du Haut-Karabagh|Artur Mkrtchyan
-0416|1953|M|Hratchia Adjarian|Linguiste|Hrachia Acharian
-0417|1922|C|Aram Yerganian et Archavir Chiraguian abattent Djemal Azmi et Behaeddin Chakir à Berlin (opération Némésis)||Operation Nemesis
-0417|1993|H|Chahen Meghrian et ses 10 compagnons d’armes||Shahen Meghrian
-0417|1980|I|Attentat contre l’ambassadeur turc au Vatican, Vecdi Türel
-0417|1984|I|Le Tribunal permanent des peuples reconnaît le génocide arménien||Permanent Peoples' Tribunal
-0418|1933|M|Avédik Sahakian|Président du Parlement de la Première République
-0418|1983|M|Chahan Natali (Hagop Ter-Hagopian)|Organisateur de l’opération Némésis|Shahan Natalie
-0420|1948|M|Avédis Aharonian|Écrivain, président du Parlement de la Première République|Avetis Aharonian
-0423|1985|C|Assassinat du camarade Sarkis Aznavourian
-0423|1899|C|Bataille de Tsronk et mort de Gourguen
-0424|1888|M|Raffi (Hagop Mélik-Hagopian)|Romancier|Raffi
-0425|1879|M|Stépanos Nazarian|Écrivain et publiciste|Stepanos Nazaryan
-0426|1902|H|Hrayr Djokhk (Armenak Ghazarian)|Fedayi de la FRA|Hrayr Dzhoghk
-0426|1991|B|Hagop Astardjian
-0426|1934|M|Mikaël Varandian|Historien de la FRA|Mikayel Varandian
-0427|1904|C|Batailles de Merguer, menées par Kévork Tchavouch et Mourad
-0427|1749|M|Mékhitar Sébastatsi|Fondateur de la congrégation mékhitariste|Mkhitar Sebastatsi
-0428|1920|I|Reconnaissance internationale de la République d’Arménie||First Republic of Armenia
-0429|1904|C|Bataille d’Ichkhanadzor
-0429|1859|I|Fondation du séminaire de Jérusalem||Armenian Patriarchate of Jerusalem
-0430|1991|H|camarade Tatoul Krpéyan|Héros de l’Artsakh|Tatul Krpeyan
-0430|1915|M|Sarkis de Van|Fedayi
-0430|1901|M|Srapion Tghlian|Dramaturge
-0501|1904|C|Batailles de Guélié à Sassoun
-0501|0|F|Fête du Travail
-0501|1843|I|Parution à Venise de la revue « Pazmaveb »||Bazmavep
-0503|1984|C|Attentat contre le mémorial des martyrs d’Alfortville||Alfortville
-0503|1957|M|Krikor Ghapantsian|Arménologue
-0503|1965|M|Hratchia Kotchar|Écrivain|Hrachya Kochar
-0504|1941|M|Panos Terlemezian|Peintre|Panos Terlemezian
-0504|1982|I|Le consul honoraire turc Orhan Gündüz abattu à Boston
-0505|1815|I|Ouverture de l’Institut Lazarian à Moscou||Lazarev Institute
-0505|1915|C|Les volontaires arméniens entrent à Van||Van 1915
-0506|0|C|Journée des martyrs libanais|Commémoration au Liban
-0506|1904|C|Bataille de Kop, menée par Smbat
-0506|1913|M|Tourpakh (Haroutioun Guiragossian)
-0506|1959|M|Vagharch Vagharchian|Acteur|Vagharsh Vagharshyan
-0507|1945|I|Mémorandum de la Cause arménienne à la conférence fondatrice de l’ONU||San Francisco Conference 1945
-0507|1928|M|Alexandre Spendiarian|Compositeur|Alexander Spendiaryan
-0508|1992|H|camarade Viguen Zakarian
-0508|1868|I|Parution à Etchmiadzine de la revue « Ararat »||Etchmiadzin
-0509|1994|I|Cessez-le-feu entre forces arméniennes et azerbaïdjanaises||Bishkek Protocol
-0509|1979|H|camarade Kévork Tékéyan
-0509|1964|M|Vahan Totomiants|Sociologue et philosophe
-0510|0|R|Apparition de la Sainte-Croix
-0510|1905|C|Bataille de Dzovassar, menée par Antranik, Kévork Tchavouch et Issro||Andranik
-0510|1904|C|Bataille de Pertag (soulèvement de Sassoun)
-0511|1908|M|Arousiak Papazian|Actrice
-0512|1993|B|Abraham Barnjian
-0515|1916|H|Kéri (Archak Gavafian)|Chef des volontaires arméniens|Keri
-0516|1904|H|Vahan Manuélian (Toghramadjian)|Tombé à la bataille de Gomer
-0517|1907|C|Deuxième bataille d’Aghtamar||Akdamar
-0518|1992|C|Les forces arméniennes libèrent le corridor de Latchine (Berdzor)||Lachin
-0519|1969|M|Arsène Yergat|Poète
-0520|1851|N|Bédros Tourian|Poète|Bedros Tourian
-0520|1912|M|Yéprem Khan|Héros de la révolution constitutionnelle iranienne|Yeprem Khan
-0520|1915|M|Issro|Fedayi
-0521|1967|M|Parsegh Kanatchian|Compositeur
-0521|1969|M|Simon Vratsian|Dernier chef de gouvernement de la Première République|Simon Vratsian
-0521|0|R|Ascension (Hampartsoum)
-0522|1995|B|Viguen Mouradian
-0523|1960|M|Soghomon Tehlirian|Héros de l’opération Némésis|Soghomon Tehlirian
-0523|1961|N|camarade Smbat Tatossian
-0524|1905|C|Dro abat le gouverneur de Bakou, Nakachidzé||Drastamat Kanayan
-0524|1920|M|Teli Ghazar|Fedayi
-0526|1889|C|Mort de Vartan Golochian et Haroutioun Agripassian, premiers martyrs de la révolution arménienne
-0526|1945|M|Minas Véradzin (Farhad)
-0527|1918|C|Victoires de Bach-Abaran et de Karakilissa||Bash Abaran
-0527|1976|H|camarade Bédig Indjéyan
-0527|1907|H|Kalé de Spaghank|Fedayi
-0527|1907|C|Bataille de Souloukh et mort de Kévork Tchavouch||Gevorg Chavush
-0527|1976|C|Attentat contre la Maison de la culture arménienne de Paris
-0527|1989|I|Reconnaissance officielle du 28 mai et du drapeau tricolore en Arménie||Flag of Armenia
-0528|1928|I|Fondation de l’association culturelle Hamazkayin au Caire||Hamazkayin
-0528|1967|M|Sos Vani|Romancier et publiciste
-0530|1927|M|Adrbed|Romancier
-0531|1884|N|Dro (Drastamat Kanayan)|Figure de la FRA, héros de Bach-Abaran|Drastamat Kanayan
-0531|0|R|Pentecôte
-0531|1900|C|Le bourreau de Sérop Aghbiur, Bchare Khalil, exécuté par Kévork Tchavouch, Antranik et Makar||Serob Aghbyur
-0601|1897|M|Ardachès Dévian (l’Égyptien)
-0601|1992|I|L’Arménie adhère au Fonds monétaire international||IMF
-0602|1904|M|Achod Yergat (Armenak Lévonian)|Fedayi
-0602|1941|M|Vazguen Chouchanian|Écrivain
-0602|1978|I|Attaque contre la voiture de l’ambassadeur turc à Madrid : sa femme, son beau-frère et leur chauffeur tués
-0604|1918|I|Traité arméno-turc de Batoum||Treaty of Batum
-0604|1981|M|Khatchik Arabian
-0604|1891|M|Bédros Adamian|Acteur|Petros Adamian
-0605|1860|I|Entrée en vigueur de la Constitution nationale arménienne||Armenian National Constitution
-0605|1968|M|Vahram Papazian|Acteur|Vahram Papazian
-0605|1981|C|Attentat à la bombe devant l’église arménienne de Paris||Cathédrale arménienne Paris
-0606|1862|I|Fondation de l’académie Kévorkian||Gevorgian Seminary
-0606|1904|M|Gaydzag (Vagharchag Baghdassarian)|Fedayi
-0606|1922|M|Indra (Diran Tchrakian)|Poète
-0607|1982|I|Erkut Akbay, attaché de l’ambassade de Turquie à Lisbonne, et sa femme abattus
-0607|1977|M|Hrant Samuel
-0608|1954|M|Archag Tchobanian|Poète et critique|Archag Tchobanian
-0608|1959|M|Vartan Chahbaz (Minas Donikian)
-0608|1858|M|Mesrob Taghiadian|Poète|Mesrop Taghiadian
-0608|1891|M|Hagop Baronian|Écrivain satirique|Hagop Baronian
-0608|1930|C|Début de l’insurrection kurde de l’Ararat contre l’État turc||Ararat rebellion
-0609|1934|M|Vahan Kardachian
-0609|1977|I|L’ambassadeur turc au Vatican, Taha Carım, abattu
-0609|1932|M|Arsène Ghazikian
-0610|1903|C|Kéri de Kémakh (Rouben Chichmanian) pendu
-0610|1910|I|Fondation du quotidien « Azadamard » à Constantinople||Azatamart
-0610|1932|M|Siranouch Kantardjian|Actrice|Siranush
-0611|2016|H|camarade Raffi Bchakdjian
-0612|1963|N|Ara Kertchlian
-0612|1990|M|Mouchegh Ichkhan (Djenderedjian)|Écrivain
-0612|1834|I|Ouverture de l’hôpital national Sourp Prguitch à Constantinople||Surp Pırgiç
-0613|0|R|Sortie de saint Grégoire l’Illuminateur du Khor Virap||Khor Virap
-0613|1918|M|Marzbed|Fedayi
-0614|1915|C|Début de la défense de Chabin-Karahissar||Şebinkarahisar
-0614|1968|M|Rouben Darbinian|Figure de la FRA
-0615|1896|C|Début de l’autodéfense de Van||Van
-0615|1903|I|Décret tsariste de confiscation des biens de l’Église arménienne
-0615|1915|C|Vingt dirigeants hentchakistes pendus à Constantinople||Twenty Hunchakian gallows
-0615|1927|M|Mourad Bédrossian (de Tsronk)|Chef fedayi
-0616|1895|C|Premiers événements et autodéfense de Van||Van
-0617|1979|B|Souren Hovsépian
-0617|1971|M|Parouïr Sevak|Poète|Paruyr Sevak
-0618|1953|M|Hagop Ter-Hagopian
-0618|1987|I|Le Parlement européen reconnaît le génocide arménien||European Parliament
-0619|1920|C|Exécution de Khan-Khoyski (opération Némésis)||Operation Nemesis
-0619|1954|M|Smbat (Boroyan)|Chef fedayi
-0620|1890|C|Événements d’Erzurum : affrontement dans l’église, massacre et pillage||Erzurum
-0620|1984|I|Attentat contre Erdoğan Özen, conseiller à l’ambassade de Turquie à Vienne
-0620|1912|M|Ghazaros Aghayan|Poète|Ghazaros Aghayan
-0622|1962|M|Archag Alboyadjian|Philologue
-0624|1956|M|Vahan Navassardian|Figure de la FRA
-0625|1971|B|Kévork Hadjian
-0625|1902|M|Akhpéri (de Mokk)|Fedayi
-0626|1985|H|camarade Viguen Bédrossian
-0626|1896|M|Hamazasp Baghechtsian (Salman)
-0627|1993|C|Libération de Martakert||Martakert
-0629|1907|C|Bataille du monastère de Varak||Varagavank
-0629|1927|M|Puzant Ketchian|Fondateur de la revue « Puzantion »
-0630|1862|C|Premier soulèvement de Zeïtoun||Zeitun
-0630|1890|C|Premier massacre d’Erzurum||Erzurum
-0701|1976|H|camarade Varoujan Télakian
-0701|1994|B|Narek Sahakian
-0702|0|R|Saints Sahak et Mesrop|Fête des créateurs de l’alphabet|Mesrop Mashtots
-0703|1992|H|Touchman Vartan (Vartan Stépanian)|Héros de l’Artsakh
-0704|1989|H|camarade Garo Gablanian
-0709|1972|B|Mher Haroutiounian
-0710|1967|B|Araïk Mkrtchian
-0711|1976|H|camarade Harout Khchvadjian
-0714|1915|C|Défense héroïque du Musa Dagh||Musa Dagh
-0718|1921|C|Missak Torlakian abat Djevanchir (opération Némésis)||Misak Torlakian
-0719|0|R|Vartavar|Fête de la Transfiguration, on s’asperge d’eau|Vardavar
-0721|1905|C|Attentat contre le sultan Abdülhamid II||Yildiz assassination attempt
-0721|1922|C|Exécution de Djemal Pacha (opération Némésis)||Operation Nemesis
-0724|1923|I|Traité de Lausanne||Treaty of Lausanne
-0727|1983|C|Opération de Lisbonne||Lisbon 1983
-0730|1989|H|camarade Hrayr Vartanian
-0730|1989|H|camarade Raffi Zadikian
-0731|1947|M|Hamo Ohandjanian|Chef de gouvernement de la Première République|Hamo Ohanjanyan
-0805|1863|N|Arabo|Fedayi|Arabo
-0805|1976|H|camarade Ervand Khezradjian
-0810|1920|I|Traité de Sèvres||Treaty of Sèvres
-0815|1947|M|Nicole Aghbalian|Penseur et ministre de la Première République|Nikol Aghbalian
-0816|0|R|Assomption de la Sainte Mère de Dieu et bénédiction du raisin|Fête de l’Église apostolique arménienne
-0816|1956|N|camarade Vahan Hovhannissian
-0816|1960|M|camarade Hratch Papazian
-0820|2003|I|Le Parlement argentin reconnaît le génocide arménien||Argentina Congress
-0823|1963|N|camarade Hratch Mouradian
-0823|1993|C|Martyre des camarades Mher Tchoulhadjian, Méroujan Mossian, Ardag Mnatsaganian, Lévon Hampartsoumian et Roudik Avakian
-0824|1992|H|Pegor (Achot Ghoulian)|Héros de l’Artsakh
-0825|1894|C|Premier soulèvement de Sassoun||Sasun
-0826|1993|C|Libération de Djebrail (Mekhakavan)||Jabrayil
-0903|1995|B|Albert Kharatian
-0913|1915|C|Défense héroïque d’Ourfa||Urfa
-0913|1979|H|camarade Barouyr Doudaklian
-0916|1960|N|Albert Alaverdian
-0922|1889|C|Expédition de Koukounian||Sargis Kukunian
-0923|1914|M|Nikol Douman (Nikoghos Ter-Hovhannessian)|Héros de la FRA|Nikol Duman
-0923|1991|I|Proclamation de l’indépendance de la République d’Arménie||Republic Square Yerevan
-0925|1996|B|Hovhannès Pétrossian
-0926|1869|N|Komitas (Soghomon Soghomonian)|Prêtre, compositeur, musicologue|Komitas
-0926|0|R|Saint Georges le Général
-0930|2020|H|Krikor Ghazarian|Martyr de la guerre d’Artsakh de 2020
-1002|1976|H|camarade Antranik Toumanian
-1002|2020|H|Gheghame Mouchéghian|Martyr de la guerre d’Artsakh de 2020
-1003|1975|H|camarade Georgik Sémerdjian
-1004|1978|H|camarade Hrant Ter-Hovhannessian
-1005|1913|M|Simon Zavarian|Cofondateur de la FRA|Simon Zavarian
-1006|1959|N|Pegor (Achot Ghoulian)|Héros de l’Artsakh
-1006|2020|H|Kévork Hadjian|Martyr de la guerre d’Artsakh de 2020
-1006|2020|H|Christapor Artin|Martyr de la guerre d’Artsakh de 2020
-1006|2020|C|Libération de Varanguatagh et martyre de 26 compagnons d’armes de la FRA||Artsakh 2020
-1008|1964|N|camarade Vatché Daghlian
-1008|1978|H|camarade Kévork Achdjian
-1008|1985|B|Manouk Markarian
-1010|0|R|Fête des Saints Traducteurs|Fête de la culture et des lettres arméniennes|Mesrop Mashtots
-1010|2020|H|Erik Galstian|Martyr de la guerre d’Artsakh de 2020
-1010|2020|H|Haïk Dériklian|Martyr de la guerre d’Artsakh de 2020
-1012|1978|H|camarade Garbis Barsoumian
-1017|1957|M|Avédik Issahakian|Poète|Avetik Isahakyan
-1019|1859|N|Christapor Mikaelian|Cofondateur de la FRA|Christapor Mikaelian
-1024|1899|H|Sérop Aghbiur (Sérop Vartanian)|Fedayi, figure de la libération nationale|Serob Aghbyur
-1025|2020|H|Benyamin Nalbandian|Martyr de la guerre d’Artsakh de 2020
-1027|2020|H|Ardag Mardirossian|Martyr de la guerre d’Artsakh de 2020
-1031|2020|H|Ardag Ichkhanian|Martyr de la guerre d’Artsakh de 2020
-1031|2020|H|Kim Khatchatrian|Martyr de la guerre d’Artsakh de 2020
-1031|2020|H|Maïs Nazarian|Martyr de la guerre d’Artsakh de 2020
-1101|1900|I|Parution à Paris de « Pro Armenia »||Pro Armenia
-1103|1950|N|camarade Bédig Indjéyan
-1105|2020|C|Martyre de Harout Panoyan, Mossik Seklemian et Hagop Astardjian, tombés en Artsakh
-1106|1992|H|camarade Arthur Gharibian
-1107|1711|M|Israël Ori|Pionnier de la libération nationale|Israel Ori
-1108|2020|H|Ardag Darbinian|Martyr de la guerre d’Artsakh de 2020
-1109|2020|C|Signature de l’accord de cessez-le-feu de la guerre d’Artsakh||Artsakh 2020
-1109|2020|H|Armen Aroustamian|Martyr de la guerre d’Artsakh de 2020
-1122|0|F|Fête de l’indépendance du Liban||Lebanon
-1127|1972|M|Rouben Ter-Minassian|Figure de la FRA|Ruben Ter-Minasian
-1128|0|R|Saints Thaddée et Barthélemy, premiers évangélisateurs de l’Arménie
-1128|1967|N|camarade Mher Tchoulhadjian
-1129|1951|M|Lévon Chant|Écrivain, cofondateur de Hamazkayin|Levon Shant
-1201|1989|I|Décision conjointe de réunification de l’Arménie soviétique et du Haut-Karabagh||Karabakh movement
-1202|1896|M|Maro (Mariam Makarian)|Révolutionnaire de la FRA
-1202|1992|B|Mossik Seklemian
-1205|1921|C|Archavir Chiraguian abat Saïd Halim Pacha à Rome (opération Némésis)||Arshavir Shirakian
-1210|1991|H|David Sarabian
-1216|1991|H|camarade Vartan Pakhchian
-1216|1967|N|Arthur Gharibian
-1219|1928|N|camarade Hrayr Maroukhian|Figure de la FRA|Hrayr Marukhyan
-1221|1998|M|camarade Hrayr Maroukhian|Figure de la FRA|Hrayr Marukhyan
-1221|1976|B|Harout Panoyan
-1222|1979|B|Albert Mkrtchian
-1228|0|R|Saints Pierre et Paul
-1228|2014|M|camarade Vahan Hovhannissian|Figure de la FRA
-1229|1982|C|Enlèvement du camarade Abraham Achdjian
+const CAT_LABEL = {sport:'SPORT', info:'HISTOIRE', citation:'CITATION', commem:'COMMÉMO', perso:'PORTRAIT', declaration:'ANALYSE', breaking:'URGENT'};
+const CAT_NAME = {commem:'Commémoration', info:'Actualité, histoire', sport:'Sport', citation:'Citation', perso:'Portrait', declaration:'Déclaration forte', breaking:'Breaking news'};
+const catFromName = s => ({commemoration:'commem', commem:'commem', information:'info', info:'info', actualite:'info', actualites:'info', histoire:'info', sport:'sport', sports:'sport', citation:'citation', citations:'citation', portrait:'perso', perso:'perso', declaration:'declaration', 'declaration forte':'declaration', analyse:'declaration', breaking:'breaking', 'breaking news':'breaking'})[norm(s)] || null;
+/* validated editorial calendar F.R.A. Nor Seround (about 2 posts a week: history, memory, politics, literature, culture)
+   MMDD|year (0 = none)|style|image type|title|text on the visual ({ans} = years since)|context|dates shown|keywords fr|en|hy */
+const CAL_SRC = `
+0101|1886|perso|person|Naissance de Garéguine Njdeh|Il y a {ans} ans naissait Garéguine Njdeh|Stratège militaire et penseur du Tseghakron|1er janvier 1886|Garéguine Njdeh|Garegin Nzhdeh|Գարեգին Նժդեհ
+0104|1866|perso|person|Naissance de Simon Zavarian|Il y a {ans} ans naissait Simon Zavarian|Cofondateur de la FRA, organisateur de la résistance de Cilicie et de Van|4 janvier 1866|Simon Zavarian|Simon Zavarian|Սիմոն Զավարյան
+0113|1990|commem|monument|Pogroms de Bakou|Bakou, janvier 1990 : nous n’oublions pas|Commémoration des victimes arméniennes des pogroms de Bakou|13 – 19 janvier 1990|Pogrom de Bakou|Baku pogrom 1990|Բաքվի հայկական ջարդեր
+0118|1919|commem|person|Mort de Rostom (Stepan Zorian)|Hommage à Rostom|Cofondateur et figure intellectuelle majeure de la FRA|1867 – 1919|Rostom Stepan Zorian|Stepan Zorian Rostom|Ռոստոմ Ստեփան Զորյան
+0119|2007|commem|person|Assassinat de Hrant Dink|Hommage à Hrant Dink|Journaliste arménien de Turquie, voix de la justice et de la mémoire|1954 – 2007|Hrant Dink|Hrant Dink|Հրանտ Դինք
+0122|0|info|archive|Mémoire du journal Droshak|Droshak, la voix de la FRA depuis 1890|Organe officiel de la Fédération Révolutionnaire Arménienne|Fondé en 1890|Droshak journal|Droshak newspaper ARF|Դրոշակ թերթ
+0128|1992|info|place|Journée de l’Armée arménienne|Gloire à l’Armée arménienne|Création des forces armées de la République d’Arménie|28 janvier 1992|Forces armées arméniennes|Armenian Armed Forces|Հայաստանի զինված ուժեր
+0129|1919|commem|person|Mort d’Aram Manoukian|Hommage à Aram Manoukian|Fondateur de facto de la Première République, héros de Van et de Sardarapat|1879 – 1919|Aram Manoukian|Aram Manukian|Արամ Մանուկյան
+0201|1870|perso|person|Naissance de Kevork Chavush|Il y a {ans} ans naissait Kevork Chavush|Figure légendaire des fédaïs arméniens|1er février 1870|Kevork Chavush|Gevorg Chavush|Գևորգ Չաուշ
+0210|1828|info|archive|Traité de Turkmenchaï|Turkmenchaï, 1828 : l’Arménie orientale partagée|Le traité russo-persan qui redessine l’Arménie orientale|10 février 1828|Traité de Turkmenchaï|Treaty of Turkmenchay|Թուրքմենչայի պայմանագիր
+0213|1988|info|archive|Début du mouvement de libération de l’Artsakh|1988 : l’Artsakh se lève|Début du mouvement du Karabagh pour la réunification avec l’Arménie|13 février 1988|Mouvement du Karabagh|Karabakh movement 1988|Ղարաբաղյան շարժում
+0219|1869|perso|person|Naissance d’Hovhannès Toumanian|Il y a {ans} ans naissait Hovhannès Toumanian|Poète national arménien|19 février 1869|Hovhannès Toumanian|Hovhannes Tumanyan|Հովհաննես Թումանյան
+0220|1988|info|archive|Vote du Soviet du Haut-Karabagh|20 février 1988 : l’Artsakh choisit l’Arménie|Le Soviet régional demande le rattachement de l’Artsakh à l’Arménie|20 février 1988|Haut-Karabagh 20 février 1988|Nagorno-Karabakh 1988 Soviet resolution|Ղարաբաղյան շարժում 1988
+0225|1865|perso|person|Naissance d’Andranik Ozanian|Il y a {ans} ans naissait le général Andranik|Général et figure emblématique de la libération nationale|25 février 1865|Andranik Ozanian|Andranik Ozanian|Անդրանիկ Օզանյան
+0226|0|info|place|Bataille de Sourp Arakelots|La résistance de Mouch et Sassoun|Bataille du monastère de Sourp Arakelots, autodéfense de Mouch et Sassoun||Monastère Sourp Arakelots Mouch|Arakelots Monastery Mush|Մշո Սուրբ Առաքելոց վանք
+0227|1988|commem|monument|Pogroms de Soumgaït|Soumgaït, février 1988 : nous n’oublions pas|Commémoration des victimes arméniennes des pogroms de Soumgaït|27 – 29 février 1988|Pogrom de Soumgaït|Sumgait pogrom|Սումգայիթյան ջարդեր
+0302|1992|info|archive|Adhésion de l’Arménie à l’ONU|L’Arménie aux Nations unies|Diplomatie et souveraineté de la République d’Arménie|2 mars 1992|Arménie ONU|Armenia United Nations flag|Հայաստանը ՄԱԿ-ում
+0305|1959|perso|person|Naissance de Vazgen Sargsian|Il y a {ans} ans naissait le Sparapet Vazgen Sargsian|Architecte de l’armée arménienne|5 mars 1959|Vazgen Sargsian|Vazgen Sargsyan|Վազգեն Սարգսյան
+0313|1897|perso|person|Naissance de Yéghiché Tcharents|Il y a {ans} ans naissait Yéghiché Tcharents|Figure majeure de la poésie arménienne du XXe siècle|13 mars 1897|Yéghiché Tcharents|Yeghishe Charents|Եղիշե Չարենց
+0315|1921|info|person|Opération Némésis : Talaat Pacha|Berlin, 15 mars 1921 : justice pour le Génocide|Soghomon Tehlirian exécute Talaat Pacha, organisateur du Génocide|15 mars 1921|Soghomon Tehlirian|Soghomon Tehlirian|Սողոմոն Թեհլերյան
+0317|1905|commem|person|Mort de Christapor Mikaelian|Hommage à Christapor Mikaelian|Cofondateur et théoricien principal de la FRA|1859 – 1905|Christapor Mikaelian|Kristapor Mikaelian|Քրիստափոր Միքայելյան
+0319|1872|perso|person|Naissance d’Armen Garo|Il y a {ans} ans naissait Armen Garo|Garéguine Pastermadjian, figure de la Banque ottomane et de Némésis|19 mars 1872|Armen Garo|Armen Garo Pasdermadjian|Արմեն Գարո
+0321|1895|info|place|Résistance de Zeitoun|Zeitoun, 1895 : l’autodéfense arménienne|Autodéfense arménienne en Cilicie|1895 – 1896|Zeitoun rébellion|Zeitun rebellion 1895|Զեյթունի ապստամբություն
+0325|1875|perso|person|Naissance d’Avetik Issahakian|Il y a {ans} ans naissait Avetik Issahakian|Poésie arménienne engagée|25 mars 1875|Avetik Issahakian|Avetik Isahakyan|Ավետիք Իսահակյան
+0402|2016|commem|monument|Guerre des Quatre Jours|Avril 2016 : hommage à nos héros|Début de la Guerre des Quatre Jours en Artsakh|2 avril 2016|Guerre des Quatre Jours|2016 Nagorno-Karabakh conflict|Ապրիլյան պատերազմ
+0407|1915|info|place|Résistance de Van|Van, 1915 : l’autodéfense héroïque|Autodéfense organisée sous l’impulsion d’Aram Manoukian|Avril – mai 1915|Résistance de Van|Defense of Van 1915|Վանի ինքնապաշտպանություն
+0410|1992|commem|monument|Massacre de Maragha|Maragha, 10 avril 1992 : devoir de mémoire|Massacre de civils arméniens en Artsakh|10 avril 1992|Massacre de Maragha|Maragha massacre|Մարաղայի կոտորած
+0417|1922|info|person|Opération Némésis : Chakir et Azmi|Berlin, 17 avril 1922 : Némésis frappe encore|Exécution de Behaeddine Chakir et Djemal Azmi|17 avril 1922|Opération Némésis|Operation Nemesis|Նեմեսիս գործողություն
+0420|1884|perso|person|Naissance de Daniel Varoujan|Il y a {ans} ans naissait Daniel Varoujan|Poète majeur, assassiné en 1915|20 avril 1884|Daniel Varoujan|Daniel Varujan|Դանիել Վարուժան
+0424|1915|commem|monument|Commémoration du Génocide des Arméniens|24 avril 1915 : nous n’oublions pas|Génocide des Arméniens|24 avril 1915|Génocide arménien mémorial|Armenian Genocide memorial Tsitsernakaberd|Ծիծեռնակաբերդ
+0426|1921|info|place|Déclaration de l’Arménie montagneuse|Tatev, 1921 : naissance du Lernahayastan|Garéguine Njdeh proclame la République de l’Arménie montagneuse|26 avril 1921|Arménie montagneuse Tatev|Republic of Mountainous Armenia|Լեռնահայաստան
+0430|1991|commem|monument|Opération Koltso|Opération Koltso, 1991 : nous n’oublions pas|Déportation des Arméniens de l’Artsakh du Nord|Avril – mai 1991|Opération Koltso|Operation Ring 1991|Օղակ գործողություն
+0505|1884|perso|person|Naissance de Dro (Drastamat Kanayan)|Il y a {ans} ans naissait Dro|Général de la Première République, commandant de Bach-Aparan|5 mai 1884|Drastamat Kanayan|Drastamat Kanayan|Դրաստամատ Կանայան
+0509|1992|info|place|Libération de Chouchi|Chouchi libérée, 9 mai 1992|Libération de Chouchi et Journée de la Victoire|8 – 9 mai 1992|Libération de Chouchi|Shusha Ghazanchetsots Cathedral|Շուշիի ազատագրում
+0511|1918|info|place|Bataille de Bach-Aparan|Bach-Aparan, mai 1918|Campagne de mai 1918, victoire défensive de l’Arménie|Mai 1918|Bataille de Bach-Aparan|Battle of Bash Abaran memorial|Բաշ Ապարանի ճակատամարտ
+0516|0|perso|person|Journée de la poésie arménienne|Hommage à Vahagn Davtian|Journée de la poésie arménienne|1922 – 1996|Vahagn Davtian|Vahagn Davtyan poet|Վահագն Դավթյան
+0518|1992|info|place|Libération du corridor de Latchine|Latchine, 1992 : l’Artsakh désenclavé|Ouverture du corridor reliant l’Artsakh à l’Arménie|18 mai 1992|Corridor de Latchine|Lachin corridor|Լաչինի միջանցք
+0522|1924|perso|person|Naissance de Charles Aznavour|Il y a {ans} ans naissait Charles Aznavour|Héritage culturel et engagement diplomatique|22 mai 1924|Charles Aznavour|Charles Aznavour|Շառլ Ազնավուր
+0527|1907|commem|person|Mort de Kevork Chavush|Hommage à Kevork Chavush|Tombé à la bataille de Souloukh|1870 – 1907|Kevork Chavush|Gevorg Chavush|Գևորգ Չաուշ
+0528|1918|info|place|Indépendance de la Première République d’Arménie|28 mai 1918 : l’Arménie renaît|Victoires de Sardarapat, Bach-Aparan et Karakilissa|28 mai 1918|Mémorial de Sardarapat|Sardarapat memorial|Սարդարապատի ճակատամարտ
+0602|1921|info|person|Acquittement de Soghomon Tehlirian|Berlin, 1921 : Tehlirian acquitté|Victoire morale et juridique de la mémoire arménienne|2 juin 1921|Procès Tehlirian|Soghomon Tehlirian trial|Սողոմոն Թեհլերյան
+0610|1920|commem|place|Résistance de Hadjin|Hadjin, 1920 : mémoire de la Cilicie|Autodéfense arménienne de Hadjin|1920|Hadjin|Hadjin Armenian|Հաճընի ինքնապաշտպանություն
+0612|1993|commem|person|Disparition de Monte Melkonian|Hommage à Monte Melkonian|Héros national d’Arménie et d’Artsakh|1957 – 1993|Monte Melkonian|Monte Melkonian|Մոնթե Մելքոնյան
+0617|1924|perso|person|Naissance de Paruyr Sevak|Il y a {ans} ans naissait Paruyr Sevak|Poète et penseur majeur|1924 – 1971|Paruyr Sevak|Paruyr Sevak|Պարույր Սևակ
+0621|1915|commem|person|Mémoire de Siamanto|Hommage à Siamanto|Atom Yarchanian, écrivain engagé|1878 – 1915|Siamanto|Siamanto poet|Սիամանթո
+0628|1919|info|archive|Signature du Traité de Versailles|Versailles, 1919 : les espoirs arméniens|Les espoirs diplomatiques arméniens à la Conférence de la paix|28 juin 1919|Délégation arménienne Conférence de la paix 1919|Armenian delegation Paris Peace Conference 1919|Վերսալի պայմանագիր
+0705|1995|info|archive|Journée de la Constitution|Journée de la Constitution|Adoption de la Constitution de la République d’Arménie|5 juillet 1995|Constitution arménienne|Constitution of Armenia|Հայաստանի Սահմանադրություն
+0710|1921|info|place|Congrès de l’Arménie montagneuse|Syunik, 1921 : la résistance continue|Congrès de la République de l’Arménie montagneuse|10 juillet 1921|Arménie montagneuse Syunik|Republic of Mountainous Armenia Syunik|Լեռնահայաստան
+0712|2020|commem|place|Batailles de Tavush|Tavush, juillet 2020 : hommage à nos soldats|Hommage aux soldats à la frontière|12 juillet 2020|Combats de Tavush|July 2020 Armenian–Azerbaijani clashes Tavush|Տավուշյան մարտեր
+0721|1922|info|person|Opération Némésis : Djemal Pacha|Tiflis, 1922 : Némésis frappe|Exécution de Djemal Pacha|21 juillet 1922|Opération Némésis|Operation Nemesis|Նեմեսիս գործողություն
+0725|1897|info|place|Expédition de Khanassor|Khanassor, 1897|Action emblématique de la FRA|25 juillet 1897|Expédition de Khanassor|Khanasor Expedition|Խանասորի արշավանք
+0727|1983|commem|person|Les Cinq de Lisbonne|Hommage aux Cinq de Lisbonne|Date majeure de l’histoire moderne de la FRA|27 juillet 1983|Les Cinq de Lisbonne|Lisbon Five|Լիսաբոնյան հնգյակ
+0801|1890|info|archive|Fondation de la FRA|{ans} ans de la Fédération Révolutionnaire Arménienne|Fondée à Tiflis par Christapor, Rostom et Zavarian|Été 1890|Fédération révolutionnaire arménienne|Armenian Revolutionary Federation|Հայ Յեղափոխական Դաշնակցություն
+0805|1904|info|place|Résistance de Sassoun|Sassoun : la montagne qui résiste|Autodéfense de Sassoun en 1894 et 1904|1894 – 1904|Résistance de Sassoun|Sasun uprising|Սասունի ինքնապաշտպանություն
+0810|1920|info|archive|Traité de Sèvres|Sèvres, 1920 : les droits de l’Arménie reconnus|Reconnaissance internationale des droits territoriaux de l’Arménie|10 août 1920|Traité de Sèvres|Treaty of Sèvres Armenia map|Սևրի պայմանագիր
+0814|1918|info|place|Bataille de Karakilissa|Karakilissa, 1918|Héritage militaire de 1918|Mai 1918|Bataille de Karakilissa|Battle of Karakilisa|Ղարաքիլիսայի ճակատամարտ
+0822|0|commem|monument|Patrimoine arménien du Nakhitchevan|Nakhitchevan : une mémoire en danger|Destruction du patrimoine culturel arménien, khatchkars de Djoulfa|Mémoire en danger|Khatchkars de Djoulfa|Julfa cemetery khachkars|Ջուղայի գերեզմանատուն
+0826|1896|info|place|Prise de la Banque ottomane|Constantinople, 26 août 1896|Action historique de la FRA|26 août 1896|Banque ottomane 1896|Ottoman Bank takeover 1896|Օսմանյան բանկի գրավում
+0831|1908|perso|person|Naissance de William Saroyan|Il y a {ans} ans naissait William Saroyan|Littérature arméno-américaine|31 août 1908|William Saroyan|William Saroyan|Վիլյամ Սարոյան
+0902|1991|info|place|Indépendance de la République d’Artsakh|2 septembre 1991 : l’Artsakh proclame son indépendance|Proclamation de la République d’Artsakh|2 septembre 1991|République d’Artsakh|We Are Our Mountains Stepanakert|Արցախի Հանրապետություն
+0910|1915|info|place|Résistance du Moussa Dagh|Moussa Dagh, 1915 : la montagne qui sauve|Évacuation réussie des défenseurs en septembre 1915|Septembre 1915|Moussa Dagh|Musa Dagh|Մուսա լեռ
+0914|1933|perso|person|Franz Werfel et Les Quarante Jours du Moussa Dagh|Les Quarante Jours du Moussa Dagh|Le roman de Franz Werfel qui fit connaître la résistance au monde|Publié en 1933|Franz Werfel|Franz Werfel|Ֆրանց Վերֆել
+0919|2023|commem|monument|Nettoyage ethnique de l’Artsakh|Septembre 2023 : l’Artsakh vidé de son peuple|Offensive azerbaïdjanaise et exode forcé des Arméniens d’Artsakh|19 septembre 2023|Exode Haut-Karabagh 2023|2023 flight of Nagorno-Karabakh Armenians|Արցախի հայաթափում
+0921|1991|info|place|Indépendance de la République d’Arménie|21 septembre 1991 : l’Arménie indépendante|Référendum et proclamation de l’indépendance|21 septembre 1991|Indépendance de l’Arménie|Armenia Independence Day Republic Square|Հայաստանի անկախության օր
+0926|1869|perso|person|Naissance de Komitas|Il y a {ans} ans naissait Komitas|Père de la musique classique arménienne|26 septembre 1869|Komitas|Komitas|Կոմիտաս
+0927|2020|commem|monument|Début de la guerre de 44 jours|27 septembre 2020 : hommage à nos héros|Début de la guerre de 44 jours en Artsakh|27 septembre 2020|Guerre du Haut-Karabagh 2020|Yerablur 2020 war|Արցախյան երկրորդ պատերազմ
+0930|1835|perso|person|Raffi et le roman national|Raffi, la plume de la nation|Littérature arménienne : le roman national|1835 – 1888|Raffi écrivain|Raffi writer|Րաֆֆի
+1003|0|info|archive|Tigrane le Grand et la Grande Arménie|Tigrane le Grand|L’héritage de la Grande Arménie|95 – 55 av. J.-C.|Tigrane le Grand|Tigranes the Great|Տիգրան Մեծ
+1010|1919|info|place|Fondation de l’Université d’État d’Erevan|{ans} ans de l’Université d’Erevan|Fondée sous la Première République d’Arménie|1919|Université d’État d’Erevan|Yerevan State University|Երևանի պետական համալսարան
+1012|0|info|person|Journée des Saints Traducteurs|Journée des Saints Traducteurs|Mesrop Machtots, l’alphabet et la littérature arménienne|Targmanchats|Mesrop Machtots|Mesrop Mashtots Matenadaran|Մեսրոպ Մաշտոց
+1015|1915|commem|person|Mémoire des écrivains assassinés en 1915|Ils voulaient tuer nos mots|Mémoire des écrivains arméniens assassinés en 1915|1915|Intellectuels arméniens 1915|Armenian intellectuals 1915|Ապրիլի 24-ի ձերբակալություններ
+1022|1935|commem|person|Mort de Komitas|Hommage à Komitas|Mort à Villejuif|1869 – 1935|Komitas|Komitas|Կոմիտաս
+1027|1999|commem|person|Attentat au Parlement arménien|27 octobre 1999 : nous n’oublions pas|Mémoire de Vazgen Sargsian, Karen Demirchian et des victimes|27 octobre 1999|Fusillade du Parlement arménien|1999 Armenian parliament shooting|Հոկտեմբերի 27-ի ահաբեկչություն
+1031|1918|info|archive|Armistice de Moudros|Moudros, 1918|Fin de la Première Guerre mondiale pour l’Empire ottoman|31 octobre 1918|Armistice de Moudros|Armistice of Mudros|Մուդրոսի զինադադար
+1109|2020|declaration|archive|Cessez-le-feu de 2020 en Artsakh|Le 9 novembre 2020, un cessez-le-feu imposé a livré une partie de l’Artsakh. Comprendre ce qui s’est joué est un devoir de mémoire et de lucidité.|Analyse géopolitique et devoir de mémoire|9 novembre 2020|Cessez-le-feu Haut-Karabagh 2020|2020 Nagorno-Karabakh ceasefire|Եռակողմ հայտարարություն 2020
+1112|1915|info|place|Rébellion d’Ourfa|Ourfa, 1915 : une résistance héroïque|Autodéfense arménienne d’Ourfa|Automne 1915|Résistance d’Ourfa|Urfa resistance 1915|Ուրֆայի ինքնապաշտպանություն
+1116|0|info|archive|Fondation du mouvement de jeunesse FRA / AYF|La jeunesse de la FRA|Fondation du mouvement de jeunesse FRA / AYF|Nor Seround|Jeunesse FRA Nor Seround|Armenian Youth Federation|ՀՅԴ Նոր Սերունդ
+1119|1867|perso|person|Naissance de Nikol Duman|Il y a {ans} ans naissait Nikol Duman|Grand stratège et fédaï de la FRA|19 novembre 1867|Nikol Duman|Nikol Duman|Նիկոլ Դուման
+1122|1920|info|archive|Sentence arbitrale du président Wilson|1920 : l’Arménie wilsonienne|La sentence arbitrale fixe les frontières de l’Arménie|22 novembre 1920|Arménie wilsonienne|Wilsonian Armenia map|Վիլսոնյան Հայաստան
+1127|1937|commem|person|Mort de Yéghiché Tcharents|Hommage à Yéghiché Tcharents|Victime des purges staliniennes|1897 – 1937|Yéghiché Tcharents|Yeghishe Charents|Եղիշե Չարենց
+1129|1920|declaration|archive|Chute de la Première République d’Arménie|Le 29 novembre 1920, la Première République tombait entre deux empires. Comprendre sa chute, c’est mesurer le prix de l’indépendance.|Analyse historique|29 novembre 1920|Première République d’Arménie|First Republic of Armenia|Հայաստանի առաջին հանրապետություն
+1201|1989|info|archive|Acte de réunification (Miatsoum)|1er décembre 1989 : Miatsoum|Réunification entre la RSS d’Arménie et le Haut-Karabagh|1er décembre 1989|Miatsoum Haut-Karabagh 1989|Miatsum Karabakh movement|Միացում Ղարաբաղյան շարժում
+1202|1920|info|archive|Traité d’Alexandropol|Alexandropol, 1920|Le traité imposé à la Première République|2 décembre 1920|Traité d’Alexandropol|Treaty of Alexandropol|Ալեքսանդրապոլի պայմանագիր
+1207|1988|commem|monument|Tremblement de terre de Spitak|Spitak, 7 décembre 1988 : nous n’oublions pas|Solidarité nationale et diaspora|7 décembre 1988|Séisme de Spitak|1988 Spitak earthquake memorial|Սպիտակի երկրաշարժ
+1210|1991|info|archive|Référendum d’indépendance de l’Artsakh|10 décembre 1991 : l’Artsakh vote|Référendum d’indépendance de la République d’Artsakh|10 décembre 1991|Référendum Haut-Karabagh 1991|1991 Nagorno-Karabakh independence referendum|Արցախի անկախության հանրաքվե
+1212|2022|declaration|place|Début du blocus du corridor de Latchine|Le 12 décembre 2022 commençait le blocus du corridor de Latchine. Neuf mois d’asphyxie pour 120 000 Arméniens d’Artsakh.|Blocus de l’Artsakh|12 décembre 2022|Blocus du corridor de Latchine|Blockade of Nagorno-Karabakh Lachin corridor|Արցախի շրջափակում
+1218|1885|perso|person|Gostan Zarian et la diaspora|Gostan Zarian, écrivain de l’exil|Littérature arménienne du XXe siècle|1885 – 1969|Gostan Zarian|Kostan Zarian|Կոստան Զարյան
+1221|1955|commem|person|Mort de Garéguine Njdeh|Hommage à Garéguine Njdeh|Figure centrale de la pensée nationale et du Syunik|1886 – 1955|Garéguine Njdeh|Garegin Nzhdeh|Գարեգին Նժդեհ
+1225|1920|info|place|Autonomie du Syunik|Syunik, 25 décembre 1920|Garéguine Njdeh proclame l’autonomie du Syunik|25 décembre 1920|Syunik Njdeh|Syunik Province Tatev|Սյունիք Նժդեհ
 `;
-const PREFIX = /^(camarade|père|général|commandant|patriarche|vartabed)\s/i;
-const deOf = n => PREFIX.test(n) ? 'du ' + n : /^[AEIOUYÉÈÊÂÎ]/i.test(n) ? 'd’' + n : 'de ' + n;
-const aOf = n => PREFIX.test(n) ? 'au ' + n : 'à ' + n;
-for (const line of USERCAL.trim().split('\n')){
-  const [mmdd, ys, k, name, ctx = '', photo = ''] = line.split('|'), y = +ys, md = mmdd.slice(0, 2) + '-' + mmdd.slice(2);
-  const dt = y ? `${+mmdd.slice(2) === 1 ? '1er' : +mmdd.slice(2)} ${MONTHS[+mmdd.slice(0, 2) - 1]} ${y}` : '';
-  const who = name.replace(PREFIX, '').replace(/\s*\(.*\)/, '');
-  const s = photo || (/[NMHB]/.test(k) ? who : '');
-  const E = {N:['info', 'Naissance ' + deOf(name), 'Il y a {ans} ans naissait ' + name, ctx],
-    M:['commem', 'Mort ' + deOf(name), 'Hommage ' + aOf(name), ctx],
-    H:['commem', 'Martyre ' + deOf(name), 'Hommage ' + aOf(name), ctx || 'Tombé pour la cause arménienne'],
-    B:['commem', 'Naissance ' + deOf(name), 'Hommage ' + aOf(name), ctx || 'Martyr de la guerre d’Artsakh de 2020'],
-    C:['commem', name, name, ctx], I:['info', name, name, ctx], F:['info', name, name, ctx],
-    R:['info', name, name, ctx || 'Fête à date mobile : vérifiez la date exacte cette année']}[k];
-  if (E) DEFAULTS.push({md, y, c:E[0], t:E[1], p:E[2], x:E[3], dt, s, rec:true});
-}
-const CAL_V = 2;
+const DEFAULTS = CAL_SRC.trim().split('\n').map(l => {
+  const [mmdd, y, c, it, t, p, x, dt, fr, en, hy] = l.split('|');
+  return {md:mmdd.slice(0, 2) + '-' + mmdd.slice(2), y:+y, c, it, t, p, x, dt, s:en, kw:{fr, en, hy}, rec:true};
+});
+const CAL_V = 3;
 let EV = [], calFilter = 'month', editId = null, stFilter = '';
 /* publication status, valid for the occurrence year shown (a date published last year is 'to do' again) */
 const ST = {todo:'À faire', doing:'En cours', done:'Publié'}, ST_NEXT = {todo:'doing', doing:'done', done:'todo'};
@@ -2563,7 +2142,8 @@ async function generateFromEvent(ev){
   setCat(ev.c);
   if (ev.c === 'commem'){ $('phrase').value = text; $('dates').value = ev.dt || ''; }
   else if (ev.c === 'citation'){ $('quote').value = fill(ev.p); $('bio').value = [ev.x, ev.dt].filter(Boolean).join(', ') || ev.t; }
-  else { $('title').value = text; $('sub').value = [ev.x, ev.dt].filter(Boolean).join(' · '); $('tag').value = TAGS[ev.c]; }
+  else if (ev.c === 'declaration'){ $('quote').value = text; $('bio').value = [ev.t, ev.dt].filter(Boolean).join(' · '); }
+  else { $('title').value = text; $('sub').value = [ev.x, ev.dt].filter(Boolean).join(' · '); $('tag').value = TAGS[ev.c] || TAGS.info; }
   const q = ev.s || cleanQ(ev.t);
   S.ev = ev; S.evQ = q;
   $('q').value = q;
@@ -2608,7 +2188,7 @@ $('calForm').addEventListener('submit', e => {
   const d = $('evDate').value, t = $('evTitle').value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !t){ toast('Indiquez au moins une date et un titre'); return; }
   const data = {md:d.slice(5), y:+d.slice(0, 4), c:$('evCat').value, t, p:$('evPhrase').value.trim(), x:$('evCtx').value.trim(), dt:$('evDates').value.trim(), s:$('evPhoto').value.trim(), rec:$('evRec').checked};
-  if (editId){ const ev = EV.find(x => x.id === editId); if (ev) Object.assign(ev, data, {day:''}); }
+  if (editId){ const ev = EV.find(x => x.id === editId); if (ev){ if (ev.kw && ev.s !== data.s) ev.kw = {...ev.kw, en:data.s}; Object.assign(ev, data, {day:''}); } }
   else EV.push({id:uidEv(), ...data});
   saveEv(); $('calForm').hidden = true; editId = null;
   calFilter = 'all'; paintCal(); toast('Date enregistrée : ' + t);
@@ -2676,7 +2256,30 @@ function textToEvents(txt){
     return {md:m ? `${pad(m[2])}-${pad(m[1])}` : '', y:m && m[3] ? +m[3] : 0, c:it.cat, t:it.main, p:'', x:it.ctx, dt:it.dates, s:it.photo, rec:!(m && m[3]), day:m ? '' : it.day};
   });
 }
+/* .json: the app's own calendar format (export below), to save it or bring it back */
+const ST_OF = {'à faire':'todo', 'a faire':'todo', todo:'todo', 'en cours':'doing', doing:'doing', 'publié':'done', 'publie':'done', done:'done'};
+function jsonToEvents(txt){
+  let d; try { d = JSON.parse(txt.replace(/^\ufeff/, '')); } catch { return null; }
+  const list = Array.isArray(d) ? d : Array.isArray(d?.events) ? d.events : null; if (!list) return null;
+  return list.map(o => {
+    const m = String(o.date || o.md || '').match(/(\d{1,2})[-\/.](\d{1,2})/), k = o.searchKeywords || o.kw || {};
+    const md = m ? (String(o.date || o.md).match(/^\d{1,2}\//) ? pad(m[2]) + '-' + pad(m[1]) : pad(m[1]) + '-' + pad(m[2])) : '';
+    const e = {md, y:+o.year || +o.y || 0, c:CAT_NAME[o.category] ? o.category : catFromName(o.category || o.c || '') || o.c || 'info', it:o.imageType || o.it || '', t:o.title || o.t || '', p:o.visualText || o.p || '', x:o.context || o.x || '', dt:o.dates || o.dt || '', s:k.en || o.s || '', kw:{fr:k.fr || '', en:k.en || '', hy:k.hy || ''}, rec:o.repeat !== false && o.rec !== false};
+    const st = ST_OF[norm(o.status || '')]; if (st && st !== 'todo') e.st = {v:st, y:0};
+    return e;
+  }).filter(e => e.t);
+}
 function importText(txt){
+  const js = /^\ufeff?\s*[\[{]/.test(txt) ? jsonToEvents(txt) : null;
+  if (js){
+    /* same date and title: the imported version replaces it (texts, keywords, status) */
+    const key = e => (e.md || '') + '|' + norm(e.t), at = new Map(EV.map((e, i) => [key(e), i]));
+    let n = 0, u = 0;
+    for (const e of js){ if (e.st) e.st.y = occYear(e); const i = at.get(key(e)); if (i != null){ EV[i] = {...EV[i], ...Object.fromEntries(Object.entries(e).filter(([, v]) => v !== '' && v !== 0 && !(v && typeof v === 'object' && !Object.values(v).some(Boolean))))}; u++; } else { EV.push({id:uidEv(), ...e}); at.set(key(e), EV.length - 1); n++; } }
+    saveEv(); calFilter = 'all'; paintCal();
+    showMsg($('calMsg'), `${n} date(s) ajoutée(s), ${u} mise(s) à jour.`, !js.length);
+    return n;
+  }
   const evs = /BEGIN:VCALENDAR|BEGIN:VEVENT/i.test(txt) ? icsToEvents(txt) : /^\ufeff?"?subject"?\s*[,;]/i.test(txt.trim()) ? csvToEvents(txt) : textToEvents(txt);
   const key = e => (e.md || '') + '|' + norm(e.t), keys = new Set(EV.map(key));
   let n = 0;
@@ -2750,6 +2353,10 @@ $('calIcs').addEventListener('click', () => {
   L.push('END:VCALENDAR');
   saveFile('calendrier-armenien-nor-seround.ics', L.map(fold).join('\r\n') + '\r\n', 'text/calendar');
   if (EV.length > c) toast((EV.length - c) + ' date(s) sans jour précis non exportée(s)');
+});
+$('calJson').addEventListener('click', () => {
+  const events = EV.map(ev => ({date:ev.md, year:ev.y || null, title:ev.t, visualText:ev.p || '', context:ev.x || '', dates:ev.dt || '', category:ev.c, imageType:ev.it || '', searchKeywords:{fr:ev.kw?.fr || '', en:ev.kw?.en || ev.s || '', hy:ev.kw?.hy || ''}, status:ST[stOf(ev)], repeat:ev.rec !== false}));
+  saveFile('calendrier-editorial-nor-seround.json', JSON.stringify({name:'Calendrier éditorial F.R.A. Nor Seround', exported:new Date().toISOString().slice(0, 10), events}, null, 2), 'application/json');
 });
 $('calCsv').addEventListener('click', () => {
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
@@ -3160,11 +2767,11 @@ $('resetAll').addEventListener('click', () => {
   const saved = store.get('nors.events');
   EV = withIds(Array.isArray(saved) ? saved : Array.isArray(PRESET?.events) ? PRESET.events : DEFAULTS);
   /* calendar enriched since this browser saved it: add the new default dates (deleted ones of the older list stay deleted) */
+  /* the validated editorial calendar replaces the previous list (the old one is kept aside in this browser) */
   if ((Array.isArray(saved) || Array.isArray(PRESET?.events)) && (store.get('nors.calv') || PRESET?.calv || 1) < CAL_V){
-    const key = e => e.md + '|' + norm(e.t), keys = new Set(EV.map(key)), n0 = EV.length;
-    for (const d of DEFAULTS.slice(45)) if (!keys.has(key(d))){ keys.add(key(d)); EV.push({id:uidEv(), ...d}); }
-    if (Array.isArray(saved)) saveEv();
-    if (EV.length > n0) setTimeout(() => toast((EV.length - n0) + ' nouvelles dates ajoutées au calendrier'), 800);
+    if (Array.isArray(saved)) store.set('nors.events.v2', saved);
+    EV = withIds(DEFAULTS); saveEv();
+    setTimeout(() => toast('Calendrier éditorial validé chargé : ' + EV.length + ' dates'), 800);
   }
   store.set('nors.calv', CAL_V);
   paintCal();
