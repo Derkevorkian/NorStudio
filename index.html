@@ -2286,6 +2286,11 @@ const TONES = {
 };
 const hashOf = s => '#' + String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('').slice(0, 40);
 function postTexts(){
+  const o = postTexts0(), ex = Object.values(SAMPLE).map(s => s.trim());
+  for (const k in o) if (ex.some(s => (o[k] || '').replace(/[«»\s]/g, '') === s.replace(/[«»\s]/g, ''))) o[k] = '';
+  return o;
+}
+function postTexts0(){
   const c = S.cat;
   if (c === 'commem') return {T:$('phrase').value, sub:$('dates').value};
   if (c === 'citation') return {T:$('quote').value ? '« ' + $('quote').value.replace(/^[«"“\s]+|[»"”\s]+$/g, '') + ' »' : '', sub:$('bio').value};
