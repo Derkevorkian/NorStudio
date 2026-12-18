@@ -1552,7 +1552,8 @@ function imageQueries(q, type){
   return [...new Set(Q.map(s => s.trim()))];
 }
 async function wikiLeads(q, type){
-  const found = await Promise.allSettled(['fr', 'en', 'hy'].map(w => getJSON(`https://${w}.wikipedia.org/w/api.php?` + qs({action:'query', generator:'search', gsrsearch:q, gsrlimit:'2', prop:'pageimages|langlinks', piprop:'name', lllang:'hy', lllimit:'1'}))));
+  /* Armenian Wikipedia is searched directly for Armenian words; otherwise it is reached through the fr/en article's Armenian version */
+  const found = await Promise.allSettled(['fr', 'en', ...(/[\u0531-\u058F]/.test(q) ? ['hy'] : [])].map(w => getJSON(`https://${w}.wikipedia.org/w/api.php?` + qs({action:'query', generator:'search', gsrsearch:q, gsrlimit:'1', prop:'pageimages|langlinks', piprop:'name', lllang:'hy', lllimit:'1'}))));
   const files = [], titles = [], hy = [];
   for (const a of found) if (a.status === 'fulfilled') for (const p of Object.values(a.value.query?.pages || {}).sort((x, y) => (x.index ?? 0) - (y.index ?? 0))){
     titles.push(p.title); if (p.pageimage) files.push('File:' + p.pageimage);
@@ -1566,12 +1567,14 @@ async function wikiLeads(q, type){
 async function searchImages(q, type){
   q = cleanQ(q) || q;
   const words = norm(q).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2);
-  const score = r => { const hay = norm(r.title + ' ' + r.about); return words.filter(w => hay.includes(w)).length * 2 + (ARM_CTX.test(r.title + ' ' + r.about) ? 3 : 0); };
+  const hits = r => { const hay = norm(r.title + ' ' + r.about); return words.filter(w => hay.includes(w)).length; };
+  const score = r => hits(r) * 2 + (ARM_CTX.test(r.title + ' ' + r.about) ? 3 : 0);
   const [lead, ...lists] = await Promise.allSettled([wikiLeads(q, type), ...imageQueries(q, type).map(s => getJSON('https://commons.wikimedia.org/w/api.php?' + qs({action:'query', generator:'search', gsrsearch:s + ' filetype:bitmap', gsrnamespace:'6', gsrlimit:'16', ...II})))]);
   if (lists.every(a => a.status === 'rejected') && !(lead.status === 'fulfilled' && lead.value.net)) throw lists[0]?.reason || lead.reason;
   const L = lead.status === 'fulfilled' ? lead.value : {res:[], titles:[]};
   /* each query sorted by relevance, then taken in turns so the gallery mixes portrait / statue / scene (or place / map / archive) */
-  const pools = lists.filter(a => a.status === 'fulfilled').map(a => toResults(a.value.query?.pages, type).sort((x, y) => score(y) - score(x)));
+  /* the added words (statue, memorial, map...) can drift off-subject: those results must still name the subject */
+  const pools = lists.map((a, k) => a.status !== 'fulfilled' ? [] : toResults(a.value.query?.pages, type).filter(r => k === 0 || !words.length || hits(r) > 0).sort((x, y) => score(y) - score(x)));
   const res = [...L.res];
   for (let k = 0; pools.some(p => p[k]); k++) for (const p of pools) if (p[k]) res.push(p[k]);
   if (res.length < 8 && L.titles.length){
