@@ -790,7 +790,31 @@ const slideInfo = s => ({s, k:s % S.pages, lang:s < S.pages ? 'fr' : S.lang});
 function frTx(id, k){
   if (k === 0) return $(id).value;
   const v = S.pt[k]?.[id];
-  return v != null ? v : PAGE_OWN[id] ? '' : $(id).value;
+  return v != null ? v : PAGE_OWN[id] ? pageDefault(id, k) : $(id).value;
+}
+/* carousel: page 2 = what to learn (facts from Wikipedia or the calendar), page 3 = conclusion, call to remember */
+const PAGE2_HEAD = {commem:'Ce qu’il faut savoir', perso:'Repères', info:'Le contexte', sport:'Le contexte', breaking:'Ce qu’il faut savoir', citation:'Repères'};
+const PAGE3 = {commem:['N’oublions jamais', 'Se souvenir, c’est résister. Partagez pour transmettre cette mémoire.'], perso:['Un héritage vivant', 'Transmettons-le. Partagez pour faire connaître cette histoire.'],
+  info:['Transmettre la mémoire', 'Connaître notre histoire, c’est la défendre. Partagez ce post.'], sport:['Fiers de nos couleurs', 'Partagez pour soutenir.'],
+  breaking:['Restons mobilisés', 'Partagez et suivez la F.R.A. Nor Seround.'], citation:['Transmettre', 'Partagez ce message autour de vous.']};
+function pageFact(){
+  let fa = null; try { fa = FACTS; } catch {}
+  const clean = s => String(s || '').replace(/\s*\([^()]*\)/g, '').replace(/\s+([,.])/g, '$1').trim();
+  return firstSentences(clean(fa?.extract), 300) || [S.ev?.x, S.ev?.dt].filter(Boolean).join(', ') || clean(fa?.desc) || '';
+}
+function pageDefault(id, k){
+  const c = S.cat, end = PAGE3[c] || PAGE3.info;
+  if (k === 1){
+    if (id === 'title') return PAGE2_HEAD[c] || PAGE2_HEAD.info;
+    if (id === 'sub' || id === 'phrase') return pageFact();
+    return '';
+  }
+  if (k === 2){
+    if (id === 'phrase') return c === 'commem' ? 'N’oublions jamais. Se souvenir, c’est résister.' : end[0];
+    if (id === 'title') return end[0];
+    if (id === 'sub') return end[1];
+  }
+  return '';
 }
 /* translated text; '' when not translated yet */
 function trTx(id, k, lang){
@@ -1171,6 +1195,45 @@ function declText(){
   if (SL.k === 0) t = o + t; if (SL.k === S.pages - 1) t += c;
   return up(t);
 }
+let SAME = false;
+/* carousel pages 2 and 3 (feed post): page 2 = second photo + heading + denser text; page 3 = conclusion on a third photo */
+function pageParts(){
+  const c = S.cat;
+  if (c === 'commem') return SL.k === 1 ? {head:pageTx('dates'), body:pageTx('phrase')} : {head:pageTx('phrase'), body:''};
+  if (c === 'citation'){ const q = pageTx('quote').trim(); return {head:pageTx('bio'), body:q ? quoteText() : pageFact()}; }
+  return {head:pageTx('title'), body:pageTx('sub')};
+}
+function renderPage(ctx, v, i){
+  const c = S.cat, commem = c === 'commem', k = SL.k, n = totalSlides(), pad = 72, maxW = W - pad*2;
+  const bg = commem ? WHITE : BLACK, ink = commem ? BLACK : WHITE, acc = commem ? BLACK : Y;
+  const pv = {...v, ...(commem ? {sat:$('keepColor').checked ? .55 : 0} : {}), ...(SAME ? {zoom:(v.zoom || 1) * 1.6, fx0:.5, fy0:.3} : {})};
+  const {head, body} = pageParts();
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  if (k === 1){
+    /* photo on top, then the heading and an airy, denser paragraph */
+    const ph = Math.round(H * .44);
+    drawPhoto(ctx, pv, {x:0, y:0, w:W, h:ph}, commem);
+    vGrad(ctx, ph - 200, ph, bg, 0, 1);
+    const top = ph + 6;
+    const hd = fit(ctx, up(head), {role:'main', maxW, maxH:190, start:84, min:46, maxLines:2});
+    const bd = fit(ctx, body, {role:'sub', maxW, maxH:H - 150 - top - hd.h - 36, start:54, min:30, maxLines:11, gap:.3});
+    if (hd.h){ ctx.fillStyle = acc; ctx.fillRect(pad, top - 34, 90, 10); }
+    drawText(ctx, hd, pad, top, {color:acc});
+    drawText(ctx, bd, pad, top + hd.h + (hd.h ? 36 : 0), {color:ink});
+  } else {
+    /* conclusion: third photo, centred call to remember */
+    drawPhoto(ctx, {...pv, bw:!commem || pv.bw, bri:commem ? 1 : .6}, {x:0, y:0, w:W, h:H}, commem);
+    ctx.fillStyle = commem ? 'rgba(255,255,255,.72)' : 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H);
+    const hd = fit(ctx, up(head), {role:'main', maxW, maxH:520, start:Math.round((v.ts || 120) * 1.1), min:50, maxLines:5});
+    const bd = fit(ctx, body, {role:'sub', maxW:maxW - 60, maxH:240, start:52, min:30, maxLines:5, gap:.25});
+    const total = hd.h + 64 + bd.h, top = Math.max(260, (H - total) / 2);
+    drawText(ctx, hd, W/2, top, {align:'center', color:ink});
+    ctx.fillStyle = acc; ctx.fillRect(W/2 - 80, top + hd.h + 26, 160, 12);
+    drawText(ctx, bd, W/2, top + hd.h + 64, {align:'center', color:commem ? BLACK : Y});
+  }
+  drawPager(ctx, SL.s, n, W - pad, H - pad, acc);
+  drawLogo(ctx, commem ? 'black' : 'color', k === 1 ? 150 : undefined, v.adapt);
+}
 function drawPager(ctx, s, n, x, y, color, align = 'right'){
   if (n < 2) return;
   ctx.font = font(44); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
@@ -1302,8 +1365,17 @@ function drawCard(i, ctx, slide){
   if (S.cat === 'perso'){
     const order = manual ? [0, 1, 2] : [i, (i + 1) % 3, (i + 2) % 3], seen = new Set();
     slots = order.map(k => S.slots[k]).filter(s => s && !seen.has(s.key) && seen.add(s.key));
-    PHOTOS = slots.map(s => s.img);
-  } else slots = [manual ? S.manual : slotOf(i)];
+    PHOTOS = slots.map(s => s.img); SAME = false;
+    if (SL.k > 0){ const s2 = slots[SL.k]; SAME = !s2; if (s2) slots = [s2, ...slots.filter(x => x !== s2)]; }
+  } else {
+    const base = manual ? S.manual : slotOf(i);
+    slots = [base]; SAME = false;
+    if (SL.k > 0){
+      /* page 2 and 3: the next photos of the search (proposal i: photos i, i+1, i+2); only one photo: a closer crop of it */
+      const seen = new Set(), cand = [base, S.slots[(i + 1) % 3], S.slots[(i + 2) % 3], ...S.slots].filter(s => s && !seen.has(s.key) && seen.add(s.key));
+      slots = [cand[SL.k] || base]; SAME = !cand[SL.k];
+    }
+  }
   CUR = slots[0] ? slots[0].img : null;
   FX = {...((!manual && $('fxVary').checked) ? (VARY[S.cat] || VARY._)[i] : {})};
   S.fx.forEach(k => FX[k] = 1);
@@ -1312,6 +1384,7 @@ function drawCard(i, ctx, slide){
   ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
   try {
     if (S.fmt === 'story') renderStory(ctx, v, i);
+    else if (SL.k > 0 && fam !== 'declaration') renderPage(ctx, v, i);
     else if (fam === 'news') renderNews(ctx, v); else if (fam === 'citation') renderCitation(ctx, v);
     else if (fam === 'perso') renderPerso(ctx, v); else if (fam === 'declaration') renderDeclaration(ctx, v);
     else if (fam === 'breaking') renderBreaking(ctx, v); else renderCommem(ctx, v, i);
@@ -2415,7 +2488,7 @@ async function gatherFacts(subject, ev){
   const w = await wikiInfo(f.ev?.s || subject);
   if (w){ f.name = f.ev ? subject : w.title; f.desc = f.desc || w.desc; f.extract = w.extract; }
   f.dates = datesFrom(f);
-  FACTS = f; return f;
+  FACTS = f; setTimeout(render); return f;
 }
 const PERSONISH = f => !!(f.ev && /naissance|mort|martyre|hommage/i.test(f.ev.t)) || /\b(né|née|mort|morte)\b/i.test(f.extract) || (/^\p{Lu}\p{Ll}+(\s\p{Lu}[\p{L}’'-]+)+$/u.test(f.subject) && !!f.desc);
 const THEME = s => { const n = norm(s); return /victoire|match|champion|medaille|sport|but\b|qualif/.test(n) ? 'sport' : /commemor|genocide|memoire|souvenir|hommage|martyr|deuil/.test(n) ? 'commem' : null; };
