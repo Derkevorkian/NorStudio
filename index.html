@@ -1567,8 +1567,30 @@ $('modes').addEventListener('click', e => { const b = e.target.closest('button')
 $('laySeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLayout(+b.dataset.lay); });
 
 /* ---------- UI wiring ---------- */
+/* one active text for every style: each style reads its own fields (title/sub, quote/bio, phrase/dates);
+   the group last written is the current text, and it is carried into the new style's fields when the style changes */
+var TGRP = {title:'title', sub:'title', quote:'quote', bio:'quote', phrase:'commem', dates:'commem'};
+var GRP_F = {title:['title', 'sub'], quote:['quote', 'bio'], commem:['phrase', 'dates']};
+var grpOf = c => c === 'commem' ? 'commem' : c === 'citation' || c === 'declaration' ? 'quote' : 'title';
+var TXT_FRESH = new Set(['title', 'quote', 'commem']);
+function markFresh(f){ const g = TGRP[f]; if (g) TXT_FRESH = new Set([g]); }
+function carryText(to){
+  if (TXT_FRESH.has(to) || !TXT_FRESH.size) return;
+  const from = [...TXT_FRESH][0], [fm, fs] = GRP_F[from], [tm, ts] = GRP_F[to];
+  const unq = s => String(s).replace(/^[«"“\s]+|[»"”\s]+$/g, '');
+  const mv = (get, set, first) => {
+    const m = get(fm), s = get(fs);
+    if (m != null && (m !== '' || first)) set(tm, from === 'quote' ? unq(m) : m);
+    if (s != null) set(ts, to === 'commem' && first && S.ev?.dt ? S.ev.dt : s);
+  };
+  mv(id => $(id).value, (id, v) => { $(id).value = v; }, true);
+  for (const k of [1, 2]) if (S.pt[k]) mv(id => S.pt[k][id], (id, v) => { S.pt[k][id] = v; });
+  for (const L of Object.keys(S.tr)) for (const k of [0, 1, 2]) if (S.tr[L]?.[k]) mv(id => S.tr[L][k][id], (id, v) => { S.tr[L][k][id] = v; });
+  TXT_FRESH.add(to); saveTexts();
+}
 function setCat(c){
   const prev = S.cat; S.cat = c;
+  if (prev !== c) carryText(grpOf(c));
   document.body.dataset.cat = c;
   document.querySelectorAll('#catSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === c));
   document.querySelectorAll('[data-only]').forEach(el => el.style.display = el.dataset.only.split(' ').includes(c) ? (el.tagName === 'BUTTON' ? 'flex' : el.tagName === 'SPAN' ? 'inline' : 'block') : 'none');
@@ -1616,7 +1638,7 @@ grid.addEventListener('click', e => { const b = e.target.closest('.twin'); if (!
 $('safeChk').addEventListener('change', () => { S.safe = $('safeChk').checked; savePrefs(); render(); });
 $('langSel').addEventListener('change', () => { S.lang = $('langSel').value; S.slide = 0; savePrefs(); saveTexts(); render(); if (S.lang) toast('Slides traduites ajoutées : complétez-les dans « Textes des slides »'); });
 $('posSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPos(b.dataset.pos); });
-document.querySelector('aside').addEventListener('input', e => { if (!e.target.closest('form') && e.target.type !== 'file') render(); });
+document.querySelector('aside').addEventListener('input', e => { if (!e.target.closest('form') && e.target.type !== 'file'){ markFresh(e.target.id); render(); } });
 document.querySelector('aside').addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') render(); });
 
 function preview(dz, src){ const im = dz.querySelector('img'); if (!im) return; if (src){ im.src = src; im.hidden = false; dz.classList.add('ok'); } else { im.hidden = true; im.removeAttribute('src'); dz.classList.remove('ok'); } }
@@ -2416,6 +2438,11 @@ async function generateFromEvent(ev){
   else if (ev.c === 'citation'){ $('quote').value = fill(ev.p); $('bio').value = [ev.x, ev.dt].filter(Boolean).join(', ') || ev.t; }
   else if (ev.c === 'declaration'){ $('quote').value = text; $('bio').value = [ev.t, ev.dt].filter(Boolean).join(' · '); }
   else { $('title').value = text; $('sub').value = [ev.x, ev.dt].filter(Boolean).join(' · '); $('tag').value = TAGS[ev.c] || TAGS.info; }
+  if (ev.c !== 'commem'){ $('phrase').value = text; $('dates').value = ev.dt || ''; }
+  if (ev.c !== 'citation' && ev.c !== 'declaration'){ $('quote').value = text; $('bio').value = [ev.x, ev.dt].filter(Boolean).join(', ') || ev.t; }
+  if (!['info', 'sport', 'perso', 'breaking'].includes(ev.c)){ $('title').value = text.replace(/^[«"“\s]+|[»"”\s]+$/g, ''); $('sub').value = [ev.x, ev.dt].filter(Boolean).join(' · '); }
+  if (ev.c === 'citation' && !ev.p){ $('title').value = ev.t; $('phrase').value = ev.t; }
+  TXT_FRESH = new Set(['title', 'quote', 'commem']);
   const q = ev.s || cleanQ(ev.t);
   S.ev = ev; S.evQ = q;
   $('q').value = q;
@@ -2741,6 +2768,7 @@ function applyText(p){
   else if (c === 'citation'){ $('bio').value = p.ctx || p.title; if (!$('quote').value.trim() || $('quote').value === SAMPLE.quote) toast('Ajoutez une citation vérifiée dans « Citation »'); }
   else if (c === 'declaration'){ $('quote').value = p.title + '\n\n' + p.punch; if (!$('bio').value.trim() || $('bio').value === SAMPLE.bio) $('bio').value = 'F.R.A. Nor Seround'; S.slide = 0; }
   else { $('title').value = p.title; $('sub').value = p.ctx || p.punch; }
+  markFresh(GRP_F[grpOf(c)][0]); saveTexts();
   render(); buildCaption();
   $('resTitle').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
   toast('Texte appliqué sur le post');
@@ -2865,6 +2893,7 @@ function saveTexts(){ clearTimeout(textsT); textsT = setTimeout(() => store.set(
 document.querySelector('aside').addEventListener('input', e => { if (TXT_IDS.includes(e.target.id)) saveTexts(); });
 function setTx(f, s, v){
   const {k, lang} = slideInfo(s);
+  markFresh(f);
   if (lang === 'fr'){
     if (k === 0 || !PAGE_OWN[f]){ $(f).value = v; $(f).dispatchEvent(new Event('input', {bubbles:true})); return; }
     S.pt[k][f] = v;
