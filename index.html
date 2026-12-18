@@ -1575,7 +1575,7 @@ async function searchImages(q, type){
   /* each query sorted by relevance, then taken in turns so the gallery mixes portrait / statue / scene (or place / map / archive) */
   /* the added words (statue, memorial, map...) can drift off-subject: those results must still name the subject */
   const pools = lists.map((a, k) => a.status !== 'fulfilled' ? [] : toResults(a.value.query?.pages, type).filter(r => !words.length || hits(r) > 0 || (k === 0 && a.value.query?.pages && Object.keys(a.value.query.pages).length < 4)).sort((x, y) => score(y) - score(x)));
-  const res = [...L.res];
+  const res = L.res.filter((r, k) => k === 0 || !words.length || hits(r) > 0 || ARM_CTX.test(r.title + ' ' + r.about));
   for (let k = 0; pools.some(p => p[k]); k++) for (const p of pools) if (p[k]) res.push(p[k]);
   if (res.length < 8 && L.titles.length){
     const all = await Promise.allSettled(['fr', 'en'].map(w => getJSON(`https://${w}.wikipedia.org/w/api.php?` + qs({action:'query', titles:L.titles.slice(0, 2).join('|'), redirects:'1', generator:'images', gimlimit:'40', ...II}))));
