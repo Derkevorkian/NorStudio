@@ -581,7 +581,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <div class="edstage">
     <canvas id="edCv" width="1080" height="1350" aria-label="Visuel en cours de modification"></canvas>
     <div class="carnav" id="edCar" hidden><button type="button" id="edPrev" aria-label="Slide précédente">‹</button><b id="edN"></b><button type="button" id="edNext" aria-label="Slide suivante">›</button></div>
-    <p class="hint">Cliquez un texte ou le logo pour le choisir, ou ailleurs sur la photo pour la recadrer, puis glissez à la souris. Les flèches du clavier déplacent aussi (Maj + flèche : plus vite). Le cadre de sélection n'apparaît pas sur l'image téléchargée.</p>
+    <p class="hint">Cliquez un élément pour le sélectionner, glissez-le pour le déplacer, tirez ses poignées (coins et côtés) pour le redimensionner. Photos : le cadre change de taille, l’image le remplit toujours. Badge, titre et sous-titre se déplacent en bloc ; recliquez sur une ligne pour la régler seule. Flèches du clavier : déplacement fin. Poignées et cadres n’apparaissent pas sur l’image téléchargée.</p>
    </div>
    <div class="edctl">
     <label>Élément à modifier</label>
@@ -890,7 +890,8 @@ function wrap(ctx, text, maxW){
    {dx, dy, scale, gap, width, align}; BOXES collects where each element landed, for dragging */
 let ED = null, BOXES = {};
 function fit(ctx, text, o){
-  const e = o.role && ED?.[o.role];
+  const e0 = o.role && ED?.[o.role], bs = (o.role === 'main' || o.role === 'sub') && ED?.block?.scale;
+  const e = e0 || bs ? {...(e0 || {}), scale:(e0?.scale || 1) * (bs || 1)} : null;
   if (e && !o._raw){
     const o2 = {...o, _raw:true};
     if (e.width) o2.maxW = e.width;
@@ -919,8 +920,9 @@ function fit0(ctx, text, o){
 const anchorX = a => a === 'center' ? W / 2 : a === 'right' ? W - 72 : 72;
 function drawText(ctx, r, x, top, o = {}){
   let {align = 'left', color = WHITE, band = null, shadow = 0} = o;
-  const e = r.role && ED?.[r.role];
+  const e = r.role && ED?.[r.role], blk = (r.role === 'main' || r.role === 'sub') && ED?.block;
   if (e){ if (e.align && e.align !== align){ align = e.align; x = anchorX(align); } x += e.dx || 0; top += e.dy || 0; }
+  if (blk){ x += blk.dx || 0; top += blk.dy || 0; }
   ctx.font = font(r.size); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   if (r.role && r.lines.length){
     const ws = r.lines.map(l => ctx.measureText(l).width), mw = Math.max(...ws);
@@ -945,6 +947,7 @@ function drawText(ctx, r, x, top, o = {}){
 function drawTag(ctx, text, x, top, align, size = 40, bg = Y, fg = BLACK){
   const e = ED?.tag;
   if (e){ if (e.align && e.align !== align){ align = e.align; x = anchorX(align); } x += e.dx || 0; top += e.dy || 0; size = Math.round(size * (e.scale || 1)); }
+  const blk = ED?.block; if (blk){ x += blk.dx || 0; top += blk.dy || 0; size = Math.round(size * Math.min(blk.scale || 1, 1.4)); }
   ctx.font = font(size);
   const capH = ctx.measureText('H').actualBoundingBoxAscent || size*.73;
   const padX = size * .42, padY = size * .3, w = ctx.measureText(text).width;
@@ -1082,9 +1085,8 @@ function renderNews(ctx, v){
 
 function drawThumb(ctx, b){
   if (!S.thumb) return;
-  const bw = 10;
-  ctx.fillStyle = WHITE; ctx.fillRect(b.x - bw, b.y - bw, b.w + bw*2, b.h + bw*2);
-  drawCover(ctx, processed(S.thumb.img, {}), b, 1, .5, .3);
+  frameBox(ctx, b, WHITE, 10);
+  photoOf(ctx, S.thumb.img, {fx0:.5, fy0:.3, zoom:1}, b);
 }
 
 function quoteText(){
@@ -1126,7 +1128,7 @@ function renderCommem(ctx, v, i){
   const pad = 72, maxW = W - pad*2, bottom = H - 90;
   let align = i === 2 ? 'left' : 'center', x = i === 2 ? pad : W/2, logoMax;
   const dts = fit(ctx, dt, {role:'sub', maxW, maxH:110, start:58, min:32, maxLines:2});
-  const room = i === 1 ? (H - 90) - 1000 - (dts.h ? dts.h + 24 : 0) : 380;
+  const room = i === 1 ? 300 : 380;
   const pht = fit(ctx, ph, {role:'main', maxW, maxH:room, start:v.ts, min:40, maxLines:4});
   const dTop = bottom - dts.h, pTop = dTop - (dts.h ? 24 : 0) - pht.h;
   ctx.fillStyle = WHITE; ctx.fillRect(0, 0, W, H);
@@ -1134,7 +1136,7 @@ function renderCommem(ctx, v, i){
     drawPhoto(ctx, pv, {x:0, y:0, w:W, h:Math.round(H*.8)}, true);
     vGrad(ctx, H*.4, H*.8, WHITE, 0, 1, [.55, .7]);
   } else if (i === 1){
-    drawPhoto(ctx, pv, {x:64, y:260, w:W - 128, h:690}, true);
+    drawPhoto(ctx, pv, {x:64, y:230, w:W - 128, h:Math.max(520, pTop - 60 - 230)}, true);
     logoMax = 150;
   } else {
     drawPhoto(ctx, pv, {x:0, y:0, w:W, h:H}, true);
@@ -1306,44 +1308,73 @@ function renderDeclaration(ctx, v){
    (top bar, like / comment / share buttons on the right, caption at the bottom); colour logo top right */
 const SAFE = {top:250, bottom:420, right:150};
 const STORY_N = {
-  _:[['Plein écran', 'Photo plein cadre 9:16, dégradé noir, texte sous le milieu de l’écran.'], ['Grand cadre vertical', 'Grande photo verticale encadrée, texte en dessous sur fond noir.'], ['Photo + fond noir', 'Photo sur les deux tiers haut, texte sur fond noir.']],
-  commem:[['Fondu blanc', 'Photo en haut fondue dans le blanc, texte noir, logo noir.'], ['Photo encadrée', 'Photo encadrée sur fond blanc, texte noir.'], ['Bandeau blanc', 'Photo plein cadre éclaircie, bandeau blanc sous le texte.']],
-  declaration:[['Photo + texte', 'Photo en haut, grand texte blanc sur noir.'], ['Texte seul', 'Grand texte blanc sur fond noir.'], ['Photo assombrie', 'Photo noir et blanc assombrie derrière le texte.']]
+  _:[['Plein écran · dégradé', 'Photo plein écran 1080 × 1920, dégradé noir sur le tiers bas.'], ['Plein écran · flou', 'Photo plein écran, flou et dégradé sous le texte.'], ['Plein écran · bandeau', 'Photo plein écran, bandeau noir sous le texte.']],
+  perso:[['Grande photo + 2 vignettes', 'Une grande photo en haut, deux côte à côte en dessous.'], ['3 bandes', 'Trois photos superposées qui remplissent l’écran.'], ['Plein écran + vignettes', 'Photo plein écran et vignettes encadrées.']],
+  commem:[['Fondu blanc', 'Grande photo (deux tiers de l’écran) fondue dans le blanc, texte noir, logo noir.'], ['Photo encadrée', 'Grand cadre photo vertical sur fond blanc, texte noir dessous.'], ['Bandeau blanc', 'Photo plein cadre éclaircie, bandeau blanc sous le texte.']],
+  declaration:[['Photo plein écran', 'Photo plein écran assombrie, grand texte blanc.'], ['Noir et blanc', 'Photo plein écran noir et blanc, grand texte blanc.'], ['Très sombre', 'Photo plein écran très assombrie, grand texte blanc.']]
 };
 function renderStory(ctx, v, i){
-  const c = S.cat, commem = c === 'commem', decl = c === 'declaration', pad = 72;
-  const maxW = W - pad - (SAFE.right + 10), top0 = Math.round(H * .54), bottom = H - SAFE.bottom - 30;
-  const main = c === 'citation' ? quoteText() : decl ? declText() : up(pageTx(commem ? 'phrase' : 'title'));
-  const subTxt = c === 'citation' || decl ? pageTx('bio') : commem ? pageTx('dates') : pageTx('sub');
-  const tag = commem || c === 'citation' || decl ? '' : (pageTx('tag') || TAGS[c] || '').trim().toLocaleUpperCase('fr');
+  /* a real 9:16 composition per style; every photo is an editable frame, the text block is drawn last (above the photos) */
+  const c = S.cat, commem = c === 'commem', decl = c === 'declaration', cit = c === 'citation', perso = c === 'perso', pad = 72;
+  const maxW = W - pad - (SAFE.right + 10);
+  let blockBottom = H - SAFE.bottom - 30, under = null, limit = H;
+  const main = cit ? quoteText() : decl ? declText() : up(pageTx(commem ? 'phrase' : 'title'));
+  const subTxt = cit || decl ? pageTx('bio') : commem ? pageTx('dates') : pageTx('sub');
+  const tag = commem || cit || decl ? '' : (pageTx('tag') || TAGS[c] || '').trim().toLocaleUpperCase('fr');
   const ink = commem ? BLACK : WHITE, subInk = commem ? BLACK : Y;
+  const ph = (img, box, o = {}, light = false) => img ? photoOf(ctx, img, {...v, ...o}, box, light) : drawPhoto(ctx, {...v, ...o}, box, light);
+  if (perso && i === 0){ blockBottom = 1040; limit = 1080; }
+  /* text block: badge, title (white), subtitle (yellow), in the comfortable area above the Story interface */
+  const subR = fit(ctx, subTxt, {role:'sub', maxW, maxH:220, start:commem ? 56 : 48, min:30, maxLines:3});
+  const tagH = tag ? 40 * .73 + 24 : 0;
+  const room = blockBottom - (SAFE.top + 60) - (tag ? tagH + 30 : 0) - (subR.h ? subR.h + 30 : 0);
+  const mainR = fit(ctx, main, {role:'main', maxW, maxH:decl ? room : Math.min(room, commem ? 420 : 640), start:decl ? 96 : Math.round((v.ts || 110) * 1.05), min:40, maxLines:decl ? 14 : 6});
+  const blockH = (tag ? tagH + 30 : 0) + mainR.h + (subR.h ? 30 + subR.h : 0);  /* the photo frames are sized from the real height of the text, so they never collide */
+  const tTop = Math.max(SAFE.top + 40, blockBottom - blockH);
   if (commem){
+    /* tall black & white photo (about two thirds of the screen), black text just below, black logo */
     ctx.fillStyle = WHITE; ctx.fillRect(0, 0, W, H);
     const pv = {...v, sat:$('keepColor').checked ? .55 : 0};
-    if (i === 0){ drawPhoto(ctx, pv, {x:0, y:0, w:W, h:top0}, true); vGrad(ctx, top0 - 420, top0, WHITE, 0, 1); }
-    else if (i === 1) drawPhoto(ctx, pv, {x:pad, y:SAFE.top + 200, w:W - pad * 2, h:top0 - SAFE.top - 260}, true);
-    else { drawPhoto(ctx, pv, undefined, true); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, 0, W, H); }
+    if (i === 0){ drawPhoto(ctx, pv, {x:0, y:0, w:W, h:Math.max(760, tTop + 40)}, true); const pb = BOXES.photo; vGrad(ctx, pb.y + pb.h - 300, pb.y + pb.h, WHITE, 0, 1); }
+    else if (i === 1) drawPhoto(ctx, pv, {x:40, y:40, w:W - 80, h:Math.max(700, tTop - 50 - 40)}, true);
+    else { drawPhoto(ctx, pv, undefined, true); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, 0, W, H); under = 'white'; }
+  } else if (perso){
+    /* collage stacked vertically, each photo its own frame */
+    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
+    const a = PHOTOS[0] || null, b = PHOTOS[1] || a, d = PHOTOS[2] || PHOTOS[1] || a, side = {fx0:.5, fy0:.3, zoom:1};
+    if (i === 0){
+      ph(a, {x:0, y:0, w:W, h:1080}); ph(b, {x:0, y:1090, w:535, h:830}, side); ph(d, {x:545, y:1090, w:535, h:830}, side);
+      under = 'grad';
+    } else if (i === 1){
+      ph(a, {x:0, y:0, w:W, h:630}); ph(b, {x:0, y:640, w:W, h:630}, side); ph(d, {x:0, y:1280, w:W, h:640}, side);
+      under = 'grad';
+    } else {
+      ph(a, {x:0, y:0, w:W, h:H});
+      const t1 = {x:pad, y:SAFE.top + 60, w:300, h:375}, t2 = {x:pad, y:SAFE.top + 60 + 405, w:300, h:375};
+      frameBox(ctx, t1, WHITE, 10); ph(b, t1, side); if (PHOTOS[2]){ frameBox(ctx, t2, WHITE, 10); ph(d, t2, side); }
+      under = 'grad';
+    }
   } else if (decl){
-    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
-    if (CUR && i === 0){ drawPhoto(ctx, v, {x:0, y:0, w:W, h:top0 - 60}); vGrad(ctx, top0 - 420, top0 - 60, BLACK, 0, 1); }
-    if (CUR && i === 2){ drawPhoto(ctx, {...v, bw:true, bri:.5}); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H); }
-  } else if (i === 2){
-    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
-    drawPhoto(ctx, v, {x:0, y:0, w:W, h:top0 + 60}); const pb = BOXES.photo; vGrad(ctx, pb.y + pb.h - 360, pb.y + pb.h, BLACK, 0, 1);
-  } else if (i === 1){
-    /* tall vertical frame filling most of the screen (cover crop), text underneath */
-    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
-    drawPhoto(ctx, v, {x:40, y:40, w:W - 80, h:top0 + 140}); const pb = BOXES.photo; vGrad(ctx, pb.y + pb.h - 420, pb.y + pb.h, BLACK, 0, 1);
-  } else drawPhoto(ctx, v);
-  if (c === 'perso' && PHOTOS[1]){ const tb = {x:pad, y:SAFE.top + 80, w:300, h:375}; frameBox(ctx, tb, WHITE, 10); photoOf(ctx, PHOTOS[1], {...v, fx0:.5, fy0:.3, zoom:1}, tb); }
-  const subR = fit(ctx, subTxt, {role:'sub', maxW, maxH:200, start:commem ? 56 : 48, min:30, maxLines:3});
-  const tagH = tag ? 40 * .73 + 24 : 0;
-  const room = bottom - top0 - (tag ? tagH + 30 : 0) - (subR.h ? subR.h + 30 : 0);
-  const mainR = fit(ctx, main, {role:'main', maxW, maxH:Math.max(room, decl ? 560 : 360), start:decl ? 100 : Math.round((v.ts || 110) * 1.05), min:40, maxLines:decl ? 12 : 6});
-  const blockH = (tag ? tagH + 30 : 0) + mainR.h + (subR.h ? 30 + subR.h : 0);
-  const top = Math.max(SAFE.top + 60, Math.min(top0, bottom - blockH));
-  if (commem && i === 2) band(ctx, top - 60, WHITE);
-  else if (!commem && !decl && i === 0) vGrad(ctx, top - 420, H, BLACK, 0, .9, [.5, .8]);
+    /* full-screen photo, darkened, long text in the lower part */
+    if (CUR || i !== 1) drawPhoto(ctx, {...v, bw:i === 1 || v.bw, bri:.6}); else { ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H); }
+    ctx.fillStyle = `rgba(0,0,0,${i === 2 ? .55 : .3})`; ctx.fillRect(0, 0, W, H);
+    under = 'grad';
+  } else {
+    /* news, sport, breaking, quotes: the photo fills the whole 1080 x 1920 screen; quotes are cropped toward the top (faces) */
+    drawPhoto(ctx, cit ? {...v, fy0:Math.min(v.fy0 ?? .22, .22)} : v);
+    under = i === 2 ? 'band' : i === 1 ? 'blur' : 'grad';
+  }
+
+  const top = tTop;
+  if (under === 'grad'){
+    const y0 = Math.max(0, top - 520), g = ctx.createLinearGradient(0, y0, 0, limit);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, 'rgba(0,0,0,.72)'); g.addColorStop(1, 'rgba(0,0,0,.92)');
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, limit - y0);
+  } else if (under === 'blur'){ blurBottom(ctx, top - 220, H); vGrad(ctx, top - 420, H, BLACK, 0, .78, [.5, .6]); }
+  else if (under === 'band') band(ctx, top - 60, BLACK);
+  else if (under === 'white') band(ctx, top - 60, WHITE);
+  /* quote: the statue / portrait vignette sits above the text, free to move and resize in the editor */
+  if (cit && S.thumb){ const s = 300, tb = {x:W - SAFE.right - s, y:Math.max(SAFE.top + 40, top - 60 - s * 1.2), w:s, h:Math.round(s * 1.2)}; drawThumb(ctx, tb); }
   let y = top;
   if (tag){ drawTag(ctx, tag, pad, y, 'left', 40, c === 'breaking' ? RED : Y, c === 'breaking' ? WHITE : BLACK); y += tagH + 30; }
   drawText(ctx, mainR, pad, y, {color:ink}); y += mainR.h + 30;
@@ -1887,9 +1918,23 @@ grid.addEventListener('click', e => {
 
 /* ---------- "Modifier ce visuel": direct editing of one proposal ---------- */
 let EDI = null, EDR = 'main', EDBOX = {}, drag = null;
-const ROLES = {photo:'Photo principale', photo2:'Vignette 2', photo3:'Vignette 3', photo4:'Vignette 4', main:'Texte principal', sub:'Sous-texte', tag:'Étiquette', logo:'Logo'};
+const ROLES = {photo:'Photo principale', photo2:'Vignette 2', photo3:'Vignette 3', photo4:'Vignette 4', block:'Bloc texte', main:'Texte principal', sub:'Sous-texte', tag:'Étiquette', logo:'Logo'};
 const isPhotoRole = r => /^photo\d*$/.test(r);
 let EDDRAG = 'crop';
+const TEXTR = ['tag', 'main', 'sub'];
+/* resize handles (corners and sides) around the selected element; size in canvas pixels for about 14 screen pixels */
+const handleSize = () => 7 * W / ($('edCv').getBoundingClientRect().width || 540);
+function handlesOf(b, p){
+  const x0 = b.x - p, y0 = b.y - p, x1 = b.x + b.w + p, y1 = b.y + b.h + p, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+  return [['nw', x0, y0], ['n', xm, y0], ['ne', x1, y0], ['e', x1, ym], ['se', x1, y1], ['s', xm, y1], ['sw', x0, y1], ['w', x0, ym]].map(([id, x, y]) => ({id, x, y}));
+}
+const padOf = r => isPhotoRole(r) ? -6 : 12;
+function handleAt(p){
+  const b = EDBOX[EDR]; if (!b) return null;
+  const hs = handleSize() * 1.8;
+  return handlesOf(b, padOf(EDR)).find(h => Math.abs(h.x - p.x) <= hs && Math.abs(h.y - p.y) <= hs) || null;
+}
+const CURSOR = {nw:'nwse-resize', se:'nwse-resize', ne:'nesw-resize', sw:'nesw-resize', n:'ns-resize', s:'ns-resize', e:'ew-resize', w:'ew-resize'};
 const fieldOf = r => r === 'tag' ? 'tag' : ({main:{citation:'quote', declaration:'quote', commem:'phrase'}, sub:{citation:'bio', declaration:'bio', commem:'dates'}}[r]?.[S.cat] || (r === 'main' ? 'title' : r === 'sub' ? 'sub' : null));
 const edAll = () => (S.edits[editKey(EDI)] ||= {});
 const edCur = () => (edAll()[EDR] ||= {});
@@ -1907,18 +1952,25 @@ function paintEditor(){
   if (EDI == null) return;
   const cv = $('edCv'), ctx = cv.getContext('2d'), n = totalSlides(), multi = n > 1;
   EDBOX = drawCard(EDI, ctx).boxes;
+  /* the text block = badge + title + subtitle, moved and resized together */
+  const tbs = TEXTR.map(r => EDBOX[r]).filter(Boolean);
+  if (tbs.length > 1){ const x0 = Math.min(...tbs.map(b => b.x)), y0 = Math.min(...tbs.map(b => b.y)), x1 = Math.max(...tbs.map(b => b.x + b.w)), y1 = Math.max(...tbs.map(b => b.y + b.h)); EDBOX.block = {x:x0, y:y0, w:x1 - x0, h:y1 - y0}; }
   if (S.safe) drawSafe(ctx);
   const roles = Object.keys(ROLES).filter(r => EDBOX[r]);
   if (!roles.includes(EDR)) EDR = roles[0] || 'main';
   /* selection frame: only on this preview, never on the exported PNG */
   ctx.save(); ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
   for (const r of roles){
-    const b = EDBOX[r], p = isPhotoRole(r) ? -6 : 12, sel = r === EDR;
-    if (isPhotoRole(r) && !sel) continue;
+    const b = EDBOX[r], p = padOf(r), sel = r === EDR;
+    if ((isPhotoRole(r) || r === 'block') && !sel) continue;
+    if (r !== 'block' && TEXTR.includes(r) && EDR === 'block') continue;
     ctx.strokeStyle = sel ? '#000' : 'rgba(255,255,255,.55)'; ctx.lineWidth = sel ? 8 : 3; ctx.setLineDash(sel ? [] : [14, 10]);
     ctx.strokeRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2);
     if (sel){ ctx.strokeStyle = Y; ctx.lineWidth = 4; ctx.strokeRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2); }
   }
+  /* handles of the selected element (preview only) */
+  const sb = EDBOX[EDR];
+  if (sb){ const hs = handleSize(); ctx.setLineDash([]); ctx.lineWidth = hs * .45; for (const h of handlesOf(sb, padOf(EDR))){ ctx.fillStyle = WHITE; ctx.strokeStyle = BLACK; ctx.fillRect(h.x - hs, h.y - hs, hs * 2, hs * 2); ctx.strokeRect(h.x - hs, h.y - hs, hs * 2, hs * 2); } }
   ctx.restore();
   $('edTitle').textContent = `Modifier la proposition ${EDI + 1}`;
   $('edFmt').textContent = S.fmt === 'story' ? 'Story 9:16 · 1080 × 1920 · liée au Post de la proposition ' + (EDI + 1) : 'Post Feed 4:5 · 1080 × 1350';
@@ -1927,7 +1979,7 @@ function paintEditor(){
   const rs = $('edRole');
   if (rs.dataset.k !== roles.join()){ rs.dataset.k = roles.join(); rs.innerHTML = roles.map(r => `<button type="button" data-r="${r}">${ROLES[r]}</button>`).join(''); }
   rs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === EDR));
-  const e = edAll()[EDR] || {}, b = EDBOX[EDR] || {}, isText = EDR !== 'logo' && !isPhotoRole(EDR), f = isText ? fieldOf(EDR) : null;
+  const e = edAll()[EDR] || {}, b = EDBOX[EDR] || {}, isText = EDR !== 'logo' && EDR !== 'block' && !isPhotoRole(EDR), f = isText ? fieldOf(EDR) : null;
   $('edTextWrap').hidden = !f;
   if (f){
     const si = slideInfo(S.slide);
@@ -1947,9 +1999,9 @@ function paintEditor(){
   }
   $('edS').min = ph ? 100 : 40; $('edS').max = ph ? 300 : 250;
   $('edS').value = Math.round((e.scale || 1) * 100); $('edSv').textContent = $('edS').value + ' %';
-  $('edSn').firstChild.textContent = ph ? 'Zoom ' : EDR === 'logo' ? 'Taille du logo ' : 'Taille de la police ';
+  $('edSn').firstChild.textContent = ph ? 'Zoom ' : EDR === 'logo' ? 'Taille du logo ' : EDR === 'block' ? 'Taille du bloc ' : 'Taille de la police ';
   $('edSzLbl').textContent = ph ? 'Zoom de la photo' : EDR === 'logo' ? 'Taille' : 'Taille et forme';
-  $('edPosLbl').textContent = ph ? 'Déplacer la photo (recadrage)' : 'Position X / Y';
+  $('edPosLbl').textContent = ph ? 'Déplacer la photo (recadrage)' : EDR === 'block' ? 'Position du bloc texte X / Y' : 'Position X / Y';
   $('edPhotoHint').hidden = !ph || (e.scale || 1) > 1.02;
   document.querySelector('.edctl .logoonly').hidden = EDR !== 'logo';
   $('edPos').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.pos === (e.pos || LOGO_POS)));
@@ -2020,22 +2072,61 @@ $('edTwin').addEventListener('click', () => { setFmt(S.fmt === 'story' ? 'post' 
 /* drag on the big preview */
 const edPt = e => { const r = $('edCv').getBoundingClientRect(); return {x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height}; };
 $('edCv').addEventListener('pointerdown', e => {
-  const p = edPt(e), inside = r => { const b = EDBOX[r]; return b && p.x >= b.x - 20 && p.x <= b.x + b.w + 20 && p.y >= b.y - 20 && p.y <= b.y + b.h + 20; };
-  const hit = ['logo', 'tag', 'sub', 'main', ...Object.keys(EDBOX).filter(isPhotoRole)].filter(inside).sort((a, b) => EDBOX[a].w * EDBOX[a].h - EDBOX[b].w * EDBOX[b].h)[0];
+  const p = edPt(e), hd = handleAt(p);
+  if (hd){
+    /* resize with a handle */
+    const c = isPhotoRole(EDR) ? frameStart() : edCur();
+    drag = {id:e.pointerId, p, h:hd.id, b0:{...EDBOX[EDR]}, c0:{...c}};
+    $('edCv').setPointerCapture(e.pointerId); $('edCv').classList.add('drag'); $('edCv').style.cursor = CURSOR[hd.id];
+    return;
+  }
+  const inside = r => { const b = EDBOX[r]; return b && p.x >= b.x - 20 && p.x <= b.x + b.w + 20 && p.y >= b.y - 20 && p.y <= b.y + b.h + 20; };
+  let hit = ['logo', ...TEXTR, ...Object.keys(EDBOX).filter(isPhotoRole)].filter(inside).sort((a, b) => EDBOX[a].w * EDBOX[a].h - EDBOX[b].w * EDBOX[b].h)[0];
   if (!hit) return;
+  let enter = null;
+  if (TEXTR.includes(hit) && EDBOX.block){
+    if (EDR === 'block'){ enter = hit; hit = 'block'; }   /* drag moves the whole block; a click without moving opens the line */
+    else if (!TEXTR.includes(EDR)) hit = 'block';
+  }
   EDR = hit; const c = edCur();
   if (isPhotoRole(hit) && EDDRAG === 'frame'){ frameStart(); drag = {id:e.pointerId, p, frame:true, bx:c.bx, by:c.by}; }
-  else drag = {id:e.pointerId, p, dx:c.dx || 0, dy:c.dy || 0};
+  else drag = {id:e.pointerId, p, dx:c.dx || 0, dy:c.dy || 0, enter};
   $('edCv').setPointerCapture(e.pointerId); $('edCv').classList.add('drag'); paintEditor();
 });
 $('edCv').addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
-  const p = edPt(e), c = edCur();
-  if (drag.frame){ c.bx = Math.round(drag.bx + p.x - drag.p.x); c.by = Math.round(drag.by + p.y - drag.p.y); }
-  else { c.dx = Math.round(drag.dx + p.x - drag.p.x); c.dy = Math.round(drag.dy + p.y - drag.p.y); }
+  if (!drag){ const hd = EDI != null && handleAt(edPt(e)); $('edCv').style.cursor = hd ? CURSOR[hd.id] : ''; return; }
+  if (e.pointerId !== drag.id) return;
+  const p = edPt(e), c = edCur(), dx = p.x - drag.p.x, dy = p.y - drag.p.y;
+  if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+  if (drag.h){
+    const h = drag.h, b0 = drag.b0, c0 = drag.c0;
+    if (isPhotoRole(EDR)){
+      /* photo frame: free width and height, the photo always covers its frame */
+      let {bx, by, bw, bh} = c0;
+      if (h.includes('w')){ bx += dx; bw -= dx; } if (h.includes('e')) bw += dx;
+      if (h.includes('n')){ by += dy; bh -= dy; } if (h.includes('s')) bh += dy;
+      if (bw < 80){ if (h.includes('w')) bx -= 80 - bw; bw = 80; } if (bh < 80){ if (h.includes('n')) by -= 80 - bh; bh = 80; }
+      Object.assign(c, {bx:Math.round(bx), by:Math.round(by), bw:Math.round(bw), bh:Math.round(bh)});
+    } else if ((EDR === 'main' || EDR === 'sub') && (h === 'e' || h === 'w')){
+      /* text: side handles change the width of the text box (lines rewrap) */
+      const w0 = c0.width || b0.w, nw = Math.max(160, w0 + (h === 'e' ? dx : -dx));
+      c.width = Math.round(nw); if (h === 'w') c.dx = Math.round((c0.dx || 0) + (w0 - nw));
+    } else {
+      /* corners (and logo, badge, block): proportional size */
+      const grow = h.length === 2 ? (h.includes('e') ? dx : -dx) : h === 'e' ? dx : h === 'w' ? -dx : h === 's' ? dy : -dy;
+      const base = h === 'n' || h === 's' ? b0.h : b0.w, k = Math.max(.25, (base + grow) / Math.max(1, base));
+      c.scale = Math.round(clamp((c0.scale || 1) * k, .3, 4) * 100) / 100;
+      if (EDR !== 'logo'){ if (h.includes('w')) c.dx = Math.round((c0.dx || 0) + b0.w * (1 - k)); if (h.includes('n')) c.dy = Math.round((c0.dy || 0) + b0.h * (1 - k)); }
+    }
+  }
+  else if (drag.frame){ c.bx = Math.round(drag.bx + dx); c.by = Math.round(drag.by + dy); }
+  else { c.dx = Math.round(drag.dx + dx); c.dy = Math.round(drag.dy + dy); }
   render();
 });
-const endDrag = () => { drag = null; $('edCv').classList.remove('drag'); };
+const endDrag = () => {
+  const d = drag; drag = null; $('edCv').classList.remove('drag'); $('edCv').style.cursor = '';
+  if (d?.enter && !d.moved){ EDR = d.enter; paintEditor(); }
+};
 $('edCv').addEventListener('pointerup', endDrag); $('edCv').addEventListener('pointercancel', endDrag);
 
 $('modalClose').addEventListener('click', () => $('modal').classList.remove('show'));
