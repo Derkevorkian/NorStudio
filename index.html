@@ -143,6 +143,28 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
 @media(max-width:700px){.ev{grid-template-columns:52px minmax(0,1fr)}.ev .a{grid-column:1/-1;justify-content:flex-start}}
 .cal .empty{color:var(--mute);padding:16px 0}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.fxseg{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+.slots button .sn{font-weight:600}
+body[data-mode=manual] .slotsWrap{display:none}
+body[data-mode=manual][data-cat=perso] .slotsWrap{display:block}
+body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none!important}
+.gencard{margin-top:18px}
+.gencard h2{font-size:30px}
+#toneSeg{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#toneSeg small{display:block;font-weight:400;font-size:12px;opacity:.8}
+#toneSeg button{min-height:52px}
+.tglist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:900px){.tglist{grid-template-columns:minmax(0,1fr)}}
+.tg{border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;background:var(--field)}
+.tg .pv{background:#000;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.tg .pv b{font:400 30px/0.98 Anton,Impact,sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.2px}
+.tg .pv q{font:400 19px/1.02 Anton,Impact,sans-serif;color:#000;background:#fff;padding:2px 6px;align-self:flex-start;quotes:none}
+.tg .pv span{font:400 17px/1.05 Anton,Impact,sans-serif;color:var(--y)}
+.tg .tf{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tg .tf input{font-size:14px;padding:6px 8px}
+.tg .tf label{margin:4px 0 0;font-size:12.5px;color:var(--mute)}
+.tg button{margin:0 12px 12px}
+.cal-n{color:var(--mute);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -178,6 +200,12 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
    <button type="button" data-cat="info">Actualités</button>
    <button type="button" data-cat="commem">Commémo.</button>
   </div>
+  <label>Nouveaux styles</label>
+  <div class="seg" id="catSeg2">
+   <button type="button" data-cat="perso" title="2 ou 3 photos d'une même personne sur un visuel">Portrait 2-3 photos</button>
+   <button type="button" data-cat="declaration" title="Citation longue ou analyse, en une ou plusieurs slides">Déclaration / carrousel</button>
+   <button type="button" data-cat="breaking" title="Actualité chaude, touche de rouge">Breaking news</button>
+  </div>
 
   <div class="manual-only">
    <label>Mise en page</label>
@@ -193,13 +221,16 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
   <p class="netmsg" id="qMsg" hidden></p>
   <div class="gal" id="gallery"></div>
 
-  <label>Photo de chaque proposition <small style="color:var(--mute)">(cliquez une case, puis une photo)</small></label>
+  </div>
+  <div class="slotsWrap">
+  <label><span id="slotsLabel">Photo de chaque proposition</span> <small style="color:var(--mute)">(cliquez une case, puis une photo)</small></label>
   <div class="slots" id="slots">
-   <button type="button" data-slot="0"><span></span>Prop. 1</button>
-   <button type="button" data-slot="1"><span></span>Prop. 2</button>
-   <button type="button" data-slot="2"><span></span>Prop. 3</button>
+   <button type="button" data-slot="0"><span></span><b class="sn">Prop. 1</b></button>
+   <button type="button" data-slot="1"><span></span><b class="sn">Prop. 2</b></button>
+   <button type="button" data-slot="2"><span></span><b class="sn">Prop. 3</b></button>
    <button type="button" data-slot="3" data-only="citation"><span></span>Vignette</button>
   </div>
+  <p class="hint" data-only="perso">Portrait : mettez 2 ou 3 photos de la même personne (portrait, statue, scène historique). Chaque proposition les assemble autrement.</p>
   </div>
 
   <label><span class="auto-only">Ou depuis l'ordinateur</span><span class="manual-only">Votre photo</span></label>
@@ -208,18 +239,24 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
   <form class="row" id="urlForm" style="flex-wrap:nowrap"><input type="text" id="imgUrl" placeholder="https://…/photo.jpg" style="flex:1"><button type="submit" style="flex:none">Charger</button></form>
   <p class="hint">Astuce : sur n'importe quel site, clic droit sur une image → « Copier l'image », puis <b>Ctrl+V</b> ici.</p>
 
-  <div data-only="citation">
-   <label for="quote">Citation</label>
+  <div data-only="citation declaration">
+   <label for="quote"><span data-only="citation">Citation</span><span data-only="declaration">Texte de la déclaration <small style="color:var(--mute)">(une ligne vide = slide suivante)</small></span></label>
    <textarea id="quote" rows="3"></textarea>
-   <label for="bio">Contexte biographique <small style="color:var(--mute)">(jaune)</small></label>
+   <label for="bio"><span data-only="citation">Contexte biographique</span><span data-only="declaration">Signature</span> <small style="color:var(--mute)">(jaune)</small></label>
    <input type="text" id="bio">
+  </div>
+  <div data-only="declaration">
+   <label>Slide affichée</label>
+   <div class="seg" id="slideSeg"></div>
+  </div>
+  <div data-only="citation">
    <label>2ème photo en vignette <small style="color:var(--mute)">(facultatif)</small></label>
    <div class="drop" id="dz-thumb"><input type="file" accept="image/*" id="thumb" aria-label="Photo vignette"><img hidden alt=""><span>Statue, portrait…</span></div>
    <button type="button" id="clearThumb" style="margin-top:6px">Retirer la vignette</button>
   </div>
 
-  <div data-only="sport info">
-   <label for="title">Titre de l'actualité <small style="color:var(--mute)">(blanc)</small></label>
+  <div data-only="sport info perso breaking">
+   <label for="title"><span data-only="perso">Nom de la personne</span><span data-only="sport info breaking">Titre de l'actualité</span> <small style="color:var(--mute)">(blanc)</small></label>
    <textarea id="title" rows="3"></textarea>
    <label for="sub">Sous-titre de contexte <small style="color:var(--mute)">(jaune)</small></label>
    <input type="text" id="sub">
@@ -257,6 +294,17 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
   <div class="sl"><span>Vertical</span><input type="range" id="fy" min="0" max="100" value="35" aria-label="Cadrage vertical"></div>
   <div class="sl"><span>Zoom</span><input type="range" id="zoom" min="100" max="200" value="100" aria-label="Zoom"></div>
   <div class="sl"><span>Taille logo</span><input type="range" id="logoSize" min="90" max="200" value="140" aria-label="Taille du logo"></div>
+
+  <label>Traitement de la photo <small style="color:var(--mute)">(cumulables)</small></label>
+  <div class="seg fxseg" id="fxSeg">
+   <button type="button" data-fx="bw">N&amp;B contrasté</button>
+   <button type="button" data-fx="grain">Grain éditorial</button>
+   <button type="button" data-fx="vig">Vignette sombre</button>
+   <button type="button" data-fx="tight">Serré visage</button>
+   <button type="button" data-fx="frameW">Contour blanc</button>
+   <button type="button" data-fx="frameY">Contour jaune</button>
+  </div>
+  <label class="check auto-only"><input type="checkbox" id="fxVary" checked> Varier le traitement entre les 3 propositions</label>
 
   <button type="button" class="go auto-only" id="go">Générer 3 propositions</button>
  </section>
@@ -311,7 +359,7 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
   </div>
 
   <div class="cal" id="calList"></div>
-  <p class="hint">Dates proposées par Claude à partir de ses connaissances, avec vérification en ligne des plus incertaines : relisez-les avant publication. Les fêtes à date mobile (Vartanants, Vardavar, Fête des Traducteurs, Erebouni-Erevan) ne sont pas incluses : ajoutez-les chaque année.</p>
+  <p class="hint">Calendrier enrichi : vos dates Google Agenda (traduites de l'arménien) et des dates proposées par Claude. Relisez-les avant publication. Les fêtes à date mobile (Vartavar, Saints Traducteurs, Ascension…) sont signalées : vérifiez leur date chaque année.</p>
  </details>
 
  <div class="results-head">
@@ -321,6 +369,36 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
  </div>
  <div class="warn" id="logoWarn" hidden>Aucun logo chargé : ouvrez l'étape 1 pour ajouter vos fichiers (Couleur, Noir, Blanc).</div>
  <div class="grid" id="grid"></div>
+
+ <section class="card gencard" id="txtGen">
+  <h2>Générateur de texte sur l'image</h2>
+  <p class="hint">Tapez un sujet ou un nom : 3 propositions de textes courts (titre, phrase forte, contexte), calibrées pour Anton serré. Les faits viennent de votre calendrier et de Wikipédia : relisez avant de publier.</p>
+  <form class="row" id="tgForm" style="margin-top:10px">
+   <input type="text" id="tgSubject" placeholder="ex : Alan Menken, victoire sportive, commémoration" style="flex:3 1 240px" aria-label="Sujet du texte">
+   <button type="submit" class="primary" style="flex:1 1 auto">Générer 3 textes</button>
+   <button type="button" id="tgAI" hidden style="flex:1 1 auto">Rédiger avec Claude</button>
+  </form>
+  <p class="netmsg" id="tgMsg" hidden></p>
+  <div class="tglist" id="tgList"></div>
+ </section>
+
+ <section class="card gencard" id="capGen">
+  <h2>Générateur de description Instagram</h2>
+  <p class="hint">Légende prête à copier : accroche, paragraphes aérés, appel à la mémoire ou à l'action, hashtags ciblés. Elle reprend le sujet ci-dessus et les textes du post.</p>
+  <label>Ton</label>
+  <div class="seg" id="toneSeg">
+   <button type="button" data-tone="301">Factuel &amp; direct <small>(style 301)</small></button>
+   <button type="button" data-tone="zartonk">Dynamique &amp; actuel <small>(style Zartonk)</small></button>
+   <button type="button" data-tone="nors">Engagé &amp; militant <small>(style Nor Seround)</small></button>
+  </div>
+  <textarea id="capText" rows="14" style="margin-top:12px" aria-label="Description Instagram"></textarea>
+  <div class="row" style="margin-top:8px">
+   <button type="button" id="capRegen">Régénérer / Changer de ton</button>
+   <button type="button" id="capAI" hidden>Rédiger avec Claude</button>
+   <button type="button" id="capCopy" class="primary">Copier la description</button>
+  </div>
+  <p class="hint" id="capCount"></p>
+ </section>
 </section>
 </main>
 
@@ -350,17 +428,19 @@ const store = {
 /* ---------- state ---------- */
 /* slots[i] = {img, credit, key} : photo of proposal i ; thumb = 2nd photo (citation) */
 /* mode 'auto' : 3 proposals, each its own photo ; mode 'manual' : one layout (S.layout) with the user's own photo (S.manual) */
-const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null} };
+const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null}, fx:new Set(), slide:0, tone:'nors' };
 let CUR = null; // photo being drawn
-const hasPhoto = () => S.mode === 'manual' ? !!S.manual : S.slots.some(Boolean);
+const hasPhoto = () => S.mode === 'manual' && S.cat !== 'perso' ? !!S.manual : S.slots.some(Boolean);
 const PRESET = (() => { try { return JSON.parse($('nors-preset').textContent); } catch { return null; } })();
 const prefs = store.get('nors.prefs') || PRESET?.prefs || {};
 if (prefs.pos) S.pos = prefs.pos;
 if (prefs.cat) S.cat = prefs.cat;
 if (prefs.mode) S.mode = prefs.mode;
 if (prefs.layout != null) S.layout = prefs.layout;
-const savePrefs = () => store.set('nors.prefs', {pos:S.pos, cat:S.cat, mode:S.mode, layout:S.layout});
-const TAGS = { sport:'SPORTS', info:'INFORMATION' };
+if (Array.isArray(prefs.fx)) S.fx = new Set(prefs.fx);
+if (prefs.tone) S.tone = prefs.tone;
+const savePrefs = () => store.set('nors.prefs', {pos:S.pos, cat:S.cat, mode:S.mode, layout:S.layout, fx:[...S.fx], tone:S.tone});
+const TAGS = { sport:'SPORTS', info:'INFORMATION', perso:'PORTRAIT', breaking:'URGENT' };
 const SAMPLE = {
   title:"Titre de l'actualité sur deux ou trois lignes serrées",
   sub:'Sous-titre de contexte, lieu et date',
@@ -426,9 +506,40 @@ function drawPhoto(ctx, v, box = {x:0,y:0,w:W,h:H}, light = false){
     ctx.restore();
     return;
   }
-  const src = processed(CUR, {sat:v.sat ?? 1, con:v.con ?? 1, bri:v.bri ?? 1});
-  const fx = clamp(+$('fx').value/100 + (v.dx||0), 0, 1), fy = clamp(+$('fy').value/100 + (v.dy||0), 0, 1);
-  drawCover(ctx, src, box, (+$('zoom').value/100) * (v.zoom||1), fx, fy);
+  const bw = FX.bw || v.bw;
+  const src = processed(CUR, {sat:bw ? 0 : v.sat ?? 1, con:(v.con ?? 1) * (bw ? 1.32 : 1), bri:v.bri ?? 1});
+  let fx = clamp((v.fx0 ?? +$('fx').value/100) + (v.dx||0), 0, 1), fy = clamp((v.fy0 ?? +$('fy').value/100) + (v.dy||0), 0, 1);
+  let zoom = (v.fx0 != null ? 1 : +$('zoom').value/100) * (v.zoom||1);
+  /* "serré visage": tighter crop on the upper third, where faces usually are */
+  if (FX.tight){ zoom *= 1.4; fy = Math.min(fy, .24); }
+  drawCover(ctx, src, box, zoom, fx, fy);
+  if (FX.vig){
+    const cx = box.x + box.w/2, cy = box.y + box.h*.42, r = Math.hypot(box.w, box.h) * .62;
+    const g = ctx.createRadialGradient(cx, cy, r * .35, cx, cy, r);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)');
+    ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(box.x, box.y, box.w, box.h); ctx.restore();
+  }
+  if (FX.grain){
+    ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+    ctx.globalAlpha = .16; ctx.globalCompositeOperation = 'overlay';
+    ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(box.x, box.y, box.w, box.h);
+    ctx.restore();
+  }
+}
+let NOISE = null;
+function noise(){
+  if (NOISE) return NOISE;
+  NOISE = mk(256, 256); const x = NOISE.getContext('2d'), d = x.createImageData(256, 256), r = mulberry(7);
+  for (let i = 0; i < d.data.length; i += 4){ const v = r() * 255; d.data[i] = d.data[i+1] = d.data[i+2] = v; d.data[i+3] = 255; }
+  x.putImageData(d, 0, 0); return NOISE;
+}
+/* draw one particular photo (collages) */
+function photoOf(ctx, img, v, box, light){ const keep = CUR; CUR = img; drawPhoto(ctx, v, box, light); CUR = keep; }
+function frameBox(ctx, b, color, w){ ctx.fillStyle = color; ctx.fillRect(b.x - w, b.y - w, b.w + w*2, b.h + w*2); }
+/* thin white / yellow contour around the whole visual */
+function drawFrame(ctx){
+  const c = FX.frameY ? Y : FX.frameW ? WHITE : null; if (!c) return;
+  ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.strokeRect(30, 30, W - 60, H - 60); ctx.restore();
 }
 
 function vGrad(ctx, y0, y1, color, a0, a1, mid){
@@ -507,13 +618,13 @@ function drawText(ctx, r, x, top, o = {}){
     ctx.restore();
   });
 }
-function drawTag(ctx, text, x, top, align, size = 40){
+function drawTag(ctx, text, x, top, align, size = 40, bg = Y, fg = BLACK){
   ctx.font = font(size);
   const capH = ctx.measureText('H').actualBoundingBoxAscent || size*.73;
   const padX = size * .42, padY = size * .3, w = ctx.measureText(text).width;
   const bx = align === 'center' ? x - (w + padX*2)/2 : x;
-  ctx.fillStyle = Y; ctx.fillRect(bx, top, w + padX*2, capH + padY*2);
-  ctx.fillStyle = BLACK; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.fillStyle = bg; ctx.fillRect(bx, top, w + padX*2, capH + padY*2);
+  ctx.fillStyle = fg; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   ctx.fillText(text, bx + padX, top + padY + capH);
   return capH + padY*2;
 }
@@ -591,9 +702,28 @@ const VARS = {
     {n:'Fondu blanc', d:'Photo en haut qui se fond dans le blanc, texte noir centré.', ts:100, con:1.08},
     {n:'Passe-partout', d:'Photo encadrée de blanc, logo noir au-dessus, texte centré dessous.', ts:92, con:1.12},
     {n:'Bandeau blanc', d:'Photo plein cadre éclaircie, bandeau blanc plein sous le texte, logo noir sur la zone calme.', ts:112, con:.9, bri:1.12, adapt:true}
+  ],
+  perso:[
+    {n:'Split vertical', d:'Deux photos côte à côte séparées d’un filet jaune, nom en blanc en bas.', lay:'split', ts:118, con:1.06},
+    {n:'Grande + 2 vignettes', d:'Une grande photo et deux vignettes encadrées de blanc à droite.', lay:'grid', ts:112, con:1.04, grad:.9, reach:520},
+    {n:'Portrait + scène', d:'Scène en noir et blanc en fond, portrait encadré de jaune au premier plan.', lay:'scene', ts:108, con:1.08, adapt:true}
+  ],
+  declaration:[
+    {n:'Fond noir', d:'Grand texte blanc sur noir, photo en bandeau haut, signature jaune.', ts:124, con:1.05},
+    {n:'Fond jaune', d:'Texte noir sur fond jaune charte, photo encadrée de noir, numéro de slide en haut.', lay:'yellow', ts:118, con:1.05},
+    {n:'Photo assombrie', d:'Photo noir et blanc assombrie, texte centré, filet jaune, logo sur la zone calme.', lay:'dark', ts:116, con:1.1}
+  ],
+  breaking:[
+    {n:'Alerte rouge', d:'Filet rouge en haut, encadré rouge « URGENT », dégradé noir.', ts:120, con:1.08, grad:.88, reach:500},
+    {n:'Écran partagé', d:'Photo en haut, ligne rouge de séparation, texte sur fond noir.', lay:'screen', ts:110, con:1.12, dy:-.08},
+    {n:'Cadre rouge', d:'Photo encadrée de rouge, bandeau noir, logo sur la zone calme.', lay:'frame', ts:116, con:1.05, dy:-.12, adapt:true}
   ]
 };
 const famOf = c => c === 'sport' || c === 'info' ? 'news' : c;
+/* photo treatments: user choices + (auto mode) a different preset per proposal */
+let FX = {};
+const FX_NAMES = {bw:'N&B contrasté', grain:'grain', vig:'vignette sombre', tight:'serré visage', frameW:'contour blanc', frameY:'contour jaune'};
+const VARY = {commem:[{}, {grain:1}, {tight:1}], declaration:[{}, {grain:1}, {}], perso:[{}, {grain:1}, {frameW:1}], _:[{}, {grain:1, vig:1}, {bw:1, frameY:1}]};
 let LOGO_POS = 'right';
 
 function jitter(v, i){
@@ -692,36 +822,179 @@ function renderCommem(ctx, v, i){
   drawLogo(ctx, 'black', logoMax, v.adapt);
 }
 
+/* bottom block shared by Portrait and Breaking news: tag, white title, yellow subtitle */
+function textBlock(ctx, v, o = {}){
+  const pad = 72, maxW = W - pad*2, align = v.align || 'left', x = align === 'center' ? W/2 : pad;
+  const sub = fit(ctx, $('sub').value, {maxW, maxH:150, start:46, min:30, maxLines:3});
+  const title = fit(ctx, up($('title').value), {maxW, maxH:o.maxH ?? 480, start:v.ts, min:48, maxLines:6});
+  const tag = ($('tag').value || TAGS[S.cat] || '').trim().toLocaleUpperCase('fr');
+  const bottom = H - pad - (v.lift || 0);
+  const subTop = bottom - sub.h, titleTop = subTop - (sub.h ? 30 : 0) - title.h;
+  const tagH = tag ? 40 * .73 + 24 : 0, tagTop = titleTop - (tag ? 30 : 0) - tagH;
+  if (o.bg === 'band') band(ctx, tagTop - 56, BLACK);
+  else if (o.bg !== 'none') vGrad(ctx, Math.max(0, tagTop - (v.reach || 460)), H, BLACK, 0, v.grad ?? .86, [.55, (v.grad ?? .86) * .82]);
+  if (tag) drawTag(ctx, (o.dot ? '• ' : '') + tag, x, tagTop, align, 40, o.tagBg || Y, o.tagFg || BLACK);
+  drawText(ctx, title, x, titleTop, {align, color:WHITE});
+  drawText(ctx, sub, x, subTop, {align, color:Y});
+  return tagTop;
+}
+
+/* Portrait 2-3 photos of the same person */
+let PHOTOS = [];
+function renderPerso(ctx, v){
+  const a = PHOTOS[0] || null, b = PHOTOS[1] || null, c = PHOTOS[2] || null;
+  const draw = (img, box, o = {}) => img ? photoOf(ctx, img, {...v, ...o}, box) : drawPhoto(ctx, {...v, ...o}, box);
+  ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
+  if (v.lay === 'split'){
+    draw(a, {x:0, y:0, w:W/2 - 5, h:H}, b ? {} : {fx0:.3});
+    draw(b || a, {x:W/2 + 5, y:0, w:W/2 - 5, h:H}, b ? {fx0:.5, fy0:.3} : {fx0:.72});
+    ctx.fillStyle = Y; ctx.fillRect(W/2 - 5, 0, 10, H);
+    textBlock(ctx, v, {maxH:420});
+  } else if (v.lay === 'grid'){
+    draw(a, {x:0, y:0, w:W, h:H});
+    const tw = 250, th = 312, tx = W - 72 - tw;
+    textBlock(ctx, v, {maxH:300});
+    [b, c].filter(Boolean).forEach((img, k) => { const bx = {x:tx, y:236 + k * (th + 30), w:tw, h:th}; frameBox(ctx, bx, WHITE, 10); photoOf(ctx, img, {...v, fx0:.5, fy0:.3, zoom:1}, bx); });
+  } else {
+    draw(b || a, {x:0, y:0, w:W, h:H}, {bw:true, bri:.55, fx0:.5, fy0:.4, zoom:1});
+    const fb = {x:72, y:220, w:560, h:680};
+    frameBox(ctx, fb, Y, 12); draw(a, fb, {zoom:1});
+    if (c){ const sb = {x:W - 72 - 300, y:520, w:300, h:300}; frameBox(ctx, sb, WHITE, 10); photoOf(ctx, c, {...v, fx0:.5, fy0:.3, zoom:1}, sb); }
+    textBlock(ctx, v, {maxH:260});
+  }
+  drawLogo(ctx, 'color', undefined, v.adapt);
+}
+
+/* Breaking news: red touches */
+const RED = '#ff0000';
+function renderBreaking(ctx, v){
+  if (v.lay === 'screen'){
+    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
+    const ph = Math.round(H * .56);
+    drawPhoto(ctx, v, {x:0, y:0, w:W, h:ph});
+    vGrad(ctx, ph - 160, ph, BLACK, 0, .55); ctx.fillStyle = BLACK; ctx.fillRect(0, ph, W, H - ph);
+    ctx.fillStyle = RED; ctx.fillRect(0, ph, W, 14);
+    textBlock(ctx, v, {bg:'none', tagBg:RED, tagFg:WHITE, maxH:H - ph - 260});
+  } else if (v.lay === 'frame'){
+    drawPhoto(ctx, v);
+    textBlock(ctx, v, {bg:'band', tagBg:RED, tagFg:WHITE, dot:true, maxH:440});
+    ctx.save(); ctx.strokeStyle = RED; ctx.lineWidth = 22; ctx.strokeRect(11, 11, W - 22, H - 22); ctx.restore();
+  } else {
+    drawPhoto(ctx, v);
+    textBlock(ctx, v, {tagBg:RED, tagFg:WHITE});
+    ctx.fillStyle = RED; ctx.fillRect(0, 0, W, 18);
+  }
+  drawLogo(ctx, 'color', undefined, v.adapt);
+}
+
+/* Déclaration / carrousel: long quotes or analyses, one slide per paragraph block */
+const slidesOf = () => { const t = $('quote').value.trim(); return t ? t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) : ['']; };
+function slideText(s, n){
+  let t = slidesOf()[s] || '';
+  if (S.cat === 'declaration' && t){ if (s === 0) t = '« ' + t.replace(/^[«"“\s]+/, ''); if (s === n - 1) t = t.replace(/[»"”\s]+$/, '') + ' »'; }
+  return up(t);
+}
+function drawPager(ctx, s, n, x, y, color, align = 'right'){
+  if (n < 2) return;
+  ctx.font = font(44); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`${s + 1}/${n}` + (s < n - 1 ? '  →' : ''), x, y); ctx.textAlign = 'left';
+}
+function renderDeclaration(ctx, v){
+  const n = slidesOf().length, s = clamp(S.slide, 0, n - 1), text = slideText(s, n), bio = $('bio').value, pad = 72, maxW = W - pad*2;
+  if (v.lay === 'yellow'){
+    ctx.fillStyle = Y; ctx.fillRect(0, 0, W, H);
+    const pb = {x:W - pad - 300, y:H - pad - 360, w:300, h:360};
+    if (CUR){ frameBox(ctx, pb, BLACK, 8); drawPhoto(ctx, {...v, zoom:1}, pb); }
+    const t = fit(ctx, text, {maxW, maxH:pb.y - 60 - 250, start:v.ts, min:40, maxLines:11});
+    drawText(ctx, t, pad, 250, {color:BLACK});
+    const bt = fit(ctx, bio, {maxW:maxW - (CUR ? 340 : 0), maxH:130, start:40, min:26, maxLines:3});
+    drawText(ctx, bt, pad, H - pad - bt.h, {color:BLACK, band:WHITE});
+    drawPager(ctx, s, n, pad, 64 + 44 * .73, BLACK, 'left');
+    drawLogo(ctx, 'color');
+    return;
+  }
+  if (v.lay === 'dark'){
+    drawPhoto(ctx, {...v, bw:true, bri:.5});
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+    const t = fit(ctx, text, {maxW, maxH:H - 560, start:v.ts, min:40, maxLines:11});
+    const bt = fit(ctx, bio, {maxW, maxH:120, start:38, min:26, maxLines:2});
+    const total = t.h + 50 + 12 + (bt.h ? 40 + bt.h : 0), top = Math.max(250, (H - total) / 2);
+    drawText(ctx, t, W/2, top, {align:'center', color:WHITE});
+    ctx.fillStyle = Y; ctx.fillRect(W/2 - 80, top + t.h + 50, 160, 12);
+    drawText(ctx, bt, W/2, top + t.h + 102, {align:'center', color:Y});
+    drawPager(ctx, s, n, W - pad, H - pad, Y);
+    drawLogo(ctx, 'color', undefined, true);
+    return;
+  }
+  ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
+  let top = 250;
+  if (CUR){ drawPhoto(ctx, v, {x:0, y:0, w:W, h:520}); vGrad(ctx, 260, 520, BLACK, 0, 1); top = 470; }
+  const bt = fit(ctx, bio, {maxW, maxH:120, start:40, min:26, maxLines:2});
+  const t = fit(ctx, text, {maxW, maxH:H - top - 150 - bt.h, start:v.ts, min:40, maxLines:11});
+  drawText(ctx, t, pad, top, {color:WHITE});
+  drawText(ctx, bt, pad, H - pad - bt.h, {color:Y});
+  drawPager(ctx, s, n, W - pad, H - pad, Y);
+  drawLogo(ctx, 'color');
+}
+
 /* ---------- rendering grid ---------- */
 const grid = $('grid');
-grid.innerHTML = [0,1,2].map(i => `<article class="prop"><canvas width="${W}" height="${H}" id="cv${i}" aria-label="Proposition ${i+1}"></canvas><div class="meta"><h3><i>${i+1}</i><span id="vn${i}"></span></h3><p id="vd${i}"></p><div class="credit" id="crw${i}" hidden><span id="cr${i}"></span><button type="button" class="cp" data-i="${i}">Copier le crédit</button></div><div class="acts"><button type="button" class="chg" data-i="${i}">Changer la photo</button><button type="button" class="nxt" data-i="${i}">Photo suivante</button><button type="button" class="dl" data-i="${i}">Télécharger en PNG (1080×1350)</button></div></div></article>`).join('');
+grid.innerHTML = [0,1,2].map(i => `<article class="prop"><canvas width="${W}" height="${H}" id="cv${i}" aria-label="Proposition ${i+1}"></canvas><div class="meta"><h3><i>${i+1}</i><span id="vn${i}"></span></h3><p id="vd${i}"></p><div class="credit" id="crw${i}" hidden><span id="cr${i}"></span><button type="button" class="cp" data-i="${i}">Copier le crédit</button></div><div class="acts"><button type="button" class="chg" data-i="${i}">Changer la photo</button><button type="button" class="nxt" data-i="${i}">Photo suivante</button><button type="button" class="dl" data-i="${i}">Télécharger en PNG (1080×1350)</button><button type="button" class="dlall" data-i="${i}" hidden style="grid-column:1/-1">Télécharger toutes les slides</button></div></div></article>`).join('');
 
 let fontReady = (document.fonts ? document.fonts.load('100px Anton').catch(()=>{}) : Promise.resolve());
 document.fonts?.addEventListener?.('loadingdone', () => render());
 const slotOf = i => S.slots[i] || S.slots.find(Boolean) || null;
+/* draw proposal i on ctx (also used to export every slide of a carousel); returns the variant and the photos used */
+function drawCard(i, ctx){
+  const fam = famOf(S.cat), v0 = VARS[fam][i], manual = S.mode === 'manual';
+  const v = manual ? v0 : jitter(v0, i);
+  let slots;
+  if (S.cat === 'perso'){
+    const order = manual ? [0, 1, 2] : [i, (i + 1) % 3, (i + 2) % 3], seen = new Set();
+    slots = order.map(k => S.slots[k]).filter(s => s && !seen.has(s.key) && seen.add(s.key));
+    PHOTOS = slots.map(s => s.img);
+  } else slots = [manual ? S.manual : slotOf(i)];
+  CUR = slots[0] ? slots[0].img : null;
+  FX = {...((!manual && $('fxVary').checked) ? (VARY[S.cat] || VARY._)[i] : {})};
+  S.fx.forEach(k => FX[k] = 1);
+  if (FX.frameY) delete FX.frameW;
+  if (S.cat === 'breaking' && v0.lay === 'frame'){ delete FX.frameW; delete FX.frameY; }
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
+  try {
+    if (fam === 'news') renderNews(ctx, v); else if (fam === 'citation') renderCitation(ctx, v);
+    else if (fam === 'perso') renderPerso(ctx, v); else if (fam === 'declaration') renderDeclaration(ctx, v);
+    else if (fam === 'breaking') renderBreaking(ctx, v); else renderCommem(ctx, v, i);
+    if (fam !== 'breaking' || v.lay !== 'frame') drawFrame(ctx);
+  } catch (e) { console.error(e); }
+  CUR = null; PHOTOS = [];
+  return {v0, slots};
+}
+function paintSlides(){
+  const n = slidesOf().length, seg = $('slideSeg');
+  S.slide = clamp(S.slide, 0, n - 1);
+  if (seg.childElementCount !== n) seg.innerHTML = Array.from({length:n}, (_, k) => `<button type="button" data-s="${k}">${k + 1}</button>`).join('');
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === S.slide));
+}
 let raf = 0;
 function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(async () => {
   await fontReady;
-  const fam = famOf(S.cat), list = VARS[fam], manual = S.mode === 'manual';
-  list.forEach((v0, i) => {
+  const manual = S.mode === 'manual', nSl = slidesOf().length;
+  [0,1,2].forEach(i => {
     const card = $('cv' + i).closest('.prop');
     card.hidden = manual && i !== S.layout;
     if (card.hidden) return;
-    const v = manual ? v0 : jitter(v0, i), cv = $('cv' + i), ctx = cv.getContext('2d');
-    const slot = manual ? S.manual : slotOf(i); CUR = slot ? slot.img : null;
-    ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
-    try {
-      if (fam === 'news') renderNews(ctx, v); else if (fam === 'citation') renderCitation(ctx, v); else renderCommem(ctx, v, i);
-    } catch (e) { console.error(e); }
+    const {v0, slots} = drawCard(i, $('cv' + i).getContext('2d'));
     $('vn' + i).textContent = v0.n;
     const posName = {left:'haut gauche', center:'haut centre', right:'haut droite'}[LOGO_POS];
-    $('vd' + i).textContent = v0.d + (v0.adapt ? ' (logo : ' + posName + ')' : '') + (S.seed ? ' Variation n° ' + S.seed + '.' : '');
-    const credits = [slot?.credit, v0.thumb && S.thumb?.credit ? 'vignette : ' + S.thumb.credit : ''].filter(Boolean).join(' — ');
+    const fxs = Object.keys(FX).filter(k => FX[k]).map(k => FX_NAMES[k]);
+    $('vd' + i).textContent = v0.d + (v0.adapt ? ' (logo : ' + posName + ')' : '') + (fxs.length ? ' Traitement : ' + fxs.join(', ') + '.' : '') + (S.seed ? ' Variation n° ' + S.seed + '.' : '');
+    const credits = [...new Set([...slots.map(s => s?.credit), v0.thumb && S.thumb?.credit ? 'vignette : ' + S.thumb.credit : ''].filter(Boolean))].join(' — ');
     $('crw' + i).hidden = !credits; $('cr' + i).textContent = credits ? 'Photo : ' + credits : ''; $('cr' + i).title = credits;
+    card.querySelector('.dlall').hidden = !(S.cat === 'declaration' && nSl > 1);
   });
-  CUR = null;
+  paintSlides();
   $('logoWarn').hidden = !!(S.logos.color || S.logos.black || S.logos.white);
-  const names = {citation:'Citation', sport:'Sport', info:'Actualité', commem:'Commémoration'};
+  const names = {citation:'Citation', sport:'Sport', info:'Actualité', commem:'Commémoration', perso:'Portrait 2-3 photos', declaration:'Déclaration / carrousel', breaking:'Breaking news'};
   $('resTitle').textContent = (manual ? 'Aperçu · ' : '3 propositions · ') + names[S.cat];
   $('reroll').hidden = manual;
   $('resHint').textContent = manual
@@ -751,10 +1024,14 @@ $('laySeg').addEventListener('click', e => { const b = e.target.closest('button'
 /* ---------- UI wiring ---------- */
 function setCat(c){
   const prev = S.cat; S.cat = c;
-  document.querySelectorAll('#catSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === c));
-  document.querySelectorAll('[data-only]').forEach(el => el.style.display = el.dataset.only.split(' ').includes(c) ? (el.tagName === 'BUTTON' ? 'flex' : 'block') : 'none');
+  document.body.dataset.cat = c;
+  document.querySelectorAll('#catSeg button,#catSeg2 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === c));
+  document.querySelectorAll('[data-only]').forEach(el => el.style.display = el.dataset.only.split(' ').includes(c) ? (el.tagName === 'BUTTON' ? 'flex' : el.tagName === 'SPAN' ? 'inline' : 'block') : 'none');
   if (c !== 'citation' && S.active === 3) { S.active = 0; paintSlots(); }
-  if ((c === 'sport' || c === 'info') && (!$('tag').value || $('tag').value === TAGS[prev] || prev !== c && Object.values(TAGS).includes($('tag').value))) $('tag').value = TAGS[c];
+  $('slotsLabel').textContent = c === 'perso' ? 'Les 2 ou 3 photos de la personne' : 'Photo de chaque proposition';
+  document.querySelectorAll('#slots .sn').forEach((b, k) => b.textContent = (c === 'perso' ? 'Photo ' : 'Prop. ') + (k + 1));
+  if (TAGS[c] && (!$('tag').value || $('tag').value === TAGS[prev] || prev !== c && Object.values(TAGS).includes($('tag').value))) $('tag').value = TAGS[c];
+  if (c === 'declaration' && prev !== c) S.slide = 0;
   paintLayouts(); savePrefs();
   render();
 }
@@ -765,6 +1042,14 @@ function setPos(p){
   render();
 }
 $('catSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCat(b.dataset.cat); });
+$('catSeg2').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCat(b.dataset.cat); });
+function paintFx(){ document.querySelectorAll('#fxSeg button').forEach(b => b.setAttribute('aria-pressed', S.fx.has(b.dataset.fx))); }
+$('fxSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.fx;
+  if (S.fx.has(k)) S.fx.delete(k); else { S.fx.add(k); if (k === 'frameW') S.fx.delete('frameY'); if (k === 'frameY') S.fx.delete('frameW'); }
+  paintFx(); savePrefs(); render();
+});
+$('slideSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ S.slide = +b.dataset.s; render(); } });
 $('posSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPos(b.dataset.pos); });
 document.querySelector('aside').addEventListener('input', e => { if (!e.target.closest('form') && e.target.type !== 'file') render(); });
 document.querySelector('aside').addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') render(); });
@@ -813,7 +1098,8 @@ function paintSlots(){
   paintGalleries();
 }
 function setSlot(i, o, fillEmpty){
-  if (S.mode === 'manual' && i !== 3){ S.manual = o; preview($('dz-photo'), o?.prev); render(); return; }
+  if (S.mode === 'manual' && i !== 3 && S.cat !== 'perso'){ S.manual = o; preview($('dz-photo'), o?.prev); render(); return; }
+  if (S.cat === 'perso') fillEmpty = false;
   if (i === 3) S.thumb = o;
   else { S.slots[i] = o; if (fillEmpty) for (let j = 0; j < 3; j++) if (!S.slots[j]) S.slots[j] = o; }
   paintSlots(); render();
@@ -1012,11 +1298,22 @@ async function saveFile(name, data, mime){
 grid.addEventListener('click', async e => {
   const b = e.target.closest('.dl'); if (!b) return;
   const i = +b.dataset.i, cv = $('cv' + i);
-  const text = S.cat === 'citation' ? $('quote').value : S.cat === 'commem' ? $('phrase').value : $('title').value;
-  const name = `nors-${S.cat}-${slug(text)}-${i + 1}.png`;
+  const text = S.cat === 'citation' || S.cat === 'declaration' ? $('quote').value : S.cat === 'commem' ? $('phrase').value : $('title').value;
+  const name = `nors-${S.cat}-${slug(text)}-${i + 1}${S.cat === 'declaration' && slidesOf().length > 1 ? '-slide' + (S.slide + 1) : ''}.png`;
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   if (!blob){ toast('Export impossible'); return; }
   if (await saveFile(name, blob) === null){ $('modalImg').src = URL.createObjectURL(blob); $('modal').classList.add('show'); }
+});
+/* carousel: every slide of proposal i, one PNG each */
+grid.addEventListener('click', async e => {
+  const b = e.target.closest('.dlall'); if (!b) return;
+  const i = +b.dataset.i, n = slidesOf().length, keep = S.slide, c = mk(W, H), base = slug($('quote').value);
+  for (let s = 0; s < n; s++){
+    S.slide = s; drawCard(i, c.getContext('2d'));
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (await saveFile(`nors-carrousel-${base}-${i + 1}-slide${s + 1}.png`, blob) === false) break;
+  }
+  S.slide = keep; render();
 });
 $('modalClose').addEventListener('click', () => $('modal').classList.remove('show'));
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').classList.remove('show'); });
@@ -1126,8 +1423,483 @@ const DEFAULTS = [
   D('10-22',1935,'commem','Mort de Komitas','Hommage à Komitas','Prêtre, compositeur, sauveur de la musique arménienne','1869 – 1935','Komitas'),
   D('12-07',1988,'commem','Séisme de Spitak','Nous n’oublions pas Spitak','Séisme dévastateur dans le nord de l’Arménie','7 décembre 1988','Spitak'),
   D('12-09',2015,'commem','Journée de commémoration des victimes de génocide','Contre tous les génocides','Journée internationale instituée par l’ONU en 2015','9 décembre','United Nations General Assembly'),
-  D('12-21',1955,'commem','Mort de Garegin Njdeh','Hommage à Garegin Njdeh','Héros national, figure de la FRA, mort à la prison de Vladimir','1886 – 1955','Garegin Nzhdeh')
+  D('12-21',1955,'commem','Mort de Garegin Njdeh','Hommage à Garegin Njdeh','Héros national, figure de la FRA, mort à la prison de Vladimir','1886 – 1955','Garegin Nzhdeh'),
+  /* added in v2: artists, scientists, sportspeople, key dates */
+  D('01-22',1921,'info','Naissance d’Arno Babadjanian','Il y a {ans} ans naissait Arno Babadjanian','Compositeur et pianiste','22 janvier 1921','Arno Babajanian'),
+  D('02-20',1980,'sport','Anniversaire d’Arthur Abraham','Joyeux anniversaire Arthur Abraham','Boxeur né à Erevan, champion du monde','20 février 1980','Arthur Abraham'),
+  D('03-01',2008,'commem','Événements du 1er mars 2008','Nous n’oublions pas le 1er mars','Répression des manifestations à Erevan, 10 morts','1er mars 2008','Yerevan 1 March 2008'),
+  D('03-23',1869,'info','Naissance de Calouste Gulbenkian','Il y a {ans} ans naissait Calouste Gulbenkian','Homme d’affaires, mécène et collectionneur','23 mars 1869','Calouste Gulbenkian'),
+  D('04-13',1963,'sport','Anniversaire de Garry Kasparov','Joyeux anniversaire Garry Kasparov','Champion du monde d’échecs, né d’une mère arménienne à Bakou','13 avril 1963','Garry Kasparov'),
+  D('04-29',1970,'sport','Anniversaire d’André Agassi','Joyeux anniversaire André Agassi','Légende du tennis, d’origine arménienne par son père','29 avril 1970','Andre Agassi'),
+  D('05-01',1978,'commem','Mort d’Aram Khatchatourian','Hommage à Aram Khatchatourian','Compositeur de « Gayaneh » et de « Spartacus »','1903 – 1978','Aram Khachaturian'),
+  D('05-20',1946,'info','Anniversaire de Cher','Joyeux anniversaire Cher','Chanteuse et actrice, d’origine arménienne par son père','20 mai 1946','Cher'),
+  D('06-04',2006,'sport','L’Arménie remporte l’Olympiade d’échecs de Turin','L’Arménie championne olympique d’échecs','Premier de ses trois titres olympiques (2006, 2008, 2012)','4 juin 2006','Chess Olympiad 2006 Armenia'),
+  D('06-13',1956,'sport','Naissance de Youri Vardanian','Il y a {ans} ans naissait Youri Vardanian','Haltérophile, champion olympique en 1980','13 juin 1956','Yurik Vardanyan'),
+  D('06-15',2006,'info','Journée du drapeau arménien','Journée du drapeau tricolore','Rouge, bleu, orange : le drapeau de la République d’Arménie','15 juin','Flag of Armenia'),
+  D('07-04',1930,'info','Naissance de Frounzik Mkrtchian','Il y a {ans} ans naissait Frounzik Mkrtchian','Acteur légendaire du cinéma arménien','4 juillet 1930','Frunzik Mkrtchyan'),
+  D('07-20',1990,'commem','Mort de Sergueï Paradjanov','Hommage à Sergueï Paradjanov','Cinéaste, auteur de « Sayat-Nova »','1924 – 1990','Sergei Parajanov'),
+  D('08-05',1905,'info','Naissance d’Artem Mikoyan','Il y a {ans} ans naissait Artem Mikoyan','Ingénieur, cofondateur des avions MiG','5 août 1905','Artem Mikoyan'),
+  D('08-13',1984,'commem','Mort de Tigran Petrossian','Hommage à Tigran Petrossian','Champion du monde d’échecs de 1963 à 1969','1929 – 1984','Tigran Petrosian'),
+  D('08-15',1944,'info','Anniversaire de Sylvie Vartan','Joyeux anniversaire Sylvie Vartan','Chanteuse, d’origine arménienne par son père','15 août 1944','Sylvie Vartan'),
+  D('08-21',1967,'info','Anniversaire de Serj Tankian','Joyeux anniversaire Serj Tankian','Chanteur de System of a Down, voix de la cause arménienne','21 août 1967','Serj Tankian'),
+  D('09-01',1906,'info','Naissance de Missak Manouchian','Il y a {ans} ans naissait Missak Manouchian','Poète, résistant FTP-MOI, au Panthéon depuis 2024','1er septembre 1906','Missak Manouchian'),
+  D('09-09',2012,'sport','Troisième titre olympique d’échecs','L’Arménie à nouveau championne olympique d’échecs','Olympiade d’Istanbul, après Turin 2006 et Dresde 2008','9 septembre 2012','Chess Olympiad 2012 Armenia'),
+  D('09-15',1954,'info','Naissance de Hrant Dink','Il y a {ans} ans naissait Hrant Dink','Journaliste, fondateur du journal Agos','15 septembre 1954','Hrant Dink'),
+  D('09-18',1908,'info','Naissance de Victor Hambardzoumian','Il y a {ans} ans naissait Victor Hambardzoumian','Astrophysicien, fondateur de l’observatoire de Byurakan','18 septembre 1908','Viktor Ambartsumian'),
+  D('09-23',1969,'info','Anniversaire de Patrick Fiori','Joyeux anniversaire Patrick Fiori','Chanteur, d’origine arménienne par sa mère','23 septembre 1969','Patrick Fiori'),
+  D('10-03',1935,'info','Naissance d’Armen Djigarkhanian','Il y a {ans} ans naissait Armen Djigarkhanian','Acteur du théâtre et du cinéma arménien et russe','3 octobre 1935','Armen Dzhigarkhanyan'),
+  D('10-08',1897,'info','Naissance de Rouben Mamoulian','Il y a {ans} ans naissait Rouben Mamoulian','Réalisateur à Hollywood et à Broadway','8 octobre 1897','Rouben Mamoulian'),
+  D('10-12',1928,'info','Naissance de Djivan Gasparian','Il y a {ans} ans naissait Djivan Gasparian','Maître du doudouk','12 octobre 1928','Djivan Gasparyan'),
+  D('10-12',1926,'sport','Naissance de Nikita Simonian','Il y a {ans} ans naissait Nikita Simonian','Légende du football soviétique, d’origine arménienne','12 octobre 1926','Nikita Simonyan'),
+  D('10-15',1920,'info','Naissance d’Henri Verneuil','Il y a {ans} ans naissait Henri Verneuil','Cinéaste, auteur de « Mayrig »','15 octobre 1920','Henri Verneuil'),
+  D('10-21',1991,'sport','Anniversaire d’Artur Aleksanian','Joyeux anniversaire Artur Aleksanian','Lutteur, champion olympique 2016','21 octobre 1991','Artur Aleksanyan'),
+  D('10-27',1999,'commem','Fusillade au Parlement arménien','Nous n’oublions pas le 27 octobre','Attaque contre l’Assemblée nationale : 8 morts dont le Premier ministre','27 octobre 1999','National Assembly of Armenia'),
+  D('10-27',1970,'sport','Anniversaire d’Alain Boghossian','Joyeux anniversaire Alain Boghossian','Champion du monde 1998 avec l’équipe de France','27 octobre 1970','Alain Boghossian'),
+  D('11-25',2008,'sport','L’Arménie gagne l’Olympiade d’échecs de Dresde','Champions olympiques d’échecs','Deuxième titre olympique de l’Arménie','25 novembre 2008','Chess Olympiad 2008 Armenia'),
+  D('12-03',1953,'info','Anniversaire de Robert Guédiguian','Joyeux anniversaire Robert Guédiguian','Cinéaste marseillais, d’origine arménienne par son père','3 décembre 1953','Robert Guédiguian')
 ];
+/* the user's own Google calendar (Armenian dates, translated): MMDD|year|kind|name or title|context|photo keyword
+   kinds: N birth · M death · H martyrdom · B birth of a 2020 Artsakh war martyr · C commemoration · I information · F fixed feast · R movable feast */
+const USERCAL = `
+0101|1886|N|Garéguine Njdeh|Héros national, figure de la FRA|Garegin Nzhdeh
+0101|1993|B|Arman Khatchatrian
+0101|1963|N|camarade Hampig Sassounian
+0101|1878|N|Siamanto (Atom Yardjanian)|Poète|Siamanto
+0101|1918|M|Bédros Alexanian|Acteur arménien de Constantinople
+0101|1946|M|Abraham Gulkhandanian|Écrivain et figure de la FRA
+0101|1890|I|Exil de Khrimian Hayrig à Jérusalem||Khrimian Hayrik
+0102|1943|M|Khanasori Vartan (Sarkis Mehrabian)|Commandant de l’expédition de Khanasor|Khanasor Vardan
+0102|1952|N|camarade Chahen Meghrian
+0102|1898|M|Vazguen (Tigran Téroyan)|Fedayi
+0102|1908|M|Hovaguim Atchekgueuzian|Révolutionnaire
+0103|1900|M|Srpouhi Dussap|Première romancière arménienne|Srpuhi Dusap
+0103|1922|I|Évacuation de la Cilicie par les forces françaises||Cilicia 1921
+0103|1931|M|Rouben Vorpérian|Poète
+0104|1866|N|Avédis Aharonian|Écrivain, président du Parlement de la Première République|Avetis Aharonian
+0104|1962|M|Malkhas (Ardachès Hovsépian)|Écrivain|Malkhas
+0105|1908|M|Smbat Chahaziz|Poète|Smbat Shahaziz
+0106|1868|M|père Arsène Bagratouni|Mékhitariste, poète|Arsen Bagratuni
+0106|1958|M|Karo Halabian|Architecte|Karo Halabyan
+0106|1992|I|Première session du Conseil suprême du Haut-Karabagh à Stepanakert||Stepanakert
+0107|1920|M|Vahan Térian|Poète|Vahan Terian
+0108|1992|I|Arthur Mkrtchian élu premier président du Conseil suprême du Haut-Karabagh||Artur Mkrtchyan
+0108|2001|B|Benyamin Nalbandian
+0108|1962|N|camarade Hratch Kasparian
+0108|1825|N|père Arsène Aydenian|Philologue et grammairien mékhitariste
+0109|1985|B|Manouk Torossian
+0109|1953|M|Bédros Baltazar|Acteur
+0110|1994|H|camarade Albert Alaverdian (Abo de Hrazdan)
+0110|1822|M|vartabed Kadertchian|Historien
+0112|1867|N|Nikol Douman (Nikoghos Ter-Hovhannessian)|Héros de la FRA|Nikol Duman
+0113|0|F|Fête du Nom du Christ (Anvanagotchoutioun)|Fête de l’Église apostolique arménienne
+0113|1826|N|Gabriel Soundoukian|Père du théâtre arménien du Caucase|Gabriel Sundukian
+0113|1878|I|L’armée russe prend San Stefano||San Stefano
+0113|1919|M|K. Kostandian|Philologue et historien
+0113|1858|I|Parution à Moscou de la revue « Hiusisapayl »||Hyusisapayl
+0114|0|R|Saint Jean-Baptiste (Sourp Hovhannès Garabed)
+0114|1922|M|Anton Gosh|Participant à l’attentat de Yıldız
+0114|1899|M|Nubar Pacha|Premier ministre d’Égypte|Nubar Pasha
+0114|1991|I|L’Azerbaïdjan dissout le district de Chahoumian et le rattache au district de Kasum-Ismayilov||Shahumyan
+0115|1901|M|Matthéos Mamourian|Écrivain|Matteos Mamurian
+0116|1972|B|Christapor Artin
+0117|1894|N|Matthéos Zarifian|Poète
+0117|1991|C|Premier martyr de la FRA dans la guerre d’Artsakh : le camarade Stépan||Artsakh
+0118|1867|N|Rostom (Stépan Zorian)|Cofondateur de la FRA|Rostom Zorian
+0119|1919|M|Rostom (Stépan Zorian)|Cofondateur de la FRA|Rostom Zorian
+0119|1920|I|L’Arménie reconnue de facto à la Conférence de paix de Paris||Paris Peace Conference 1919
+0119|1903|I|Attentat contre le patriarche Ormanian||Maghakia Ormanian
+0120|2001|B|Krikor Ghazarian
+0121|0|I|Mémorandum du Bureau de la FRA à la conférence fondatrice de l’ONU||San Francisco Conference 1945
+0123|1904|C|Bataille de Heghin, menée par Kévork Tchavouch et Mourad||Gevorg Chavush
+0125|1988|M|Dr Samson Stépanian
+0126|1957|M|Chavarch Missakian|Journaliste, fondateur du quotidien Haratch|Shavarsh Misakian
+0126|1992|C|Bataille héroïque de Karintak||Karintak
+0126|1990|M|Dr Papken Papazian
+0126|1826|M|Hovaguim Lazarian|Fondateur de l’Institut Lazarian de Moscou|Lazarev Institute
+0127|1987|B|Archak Mélikian
+0127|1893|C|Le vartabed Markar pendu à Bitlis||Bitlis
+0128|1982|I|Le consul général turc Kemal Arıkan abattu à Los Angeles par les Justiciers du génocide arménien
+0130|1964|N|camarade Bédo Ghévontian
+0130|1965|I|Mémorandum du 50e anniversaire du génocide présenté à l’ONU||United Nations
+0130|1992|I|L’Arménie rejoint la CSCE (future OSCE)||OSCE
+0131|1986|C|Enlèvement de Hagop Barsoumian
+0131|1986|C|Assassinat des camarades Vartkès Ter-Karapétian, Lévon Berbérian et Nersès Khudavérdian
+0131|1965|M|Aharon Dadourian|Poète
+0201|1868|N|Hovhannès Katchaznouni|Premier chef de gouvernement de la Première République|Hovhannes Katchaznouni
+0202|1985|B|Gor Sarkissian
+0202|1911|M|Samson Ter-Boghossian|Héros du roman « Le Fou » de Raffi
+0202|1923|M|Krikor Tchilinguirian|Écrivain et traducteur
+0203|1872|M|Bédros Tourian|Poète|Bedros Tourian
+0204|1878|N|Zabel Essayan|Écrivaine|Zabel Yesayan
+0204|1966|N|David Sarabian
+0204|1952|M|Hagop Manandian|Historien|Hakob Manandian
+0205|1990|H|camarade Joseph Bilezikdjian
+0206|1905|C|Début des affrontements arméno-tatars à Bakou et Gandzak||Armenian-Tatar massacres
+0206|1919|I|Congrès des Arméniens occidentaux à Erevan : programme de « l’Arménie unie et indépendante »||Yerevan 1919
+0206|1939|N|Simon Atchikgueuzian
+0206|1980|I|Attentat contre l’ambassadeur turc en Suisse, Doğan Türkmen
+0207|1676|N|Mékhitar Sébastatsi|Fondateur de la congrégation mékhitariste|Mkhitar Sebastatsi
+0209|1953|M|Sossé Mayrig|Héroïne fedayie|Sose Mayrig
+0209|1978|H|camarade Kévork Bardakdjian
+0209|1872|N|Armen Garo (Karékine Pastermadjian)|Figure de la FRA, chef de l’opération de la Banque ottomane|Armen Garo
+0209|1824|M|Haroutioun Chmavonian|Fondateur du premier journal arménien, « Azdarar » (Madras)|Harutyun Shmavonyan
+0209|1837|N|patriarche Nersès Varjabédian|Patriarche arménien de Constantinople|Nerses Varjabedian
+0210|1939|M|patriarche Torkom Kouchakian|Philologue et patriarche de Jérusalem
+0210|1904|M|Garabed Utudjian|Publiciste, fondateur de « Massis »
+0212|1973|I|La Turquie rappelle son ambassadeur à Paris contre le mémorial de Marseille||Marseille Armenian memorial
+0212|1908|M|Arpiar Arpiarian|Écrivain|Arpiar Arpiarian
+0213|1988|I|Début du mouvement pour l’Artsakh||Karabakh movement
+0213|1937|M|Vartan Makhokhian|Peintre de marines|Vartan Makhokhian
+0214|1994|H|camarade Bédo Ghévontian
+0214|0|F|Présentation du Christ au Temple (Diarnentaratch)|Fête de l’Église apostolique arménienne|Trndez
+0214|1963|B|Daniel Tovmassian
+0214|1854|I|Garabed Utudjian lance le journal « Massis »
+0216|1959|N|Arthur Mkrtchian|Premier président du Conseil suprême du Haut-Karabagh|Artur Mkrtchyan
+0217|1948|M|Hagop Ochagan|Écrivain, critique et enseignant|Hagop Oshagan
+0217|1888|M|Dzérents (Dr Hovsep Chichmanian)|Romancier|Tserents
+0217|1916|C|Prise d’Erzurum (Karin) par l’armée russe, avec les volontaires arméniens||Erzurum offensive
+0218|1921|C|Soulèvement de février contre le pouvoir bolchevique||February Uprising 1921
+0218|1904|C|Bataille de Hunan, menée par Hrayr et Arakel
+0219|1931|M|général Tovmas Nazarbékian|Commandant de l’armée de la Première République|Tovmas Nazarbekian
+0219|1964|N|Garod Mkrtchian
+0219|1996|B|Souren Vantsian
+0219|2004|C|L’officier arménien Gourguen Markarian tué à Budapest lors d’un séminaire de l’OTAN||Gurgen Margaryan
+0219|1822|I|Fondation de l’école Nersissian à Tiflis||Nersisian School
+0219|1911|M|Zouloumat|Fedayi
+0220|1992|B|Karen Badalian
+0220|1909|H|Martiros Tcharoukhdjian|Tombé lors de la révolution constitutionnelle iranienne
+0220|1940|M|Stépan Essayan
+0221|1919|M|Lévon Manuélian|Poète
+0222|1920|M|Mardiros Mnakian|Acteur
+0223|1962|N|camarade Sarkis Abrahamian
+0223|1901|M|Stépan Voskan|Publiciste
+0224|1931|M|Ervand Lalayan|Ethnographe|Yervand Lalayan
+0224|1968|M|père Hamazasp Voskian|Mékhitariste de Vienne
+0225|1857|M|Nersès Achtaraketsi|Catholicos de tous les Arméniens|Nerses Ashtaraketsi
+0227|1897|C|Prise du village de Sokhort, menée par Sérop Aghbiur||Serob Aghbyur
+0301|1962|N|camarade Simon Yahnian
+0301|1945|M|Samson Khan (Samson Tadéossian)
+0301|1991|I|Le Conseil suprême décide d’un référendum de sortie de l’URSS||Armenia 1991 referendum
+0302|1992|I|L’Arménie devient membre de l’ONU||United Nations Armenia
+0302|1816|I|Fondation de la congrégation mékhitariste de Vienne||Mechitarists Vienna
+0302|1920|C|Défense héroïque de Hadjin||Hadjin
+0303|1878|I|Traité de San Stefano||Treaty of San Stefano
+0303|1986|C|Assassinat du camarade Zaven Tachdjian
+0305|1924|M|Vrouyr|Acteur
+0306|1905|M|Makar Yeklamian
+0307|1994|H|camarade Hratch Kasparian
+0308|1974|B|Ervand Tadévossian
+0308|1966|N|Vartan Touchman (Vartan Stépanian)
+0309|1921|I|Accord franco-turc : la France décide d’évacuer la Cilicie||Cilicia
+0309|1974|M|Khatchik Dachtents|Écrivain|Khachik Dashtents
+0309|1983|I|Le diplomate turc Galip Balkar abattu à Belgrade
+0310|1885|I|Un décret tsariste ferme 600 écoles arméniennes du Caucase
+0310|1925|M|Kris Fenerdjian|Participant à l’attentat contre le sultan Abdülhamid
+0310|1945|M|Alexandre Khatissian|Chef de gouvernement de la Première République|Alexander Khatisian
+0311|1952|M|Varditer Félékian|Actrice
+0312|1985|I|Un commando de l’Armée révolutionnaire arménienne occupe l’ambassade de Turquie à Ottawa
+0314|1984|M|Hovhannès Chiraz|Poète|Hovhannes Shiraz
+0315|1969|N|camarade Viguen Zakarian
+0316|2001|M|camarade Hratch Dasnabédian|Figure de la FRA
+0316|1921|I|Traité de Moscou entre la Turquie et la Russie soviétique||Treaty of Moscow 1921
+0316|1956|M|commandant Smbat|Chef fedayi
+0318|1984|C|Attentat contre le centre arménien de Marseille||Marseille
+0319|1879|N|Aram Manoukian|Fondateur de la Première République|Aram Manukian
+0319|1956|M|commandant Mouchegh Avédissian
+0319|1993|M|Diran Garvarents|Compositeur
+0321|1898|M|Dikran Tchouhadjian|Compositeur de l’opéra « Archak II »|Tigran Chukhajian
+0322|1920|C|Soulèvement des Arméniens d’Artsakh contre l’Azerbaïdjan||Artsakh
+0322|1982|I|Attentat contre un commerce lié au consulat turc à Cambridge
+0323|1923|M|Armen Garo (Karékine Pastermadjian)|Figure de la FRA|Armen Garo
+0323|1866|M|Mikaël Nalbandian|Écrivain, auteur de l’hymne « Mer Hayrenik »|Mikael Nalbandian
+0323|1908|C|Dadjad Terlemezian exécute le traître Davo
+0323|1923|M|Hovhannès Toumanian|Poète de tous les Arméniens|Hovhannes Tumanyan
+0323|1994|H|camarade Mourad Zakarian
+0324|1875|N|Nicole Aghbalian|Penseur et ministre de la Première République|Nikol Aghbalian
+0325|1976|H|camarade Hovsep Krikorian
+0325|1927|M|Lorto (Haroutioun Hampartsoumian)
+0327|1994|B|Tavros Abrahamian
+0327|1920|C|Archavir Chiraguian abat Vahé Ihsan (opération Némésis)||Arshavir Shirakian
+0327|1902|M|Christapor Kara-Mourza|Musicologue et compositeur|Kara-Murza
+0327|1952|M|Kaspar Ipékian|Acteur et intellectuel
+0328|1976|H|camarade Serge Tovmassian
+0328|1985|C|Enlèvement des camarades Sarkis Zeitlian et Garo Kolandjian
+0329|1974|M|camarade Hovhannès Ter-Hovhannessian
+0329|1912|M|Gabriel Soundoukian|Dramaturge|Gabriel Sundukian
+0401|1909|C|Début des massacres de Cilicie (environ 25 000 victimes)||Adana massacre
+0401|1953|M|Archak Hovhannessian
+0402|1896|N|Soghomon Tehlirian|Héros de l’opération Némésis|Soghomon Tehlirian
+0402|2013|C|Assassinat de Hratch Mouradian
+0402|1848|I|Disparition de Khatchatour Abovian|Écrivain, père de la littérature arménienne moderne|Khachatur Abovian
+0402|1981|I|Attentat contre le premier secrétaire de l’ambassade de Turquie à Copenhague
+0403|1989|H|camarade Yéghig Gayayan
+0403|1915|C|Ichkhan de Van (Nikol Boghossian) assassiné sur la route de Chatakh||Van 1915
+0404|1919|C|Massacre des Arméniens de Chouchi||Shusha
+0404|1945|M|Vahan Tékéyan|Poète|Vahan Tekeyan
+0404|1915|C|Archak Vramian assassiné||Arshak Vramian
+0404|1820|N|Khrimian Hayrig (Mguerditch Khrimian)|Catholicos, « le petit père » des Arméniens|Khrimian Hayrik
+0405|1993|H|Viguen Krikorian
+0405|1983|M|camarade Gaydz Koganian
+0405|1919|M|Haroutioun Alpiar|Humoriste
+0406|1998|H|camarade Smbat Tatossian
+0406|1986|M|Alexan Mnakian|Musicologue
+0407|1915|C|Début de la défense héroïque du Vaspourakan||Defense of Van 1915
+0408|1958|M|Karnig Guzalian
+0409|1924|M|Matthéos Zarifian|Poète
+0410|1900|M|Ivan Aïvazovski|Peintre de marines|Ivan Aivazovsky
+0410|1904|C|Bataille de Ladjgants, menée par Mourad
+0413|1904|C|Deuxième soulèvement de Sassoun||Sasun 1904
+0414|1992|H|camarade Arthur Mkrtchian|Président du Conseil suprême du Haut-Karabagh|Artur Mkrtchyan
+0416|1953|M|Hratchia Adjarian|Linguiste|Hrachia Acharian
+0417|1922|C|Aram Yerganian et Archavir Chiraguian abattent Djemal Azmi et Behaeddin Chakir à Berlin (opération Némésis)||Operation Nemesis
+0417|1993|H|Chahen Meghrian et ses 10 compagnons d’armes||Shahen Meghrian
+0417|1980|I|Attentat contre l’ambassadeur turc au Vatican, Vecdi Türel
+0417|1984|I|Le Tribunal permanent des peuples reconnaît le génocide arménien||Permanent Peoples' Tribunal
+0418|1933|M|Avédik Sahakian|Président du Parlement de la Première République
+0418|1983|M|Chahan Natali (Hagop Ter-Hagopian)|Organisateur de l’opération Némésis|Shahan Natalie
+0420|1948|M|Avédis Aharonian|Écrivain, président du Parlement de la Première République|Avetis Aharonian
+0423|1985|C|Assassinat du camarade Sarkis Aznavourian
+0423|1899|C|Bataille de Tsronk et mort de Gourguen
+0424|1888|M|Raffi (Hagop Mélik-Hagopian)|Romancier|Raffi
+0425|1879|M|Stépanos Nazarian|Écrivain et publiciste|Stepanos Nazaryan
+0426|1902|H|Hrayr Djokhk (Armenak Ghazarian)|Fedayi de la FRA|Hrayr Dzhoghk
+0426|1991|B|Hagop Astardjian
+0426|1934|M|Mikaël Varandian|Historien de la FRA|Mikayel Varandian
+0427|1904|C|Batailles de Merguer, menées par Kévork Tchavouch et Mourad
+0427|1749|M|Mékhitar Sébastatsi|Fondateur de la congrégation mékhitariste|Mkhitar Sebastatsi
+0428|1920|I|Reconnaissance internationale de la République d’Arménie||First Republic of Armenia
+0429|1904|C|Bataille d’Ichkhanadzor
+0429|1859|I|Fondation du séminaire de Jérusalem||Armenian Patriarchate of Jerusalem
+0430|1991|H|camarade Tatoul Krpéyan|Héros de l’Artsakh|Tatul Krpeyan
+0430|1915|M|Sarkis de Van|Fedayi
+0430|1901|M|Srapion Tghlian|Dramaturge
+0501|1904|C|Batailles de Guélié à Sassoun
+0501|0|F|Fête du Travail
+0501|1843|I|Parution à Venise de la revue « Pazmaveb »||Bazmavep
+0503|1984|C|Attentat contre le mémorial des martyrs d’Alfortville||Alfortville
+0503|1957|M|Krikor Ghapantsian|Arménologue
+0503|1965|M|Hratchia Kotchar|Écrivain|Hrachya Kochar
+0504|1941|M|Panos Terlemezian|Peintre|Panos Terlemezian
+0504|1982|I|Le consul honoraire turc Orhan Gündüz abattu à Boston
+0505|1815|I|Ouverture de l’Institut Lazarian à Moscou||Lazarev Institute
+0505|1915|C|Les volontaires arméniens entrent à Van||Van 1915
+0506|0|C|Journée des martyrs libanais|Commémoration au Liban
+0506|1904|C|Bataille de Kop, menée par Smbat
+0506|1913|M|Tourpakh (Haroutioun Guiragossian)
+0506|1959|M|Vagharch Vagharchian|Acteur|Vagharsh Vagharshyan
+0507|1945|I|Mémorandum de la Cause arménienne à la conférence fondatrice de l’ONU||San Francisco Conference 1945
+0507|1928|M|Alexandre Spendiarian|Compositeur|Alexander Spendiaryan
+0508|1992|H|camarade Viguen Zakarian
+0508|1868|I|Parution à Etchmiadzine de la revue « Ararat »||Etchmiadzin
+0509|1994|I|Cessez-le-feu entre forces arméniennes et azerbaïdjanaises||Bishkek Protocol
+0509|1979|H|camarade Kévork Tékéyan
+0509|1964|M|Vahan Totomiants|Sociologue et philosophe
+0510|0|R|Apparition de la Sainte-Croix
+0510|1905|C|Bataille de Dzovassar, menée par Antranik, Kévork Tchavouch et Issro||Andranik
+0510|1904|C|Bataille de Pertag (soulèvement de Sassoun)
+0511|1908|M|Arousiak Papazian|Actrice
+0512|1993|B|Abraham Barnjian
+0515|1916|H|Kéri (Archak Gavafian)|Chef des volontaires arméniens|Keri
+0516|1904|H|Vahan Manuélian (Toghramadjian)|Tombé à la bataille de Gomer
+0517|1907|C|Deuxième bataille d’Aghtamar||Akdamar
+0518|1992|C|Les forces arméniennes libèrent le corridor de Latchine (Berdzor)||Lachin
+0519|1969|M|Arsène Yergat|Poète
+0520|1851|N|Bédros Tourian|Poète|Bedros Tourian
+0520|1912|M|Yéprem Khan|Héros de la révolution constitutionnelle iranienne|Yeprem Khan
+0520|1915|M|Issro|Fedayi
+0521|1967|M|Parsegh Kanatchian|Compositeur
+0521|1969|M|Simon Vratsian|Dernier chef de gouvernement de la Première République|Simon Vratsian
+0521|0|R|Ascension (Hampartsoum)
+0522|1995|B|Viguen Mouradian
+0523|1960|M|Soghomon Tehlirian|Héros de l’opération Némésis|Soghomon Tehlirian
+0523|1961|N|camarade Smbat Tatossian
+0524|1905|C|Dro abat le gouverneur de Bakou, Nakachidzé||Drastamat Kanayan
+0524|1920|M|Teli Ghazar|Fedayi
+0526|1889|C|Mort de Vartan Golochian et Haroutioun Agripassian, premiers martyrs de la révolution arménienne
+0526|1945|M|Minas Véradzin (Farhad)
+0527|1918|C|Victoires de Bach-Abaran et de Karakilissa||Bash Abaran
+0527|1976|H|camarade Bédig Indjéyan
+0527|1907|H|Kalé de Spaghank|Fedayi
+0527|1907|C|Bataille de Souloukh et mort de Kévork Tchavouch||Gevorg Chavush
+0527|1976|C|Attentat contre la Maison de la culture arménienne de Paris
+0527|1989|I|Reconnaissance officielle du 28 mai et du drapeau tricolore en Arménie||Flag of Armenia
+0528|1928|I|Fondation de l’association culturelle Hamazkayin au Caire||Hamazkayin
+0528|1967|M|Sos Vani|Romancier et publiciste
+0530|1927|M|Adrbed|Romancier
+0531|1884|N|Dro (Drastamat Kanayan)|Figure de la FRA, héros de Bach-Abaran|Drastamat Kanayan
+0531|0|R|Pentecôte
+0531|1900|C|Le bourreau de Sérop Aghbiur, Bchare Khalil, exécuté par Kévork Tchavouch, Antranik et Makar||Serob Aghbyur
+0601|1897|M|Ardachès Dévian (l’Égyptien)
+0601|1992|I|L’Arménie adhère au Fonds monétaire international||IMF
+0602|1904|M|Achod Yergat (Armenak Lévonian)|Fedayi
+0602|1941|M|Vazguen Chouchanian|Écrivain
+0602|1978|I|Attaque contre la voiture de l’ambassadeur turc à Madrid : sa femme, son beau-frère et leur chauffeur tués
+0604|1918|I|Traité arméno-turc de Batoum||Treaty of Batum
+0604|1981|M|Khatchik Arabian
+0604|1891|M|Bédros Adamian|Acteur|Petros Adamian
+0605|1860|I|Entrée en vigueur de la Constitution nationale arménienne||Armenian National Constitution
+0605|1968|M|Vahram Papazian|Acteur|Vahram Papazian
+0605|1981|C|Attentat à la bombe devant l’église arménienne de Paris||Cathédrale arménienne Paris
+0606|1862|I|Fondation de l’académie Kévorkian||Gevorgian Seminary
+0606|1904|M|Gaydzag (Vagharchag Baghdassarian)|Fedayi
+0606|1922|M|Indra (Diran Tchrakian)|Poète
+0607|1982|I|Erkut Akbay, attaché de l’ambassade de Turquie à Lisbonne, et sa femme abattus
+0607|1977|M|Hrant Samuel
+0608|1954|M|Archag Tchobanian|Poète et critique|Archag Tchobanian
+0608|1959|M|Vartan Chahbaz (Minas Donikian)
+0608|1858|M|Mesrob Taghiadian|Poète|Mesrop Taghiadian
+0608|1891|M|Hagop Baronian|Écrivain satirique|Hagop Baronian
+0608|1930|C|Début de l’insurrection kurde de l’Ararat contre l’État turc||Ararat rebellion
+0609|1934|M|Vahan Kardachian
+0609|1977|I|L’ambassadeur turc au Vatican, Taha Carım, abattu
+0609|1932|M|Arsène Ghazikian
+0610|1903|C|Kéri de Kémakh (Rouben Chichmanian) pendu
+0610|1910|I|Fondation du quotidien « Azadamard » à Constantinople||Azatamart
+0610|1932|M|Siranouch Kantardjian|Actrice|Siranush
+0611|2016|H|camarade Raffi Bchakdjian
+0612|1963|N|Ara Kertchlian
+0612|1990|M|Mouchegh Ichkhan (Djenderedjian)|Écrivain
+0612|1834|I|Ouverture de l’hôpital national Sourp Prguitch à Constantinople||Surp Pırgiç
+0613|0|R|Sortie de saint Grégoire l’Illuminateur du Khor Virap||Khor Virap
+0613|1918|M|Marzbed|Fedayi
+0614|1915|C|Début de la défense de Chabin-Karahissar||Şebinkarahisar
+0614|1968|M|Rouben Darbinian|Figure de la FRA
+0615|1896|C|Début de l’autodéfense de Van||Van
+0615|1903|I|Décret tsariste de confiscation des biens de l’Église arménienne
+0615|1915|C|Vingt dirigeants hentchakistes pendus à Constantinople||Twenty Hunchakian gallows
+0615|1927|M|Mourad Bédrossian (de Tsronk)|Chef fedayi
+0616|1895|C|Premiers événements et autodéfense de Van||Van
+0617|1979|B|Souren Hovsépian
+0617|1971|M|Parouïr Sevak|Poète|Paruyr Sevak
+0618|1953|M|Hagop Ter-Hagopian
+0618|1987|I|Le Parlement européen reconnaît le génocide arménien||European Parliament
+0619|1920|C|Exécution de Khan-Khoyski (opération Némésis)||Operation Nemesis
+0619|1954|M|Smbat (Boroyan)|Chef fedayi
+0620|1890|C|Événements d’Erzurum : affrontement dans l’église, massacre et pillage||Erzurum
+0620|1984|I|Attentat contre Erdoğan Özen, conseiller à l’ambassade de Turquie à Vienne
+0620|1912|M|Ghazaros Aghayan|Poète|Ghazaros Aghayan
+0622|1962|M|Archag Alboyadjian|Philologue
+0624|1956|M|Vahan Navassardian|Figure de la FRA
+0625|1971|B|Kévork Hadjian
+0625|1902|M|Akhpéri (de Mokk)|Fedayi
+0626|1985|H|camarade Viguen Bédrossian
+0626|1896|M|Hamazasp Baghechtsian (Salman)
+0627|1993|C|Libération de Martakert||Martakert
+0629|1907|C|Bataille du monastère de Varak||Varagavank
+0629|1927|M|Puzant Ketchian|Fondateur de la revue « Puzantion »
+0630|1862|C|Premier soulèvement de Zeïtoun||Zeitun
+0630|1890|C|Premier massacre d’Erzurum||Erzurum
+0701|1976|H|camarade Varoujan Télakian
+0701|1994|B|Narek Sahakian
+0702|0|R|Saints Sahak et Mesrop|Fête des créateurs de l’alphabet|Mesrop Mashtots
+0703|1992|H|Touchman Vartan (Vartan Stépanian)|Héros de l’Artsakh
+0704|1989|H|camarade Garo Gablanian
+0709|1972|B|Mher Haroutiounian
+0710|1967|B|Araïk Mkrtchian
+0711|1976|H|camarade Harout Khchvadjian
+0714|1915|C|Défense héroïque du Musa Dagh||Musa Dagh
+0718|1921|C|Missak Torlakian abat Djevanchir (opération Némésis)||Misak Torlakian
+0719|0|R|Vartavar|Fête de la Transfiguration, on s’asperge d’eau|Vardavar
+0721|1905|C|Attentat contre le sultan Abdülhamid II||Yildiz assassination attempt
+0721|1922|C|Exécution de Djemal Pacha (opération Némésis)||Operation Nemesis
+0724|1923|I|Traité de Lausanne||Treaty of Lausanne
+0727|1983|C|Opération de Lisbonne||Lisbon 1983
+0730|1989|H|camarade Hrayr Vartanian
+0730|1989|H|camarade Raffi Zadikian
+0731|1947|M|Hamo Ohandjanian|Chef de gouvernement de la Première République|Hamo Ohanjanyan
+0805|1863|N|Arabo|Fedayi|Arabo
+0805|1976|H|camarade Ervand Khezradjian
+0810|1920|I|Traité de Sèvres||Treaty of Sèvres
+0815|1947|M|Nicole Aghbalian|Penseur et ministre de la Première République|Nikol Aghbalian
+0816|0|R|Assomption de la Sainte Mère de Dieu et bénédiction du raisin|Fête de l’Église apostolique arménienne
+0816|1956|N|camarade Vahan Hovhannissian
+0816|1960|M|camarade Hratch Papazian
+0820|2003|I|Le Parlement argentin reconnaît le génocide arménien||Argentina Congress
+0823|1963|N|camarade Hratch Mouradian
+0823|1993|C|Martyre des camarades Mher Tchoulhadjian, Méroujan Mossian, Ardag Mnatsaganian, Lévon Hampartsoumian et Roudik Avakian
+0824|1992|H|Pegor (Achot Ghoulian)|Héros de l’Artsakh
+0825|1894|C|Premier soulèvement de Sassoun||Sasun
+0826|1993|C|Libération de Djebrail (Mekhakavan)||Jabrayil
+0903|1995|B|Albert Kharatian
+0913|1915|C|Défense héroïque d’Ourfa||Urfa
+0913|1979|H|camarade Barouyr Doudaklian
+0916|1960|N|Albert Alaverdian
+0922|1889|C|Expédition de Koukounian||Sargis Kukunian
+0923|1914|M|Nikol Douman (Nikoghos Ter-Hovhannessian)|Héros de la FRA|Nikol Duman
+0923|1991|I|Proclamation de l’indépendance de la République d’Arménie||Republic Square Yerevan
+0925|1996|B|Hovhannès Pétrossian
+0926|1869|N|Komitas (Soghomon Soghomonian)|Prêtre, compositeur, musicologue|Komitas
+0926|0|R|Saint Georges le Général
+0930|2020|H|Krikor Ghazarian|Martyr de la guerre d’Artsakh de 2020
+1002|1976|H|camarade Antranik Toumanian
+1002|2020|H|Gheghame Mouchéghian|Martyr de la guerre d’Artsakh de 2020
+1003|1975|H|camarade Georgik Sémerdjian
+1004|1978|H|camarade Hrant Ter-Hovhannessian
+1005|1913|M|Simon Zavarian|Cofondateur de la FRA|Simon Zavarian
+1006|1959|N|Pegor (Achot Ghoulian)|Héros de l’Artsakh
+1006|2020|H|Kévork Hadjian|Martyr de la guerre d’Artsakh de 2020
+1006|2020|H|Christapor Artin|Martyr de la guerre d’Artsakh de 2020
+1006|2020|C|Libération de Varanguatagh et martyre de 26 compagnons d’armes de la FRA||Artsakh 2020
+1008|1964|N|camarade Vatché Daghlian
+1008|1978|H|camarade Kévork Achdjian
+1008|1985|B|Manouk Markarian
+1010|0|R|Fête des Saints Traducteurs|Fête de la culture et des lettres arméniennes|Mesrop Mashtots
+1010|2020|H|Erik Galstian|Martyr de la guerre d’Artsakh de 2020
+1010|2020|H|Haïk Dériklian|Martyr de la guerre d’Artsakh de 2020
+1012|1978|H|camarade Garbis Barsoumian
+1017|1957|M|Avédik Issahakian|Poète|Avetik Isahakyan
+1019|1859|N|Christapor Mikaelian|Cofondateur de la FRA|Christapor Mikaelian
+1024|1899|H|Sérop Aghbiur (Sérop Vartanian)|Fedayi, figure de la libération nationale|Serob Aghbyur
+1025|2020|H|Benyamin Nalbandian|Martyr de la guerre d’Artsakh de 2020
+1027|2020|H|Ardag Mardirossian|Martyr de la guerre d’Artsakh de 2020
+1031|2020|H|Ardag Ichkhanian|Martyr de la guerre d’Artsakh de 2020
+1031|2020|H|Kim Khatchatrian|Martyr de la guerre d’Artsakh de 2020
+1031|2020|H|Maïs Nazarian|Martyr de la guerre d’Artsakh de 2020
+1101|1900|I|Parution à Paris de « Pro Armenia »||Pro Armenia
+1103|1950|N|camarade Bédig Indjéyan
+1105|2020|C|Martyre de Harout Panoyan, Mossik Seklemian et Hagop Astardjian, tombés en Artsakh
+1106|1992|H|camarade Arthur Gharibian
+1107|1711|M|Israël Ori|Pionnier de la libération nationale|Israel Ori
+1108|2020|H|Ardag Darbinian|Martyr de la guerre d’Artsakh de 2020
+1109|2020|C|Signature de l’accord de cessez-le-feu de la guerre d’Artsakh||Artsakh 2020
+1109|2020|H|Armen Aroustamian|Martyr de la guerre d’Artsakh de 2020
+1122|0|F|Fête de l’indépendance du Liban||Lebanon
+1127|1972|M|Rouben Ter-Minassian|Figure de la FRA|Ruben Ter-Minasian
+1128|0|R|Saints Thaddée et Barthélemy, premiers évangélisateurs de l’Arménie
+1128|1967|N|camarade Mher Tchoulhadjian
+1129|1951|M|Lévon Chant|Écrivain, cofondateur de Hamazkayin|Levon Shant
+1201|1989|I|Décision conjointe de réunification de l’Arménie soviétique et du Haut-Karabagh||Karabakh movement
+1202|1896|M|Maro (Mariam Makarian)|Révolutionnaire de la FRA
+1202|1992|B|Mossik Seklemian
+1205|1921|C|Archavir Chiraguian abat Saïd Halim Pacha à Rome (opération Némésis)||Arshavir Shirakian
+1210|1991|H|David Sarabian
+1216|1991|H|camarade Vartan Pakhchian
+1216|1967|N|Arthur Gharibian
+1219|1928|N|camarade Hrayr Maroukhian|Figure de la FRA|Hrayr Marukhyan
+1221|1998|M|camarade Hrayr Maroukhian|Figure de la FRA|Hrayr Marukhyan
+1221|1976|B|Harout Panoyan
+1222|1979|B|Albert Mkrtchian
+1228|0|R|Saints Pierre et Paul
+1228|2014|M|camarade Vahan Hovhannissian|Figure de la FRA
+1229|1982|C|Enlèvement du camarade Abraham Achdjian
+`;
+const PREFIX = /^(camarade|père|général|commandant|patriarche|vartabed)\s/i;
+const deOf = n => PREFIX.test(n) ? 'du ' + n : /^[AEIOUYÉÈÊÂÎ]/i.test(n) ? 'd’' + n : 'de ' + n;
+const aOf = n => PREFIX.test(n) ? 'au ' + n : 'à ' + n;
+for (const line of USERCAL.trim().split('\n')){
+  const [mmdd, ys, k, name, ctx = '', photo = ''] = line.split('|'), y = +ys, md = mmdd.slice(0, 2) + '-' + mmdd.slice(2);
+  const dt = y ? `${+mmdd.slice(2) === 1 ? '1er' : +mmdd.slice(2)} ${MONTHS[+mmdd.slice(0, 2) - 1]} ${y}` : '';
+  const who = name.replace(PREFIX, '').replace(/\s*\(.*\)/, '');
+  const s = photo || (/[NMHB]/.test(k) ? who : '');
+  const E = {N:['info', 'Naissance ' + deOf(name), 'Il y a {ans} ans naissait ' + name, ctx],
+    M:['commem', 'Mort ' + deOf(name), 'Hommage ' + aOf(name), ctx],
+    H:['commem', 'Martyre ' + deOf(name), 'Hommage ' + aOf(name), ctx || 'Tombé pour la cause arménienne'],
+    B:['commem', 'Naissance ' + deOf(name), 'Hommage ' + aOf(name), ctx || 'Martyr de la guerre d’Artsakh de 2020'],
+    C:['commem', name, name, ctx], I:['info', name, name, ctx], F:['info', name, name, ctx],
+    R:['info', name, name, ctx || 'Fête à date mobile : vérifiez la date exacte cette année']}[k];
+  if (E) DEFAULTS.push({md, y, c:E[0], t:E[1], p:E[2], x:E[3], dt, s, rec:true});
+}
+const CAL_V = 2;
 let EV = [], calFilter = 'month', editId = null;
 const uidEv = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const withIds = list => list.map(e => ({...e, id:e.id || uidEv()}));
@@ -1177,7 +1949,7 @@ function paintCal(){
     x.textContent = [ev.x, ev.dt, days === 0 ? 'aujourd\u2019hui' : days > 0 && days <= 7 ? 'dans ' + Math.round(days) + ' j' : ''].filter(Boolean).join(' · ');
     mid.append(tt2, x);
     const a = document.createElement('div'); a.className = 'a';
-    for (const [cls, label] of [['gen','Générer les 3 propositions'], ['edit','Modifier'], ['del','Supprimer']]){
+    for (const [cls, label] of [['gen','Générer visuels + textes'], ['edit','Modifier'], ['del','Supprimer']]){
       const bt = document.createElement('button'); bt.type = 'button'; bt.className = cls; bt.dataset.id = ev.id; bt.textContent = label; a.append(bt);
     }
     row.append(d, mid, a); list.append(row);
@@ -1202,7 +1974,10 @@ async function generateFromEvent(ev){
   paintSlots(); render();
   $('resTitle').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
   toast(ev.c === 'citation' && !ev.p ? 'Ajoutez le texte de la citation dans « Le post »' : 'Recherche de photos : ' + q);
+  $('tgSubject').value = q;
+  const texts = genTexts(q, ev);
   await runSearch(q);
+  await texts; buildCaption();
 }
 let delArm = null;
 $('calList').addEventListener('click', e => {
@@ -1390,10 +2165,205 @@ $('shareHtml').addEventListener('click', async () => {
   /* scripts placed after this one were not parsed yet when PAGE was copied */
   document.querySelectorAll('body > script[data-own]').forEach(s => { if (![...doc.querySelectorAll('script')].some(x => x.textContent === s.textContent)) doc.querySelector('body').append(s.cloneNode(true)); });
   for (const k of ['color', 'black', 'white']) if (S.logos[k]?.src?.startsWith('data:')) logos[k] = S.logos[k].src;
-  doc.querySelector('#nors-preset').textContent = JSON.stringify({logos, events:EV, prefs:{pos:S.pos, cat:S.cat, mode:'auto', layout:0}}).replace(/</g, '\\u003c');
+  doc.querySelector('#nors-preset').textContent = JSON.stringify({logos, events:EV, calv:CAL_V, prefs:{pos:S.pos, cat:S.cat, mode:'auto', layout:0, fx:[...S.fx], tone:S.tone}}).replace(/</g, '\\u003c');
   if (!Object.keys(logos).length) toast('Attention : aucun logo chargé, la copie n\u2019en contiendra pas');
   await saveFile('studio-posts-nor-seround.html', '<!DOCTYPE html>\n' + doc.outerHTML, 'text/html');
 });
+
+/* ---------- text on the image + Instagram caption ---------- */
+/* facts come only from the calendar and Wikipedia: nothing is invented (no made-up quotes) */
+let FACTS = {subject:'', name:'', desc:'', extract:'', dates:'', ev:null}, TG = [], tgSeed = 0, capSeed = 0, SAMPLE_AI = null;
+const wikiCache = new Map();
+async function wikiInfo(q){
+  if (wikiCache.has(q)) return wikiCache.get(q);
+  const tries = [...new Set([q, q.replace(/(^|[\s-])\p{Ll}/gu, c => c.toUpperCase())])];
+  let out = null;
+  for (const t of tries){
+    try {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
+      const r = await fetch('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t.replace(/ /g, '_')), {signal:ac.signal});
+      clearTimeout(tm);
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j.type === 'disambiguation' || !j.extract) continue;
+      out = {title:j.title, desc:j.description || '', extract:j.extract}; break;
+    } catch { break; }
+  }
+  wikiCache.set(q, out); return out;
+}
+function calInfo(q){
+  const n = norm(q); if (n.length < 3) return null;
+  return EV.find(e => norm(e.s) === n) || EV.find(e => norm(e.t).includes(n)) || null;
+}
+const firstSentences = (t, max = 320) => { const s = (t || '').match(/[^.!?]+[.!?]+/g) || [t || '']; let o = ''; for (const x of s){ if ((o + x).length > max && o) break; o += x; } return o.trim(); };
+function datesFrom(f){
+  if (f.ev?.dt) return f.ev.dt;
+  const m = (f.extract || '').match(/\(([^()]*?\b1[0-9]{3}|[^()]*?\b20[0-9]{2})[^()]*\)/);
+  if (m){ const ys = m[1].match(/\b(1[0-9]{3}|20[0-9]{2})\b/g) || []; const all = (m[0].match(/\b(1[0-9]{3}|20[0-9]{2})\b/g) || []); if (all.length >= 2) return all[0] + ' – ' + all[all.length - 1]; if (ys.length) return ys[0]; }
+  return '';
+}
+async function gatherFacts(subject, ev){
+  subject = subject.trim();
+  const f = {subject, name:subject, desc:'', extract:'', dates:'', ev:ev || calInfo(subject)};
+  if (f.ev){ f.desc = f.ev.x || ''; f.name = ev ? (f.ev.t.replace(/^(naissance|mort|martyre|anniversaire|assassinat)\s+(de la |de l’|du |de |d’|d')\s*/i, '').replace(/^(camarade|père|général|commandant)\s+/i, '').replace(/\s*\(.*?\)/g, '') || subject) : subject; }
+  const w = await wikiInfo(f.ev?.s || subject);
+  if (w){ f.name = f.ev ? subject : w.title; f.desc = f.desc || w.desc; f.extract = w.extract; }
+  f.dates = datesFrom(f);
+  FACTS = f; return f;
+}
+const PERSONISH = f => !!(f.ev && /naissance|mort|martyre|hommage/i.test(f.ev.t)) || /\b(né|née|mort|morte)\b/i.test(f.extract) || (/^\p{Lu}\p{Ll}+(\s\p{Lu}[\p{L}’'-]+)+$/u.test(f.subject) && !!f.desc);
+const THEME = s => { const n = norm(s); return /victoire|match|champion|medaille|sport|but\b|qualif/.test(n) ? 'sport' : /commemor|genocide|memoire|souvenir|hommage|martyr|deuil/.test(n) ? 'commem' : null; };
+const capWords = s => s.charAt(0).toLocaleUpperCase('fr') + s.slice(1);
+function pickN(list, n, seed){ const r = mulberry(seed * 977 + 13), a = [...list]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
+function templateTexts(f, cat, seed){
+  const N = capWords(f.name || f.subject), D = f.dates, desc = f.desc ? capWords(f.desc) : '';
+  const ctx = [desc, D].filter(Boolean).join(' · ') || (f.ev?.x || '');
+  const dead = /[–-]\s*\d{3,4}/.test(D) || /^mort|^martyre/i.test(f.ev?.t || '') || (f.ev?.y && f.ev.y < 1925) || /\b(mort|morte|décédé|décédée)\b/i.test(f.extract);
+  const theme = THEME(f.subject), person = PERSONISH(f), k = cat === 'commem' || theme === 'commem' ? 'commem' : cat === 'sport' || theme === 'sport' ? 'sport' : cat;
+  let T, P;
+  if (person){
+    if (k === 'commem'){ T = [`Hommage à ${N}`, `${N}, nous nous souvenons`, `${N}${D ? ' · ' + D : ''}`, `Gloire à ${N}`]; P = ['Sa mémoire nous oblige', 'Ne jamais oublier', 'Un nom, une histoire, un héritage', 'Transmettre, toujours']; }
+    else if (k === 'sport'){ T = [`${N}, fierté arménienne`, `${N} entre dans l’histoire`, `Bravo ${N} !`, `${N}, l’Arménie au sommet`]; P = ['Tout un peuple est derrière', 'Le tricolore à l’honneur', 'Une victoire qui nous rassemble', 'La relève est là']; }
+    else if (k === 'citation'){ T = [N, `Les mots de ${N}`, `${N} nous parle encore`]; P = [`[Collez ici une citation vérifiée de ${N}]`]; }
+    else if (k === 'declaration'){ T = [`Ce que ${N} nous a transmis`, `${N} : un héritage à porter`, `Pourquoi ${N} compte encore`]; P = ['Comprendre d’où l’on vient pour savoir où l’on va.', 'Un parcours qui éclaire notre combat d’aujourd’hui.', 'Son exemple reste une boussole pour la jeunesse arménienne.']; }
+    else { T = [N, dead ? `Qui était ${N} ?` : `Qui est ${N} ?`, desc && desc.length <= 40 ? `${N}, ${desc.charAt(0).toLocaleLowerCase('fr') + desc.slice(1)}` : `${N}, une figure à connaître`]; P = ['Un parcours qui inspire', 'Une figure à connaître', dead ? 'Son nom résonne encore' : 'Un nom qui fait la fierté de la diaspora']; }
+  } else {
+    const Sx = capWords(f.subject);
+    if (k === 'commem'){ T = ['Nous n’oublions pas', 'Mémoire et justice', `${Sx} : nous nous souvenons`, 'Se souvenir et exiger']; P = ['La mémoire est un combat', 'Ni oubli, ni négation', 'Transmettre aux générations futures']; }
+    else if (k === 'sport'){ T = ['Ils l’ont fait !', `${Sx} : la fierté arménienne`, 'Une victoire pour tout un peuple', 'Le tricolore à l’honneur']; P = ['Tout un peuple derrière ses champions', 'Une page de plus dans l’histoire', 'Merci pour ces émotions']; }
+    else if (k === 'breaking'){ T = [`Urgent : ${Sx}`, `${Sx} : ce qu’il faut savoir`, `Dernière minute : ${Sx}`]; P = ['Restez informés', 'La situation évolue', 'Les faits, rien que les faits']; }
+    else if (k === 'declaration'){ T = [`${Sx} : notre position`, `${Sx}, pourquoi c’est important`, `Ce que ${Sx} change pour nous`]; P = ['Nous ne resterons pas silencieux.', 'La jeunesse arménienne doit se mobiliser.', 'Comprendre, informer, agir.']; }
+    else { T = [`${Sx} : ce qu’il faut savoir`, `${Sx}, l’essentiel`, `Focus : ${Sx}`, `${Sx} en 3 points`]; P = ['L’essentiel en un coup d’œil', 'On vous explique', 'Les faits, rien que les faits']; }
+  }
+  const ts = pickN(T, 3, seed), ps = pickN(P, 3, seed + 1);
+  return ts.map((t, i) => ({title:t, punch:ps[i % ps.length], ctx}));
+}
+function paintTG(){
+  const L = $('tgList'); L.textContent = '';
+  TG.forEach((p, i) => {
+    const c = document.createElement('div'); c.className = 'tg';
+    const pv = document.createElement('div'); pv.className = 'pv';
+    const b = document.createElement('b'), q = document.createElement('q'), sp = document.createElement('span');
+    b.textContent = p.title; q.textContent = p.punch; sp.textContent = p.ctx; q.hidden = !p.punch; sp.hidden = !p.ctx;
+    pv.append(b, q, sp);
+    const tf = document.createElement('div'); tf.className = 'tf';
+    for (const [k, lab] of [['title','Titre accrocheur'], ['punch','Phrase forte'], ['ctx','Contexte court']]){
+      const l = document.createElement('label'); l.textContent = lab;
+      const inp = document.createElement('input'); inp.type = 'text'; inp.value = p[k]; inp.dataset.k = k; inp.dataset.i = i;
+      inp.addEventListener('input', () => { p[k] = inp.value; ({title:b, punch:q, ctx:sp})[k].textContent = inp.value; ({title:b, punch:q, ctx:sp})[k].hidden = !inp.value; });
+      tf.append(l, inp);
+    }
+    const ap = document.createElement('button'); ap.type = 'button'; ap.className = 'primary'; ap.dataset.i = i; ap.textContent = 'Appliquer sur le post';
+    c.append(pv, tf, ap); L.append(c);
+  });
+}
+function applyText(p){
+  const c = S.cat;
+  if (c === 'commem'){ $('phrase').value = p.title; if (FACTS.dates) $('dates').value = FACTS.dates; }
+  else if (c === 'citation'){ $('bio').value = p.ctx || p.title; if (!$('quote').value.trim() || $('quote').value === SAMPLE.quote) toast('Ajoutez une citation vérifiée dans « Citation »'); }
+  else if (c === 'declaration'){ $('quote').value = p.title + '\n\n' + p.punch; if (!$('bio').value.trim() || $('bio').value === SAMPLE.bio) $('bio').value = 'F.R.A. Nor Seround'; S.slide = 0; }
+  else { $('title').value = p.title; $('sub').value = p.ctx || p.punch; }
+  render(); buildCaption();
+  $('resTitle').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  toast('Texte appliqué sur le post');
+}
+async function genTexts(subject, ev){
+  subject = (subject || '').trim(); if (!subject){ toast('Tapez un sujet ou un nom'); return; }
+  showMsg($('tgMsg'), 'Recherche d’informations sur « ' + subject + ' »…');
+  const f = await gatherFacts(subject, ev);
+  TG = templateTexts(f, S.cat, ++tgSeed); paintTG();
+  showMsg($('tgMsg'), f.extract || f.ev ? 'Textes construits à partir de ' + [f.ev && 'votre calendrier', f.extract && 'Wikipédia'].filter(Boolean).join(' et ') + '. Modifiez-les si besoin, puis « Appliquer sur le post ».' : 'Aucune information trouvée en ligne (pas d’accès Internet ici, ou sujet inconnu) : textes génériques à compléter.');
+  buildCaption();
+}
+$('tgForm').addEventListener('submit', e => { e.preventDefault(); genTexts($('tgSubject').value); });
+$('tgList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyText(TG[+b.dataset.i]); });
+
+/* caption */
+const TONES = {
+  '301':{hook:['📌 {T}', '🔎 {T}', '{T}'], close:['Restez informés : suivez la page.', 'Partagez pour informer autour de vous.', 'Les faits, rien que les faits.'], memo:['Nous n’oublions pas.', 'Se souvenir, c’est aussi informer.']},
+  zartonk:{hook:['⚡ {T}', '🔥 {T}', '👀 {T}'], close:['Et vous, qu’en retenez-vous ? Dites-le en commentaire 👇', 'Partagez ce post en story 🔁', 'Enregistrez ce post pour ne pas l’oublier 📌'], memo:['On n’oublie pas. On transmet. 🕯️', 'La mémoire, c’est maintenant.']},
+  nors:{hook:['✊ {T}', '🇦🇲 {T}', '{T}'], close:['La lutte continue. Rejoignez-nous.', 'La jeunesse arménienne reste debout.', 'Ensemble, portons la cause.'], memo:['N’oublions jamais. Transmettons.', 'Leur combat est le nôtre.']}
+};
+const hashOf = s => '#' + String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('').slice(0, 40);
+function postTexts(){
+  const c = S.cat;
+  if (c === 'commem') return {T:$('phrase').value, sub:$('dates').value};
+  if (c === 'citation') return {T:$('quote').value ? '« ' + $('quote').value.replace(/^[«"“\s]+|[»"”\s]+$/g, '') + ' »' : '', sub:$('bio').value};
+  if (c === 'declaration') return {T:slidesOf()[0], sub:$('bio').value};
+  return {T:$('title').value, sub:$('sub').value};
+}
+function hashtags(){
+  const all = [FACTS.subject, FACTS.extract, FACTS.desc, ...Object.values(postTexts())].join(' '), n = norm(all), t = ['#NorSeround', '#FRA', '#ARF'];
+  const subj = FACTS.subject && FACTS.subject.length < 40 ? hashOf(FACTS.name || FACTS.subject) : '';
+  if (subj && subj.length > 3) t.push(subj);
+  ({commem:['#NousNoublionsPas', '#Memoire'], sport:['#SportArmenien', '#FierteArmenienne'], info:['#ActuArmenie'], breaking:['#Urgent', '#ActuArmenie'], perso:['#Portrait', '#FiguresArmeniennes'], citation:['#Citation'], declaration:['#Analyse']})[S.cat]?.forEach(h => t.push(h));
+  if (/genocide/.test(n)) t.push('#ArmenianGenocide', '#GenocideArmenien');
+  if (/artsakh|karabagh|karabakh|chouchi|stepanakert/.test(n)) t.push('#Artsakh');
+  if (/diaspora|france|paris|marseille|lyon/.test(n)) t.push('#Diaspora');
+  t.push('#Armenie', '#Armenia', '#Hayastan');
+  return [...new Set(t)].slice(0, 14).join(' ');
+}
+function buildCaption(){
+  const tone = TONES[S.tone] || TONES.nors, r = mulberry(++capSeed * 131 + 7), one = a => a[Math.floor(r() * a.length)];
+  const {T, sub} = postTexts(), title = (T || FACTS.name || FACTS.subject || '').trim();
+  const fact = firstSentences(FACTS.extract) || FACTS.ev?.x || '';
+  const memo = S.cat === 'commem' || THEME(FACTS.subject) === 'commem';
+  const L = [];
+  if (title) L.push(one(tone.hook).replace('{T}', title.replace(/\s*\n+\s*/g, ' ')));
+  if (sub && !title.includes(sub.trim())) L.push(sub);
+  if (fact && !(sub || '').includes(fact) && !title.includes(fact)) L.push(fact);
+  if (FACTS.dates && !fact.includes(FACTS.dates) && !title.includes(FACTS.dates) && !(sub || '').includes(FACTS.dates)) L.push((S.tone === '301' ? 'Dates : ' : '🗓️ ') + FACTS.dates);
+  if (S.tone === '301' && FACTS.desc && !fact.includes(FACTS.desc)) L.push('À retenir : ' + FACTS.desc + '.');
+  if (S.tone === 'nors') L.push(memo ? one(tone.memo) : one(['La jeunesse arménienne se souvient, s’informe et agit.', 'Notre histoire nous engage.']));
+  else if (memo) L.push(one(tone.memo));
+  L.push(one(tone.close));
+  const cr = [0,1,2].map(i => $('cr' + i)?.textContent).find(Boolean);
+  if (cr) L.push('📷 ' + cr.replace(/^Photo : /, 'Photo : '));
+  if (S.tone === 'nors') L.push('— F.R.A. Nor Seround');
+  L.push(hashtags());
+  $('capText').value = L.filter(Boolean).join('\n\n');
+  capCount();
+}
+const capCount = () => { $('capCount').textContent = $('capText').value.length + ' / 2 200 caractères'; };
+$('capText').addEventListener('input', capCount);
+function paintTone(){ document.querySelectorAll('#toneSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tone === S.tone)); }
+$('toneSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tone = b.dataset.tone; paintTone(); savePrefs(); buildCaption(); });
+$('capRegen').addEventListener('click', () => {
+  const order = ['nors', '301', 'zartonk'];
+  if (capSeed % 2 === 0){ S.tone = order[(order.indexOf(S.tone) + 1) % 3]; paintTone(); savePrefs(); }
+  buildCaption(); toast('Description régénérée · ton : ' + document.querySelector(`#toneSeg [data-tone="${S.tone}"]`).textContent.replace(/\s*\(.*\)/, ''));
+});
+$('capCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('capText').value); toast('Description copiée : collez-la dans Instagram'); }
+  catch { $('capText').select(); toast('Sélectionnée : faites Ctrl+C'); }
+});
+
+/* in the Claude artifact only: let Claude write (no invented quotes or facts) */
+const TONE_DESC = {'301':'factuel et direct, phrases courtes, informations vérifiables, peu d’émojis', zartonk:'dynamique et actuel, accroches fortes, interpelle la communauté, quelques émojis', nors:'engagé et militant, ton de la jeunesse de la Fédération révolutionnaire arménienne (Nor Seround), appel à la mémoire et à l’action'};
+const RULES = 'Règles : écris en français. N’invente aucune citation et ne mets aucune phrase entre guillemets attribuée à une personne. N’affirme que des faits bien établis ; si tu n’es pas sûr d’un fait, ne l’écris pas. ';
+const factsText = () => [FACTS.subject && 'Sujet : ' + FACTS.subject, FACTS.desc && 'Description : ' + FACTS.desc, FACTS.dates && 'Dates : ' + FACTS.dates, FACTS.extract && 'Résumé Wikipédia : ' + FACTS.extract, FACTS.ev?.x && 'Note du calendrier : ' + FACTS.ev.x].filter(Boolean).join('\n');
+(async () => { try { SAMPLE_AI = await window.claude?.use?.('sample'); } catch { SAMPLE_AI = null; } $('tgAI').hidden = $('capAI').hidden = !SAMPLE_AI; })();
+async function askAI(btn, fn){
+  if (!SAMPLE_AI) return; const lab = btn.textContent; btn.disabled = true; btn.textContent = 'Claude rédige…';
+  try { await fn(); }
+  catch (e){ if (e?.code === 'not_granted'){ $('tgAI').hidden = $('capAI').hidden = true; } toast(e?.code === 'rate_limited' ? 'Trop de demandes : réessayez dans un instant' : 'Claude n’a pas pu répondre'); }
+  finally { btn.disabled = false; btn.textContent = lab; }
+}
+$('tgAI').addEventListener('click', () => askAI($('tgAI'), async () => {
+  const s = $('tgSubject').value.trim() || FACTS.subject; if (!s){ toast('Tapez un sujet ou un nom'); return; }
+  if (norm(s) !== norm(FACTS.subject)) await gatherFacts(s);
+  const cat = {citation:'citation', sport:'sport', info:'actualité', commem:'commémoration', perso:'portrait d’une personnalité', declaration:'déclaration / analyse en carrousel', breaking:'actualité urgente'}[S.cat];
+  const j = await SAMPLE_AI.json(RULES + `Tu écris le texte posé sur un visuel Instagram (police Anton condensée, interligne très serré) pour la F.R.A. Nor Seround, organisation de jeunesse arménienne. Catégorie : ${cat}.\n${factsText()}\nPropose 3 versions différentes. Chaque version : "title" (titre accrocheur, 7 mots maximum), "punch" (phrase forte, 12 mots maximum, pas une citation), "ctx" (contexte court, 12 mots maximum, avec les dates si connues). Réponds uniquement en JSON : {"texts":[{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""}]}`, {modelTier:'default'});
+  const list = (j?.texts || []).filter(x => x && x.title).slice(0, 3).map(x => ({title:String(x.title), punch:String(x.punch || ''), ctx:String(x.ctx || '')}));
+  if (!list.length) throw new Error('empty');
+  TG = list; paintTG(); showMsg($('tgMsg'), 'Textes rédigés par Claude : relisez les faits avant de publier.');
+}));
+$('capAI').addEventListener('click', () => askAI($('capAI'), async () => {
+  const {T, sub} = postTexts();
+  const r = await SAMPLE_AI(RULES + `Écris la légende Instagram d’un post de la F.R.A. Nor Seround (organisation de jeunesse arménienne). Ton : ${TONE_DESC[S.tone]}. Structure : une accroche, 2 ou 3 paragraphes courts et aérés séparés par une ligne vide, un appel à la mémoire ou à l’action si pertinent, puis cette ligne de hashtags telle quelle : ${hashtags()}\nTexte du visuel : ${T || ''}\n${sub ? 'Sous-titre : ' + sub + '\n' : ''}${factsText()}\nMaximum 1 200 caractères. Réponds uniquement avec la légende.`, {modelTier:'default'});
+  if (!r?.text) throw new Error('empty');
+  $('capText').value = r.text.trim(); capCount(); toast('Description rédigée par Claude : relisez-la');
+}));
 
 /* ---------- boot ---------- */
 (async () => {
@@ -1402,7 +2372,16 @@ $('shareHtml').addEventListener('click', async () => {
   if (S.logos.color || S.logos.black || S.logos.white) $('logoBox').open = false;
   const saved = store.get('nors.events');
   EV = withIds(Array.isArray(saved) ? saved : Array.isArray(PRESET?.events) ? PRESET.events : DEFAULTS);
+  /* calendar enriched since this browser saved it: add the new default dates (deleted ones of the older list stay deleted) */
+  if ((Array.isArray(saved) || Array.isArray(PRESET?.events)) && (store.get('nors.calv') || PRESET?.calv || 1) < CAL_V){
+    const key = e => e.md + '|' + norm(e.t), keys = new Set(EV.map(key)), n0 = EV.length;
+    for (const d of DEFAULTS.slice(45)) if (!keys.has(key(d))){ keys.add(key(d)); EV.push({id:uidEv(), ...d}); }
+    if (Array.isArray(saved)) saveEv();
+    if (EV.length > n0) setTimeout(() => toast((EV.length - n0) + ' nouvelles dates ajoutées au calendrier'), 800);
+  }
+  store.set('nors.calv', CAL_V);
   paintCal();
+  paintFx(); paintTone();
   setPos(S.pos); setCat(S.cat); setLayout(S.layout); setMode(S.mode); paintSlots();
 })();
 }
