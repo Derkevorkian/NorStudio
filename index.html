@@ -899,11 +899,35 @@ function pageFact(){
   const clean = s => String(s || '').replace(/\s*\([^()]*\)/g, '').replace(/\s+([,.])/g, '$1').trim();
   return firstSentences(clean(fa?.extract), 300) || [S.ev?.x, S.ev?.dt].filter(Boolean).join(', ') || clean(fa?.desc) || '';
 }
+/* slide 2: 3 facts the cover does not already say, each "année — fait"; the first Wikipedia sentence (a definition
+   that repeats the cover) is skipped; without Wikipedia, the calendar's context and dates */
+function pageFacts(){
+  let fa = null; try { fa = FACTS; } catch {}
+  const clean = s => String(s || '').replace(/\s*\([^()]*\)/g, '').replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').trim();
+  const src = String(fa?.more || fa?.extract || '').split(/\n+/).map(l => l.trim()).filter(l => /[.!?»]$/.test(l)).map(clean).join(' ');
+  const all = (src.match(/[^.!?]+[.!?]+/g) || []).map(s => s.trim()).slice(1);
+  const sents = [...all.filter(s => /\b(1[5-9]\d\d|20[0-4]\d)\b/.test(s)), ...all.filter(s => !/\b(1[5-9]\d\d|20[0-4]\d)\b/.test(s))];
+  const cover = norm([$('title').value, $('sub').value, $('phrase').value, $('dates').value].join(' '));
+  const short = s => { s = s.replace(/[.!?]+$/, ''); if (s.length <= 150) return s; const c = s.slice(0, 150), cut = Math.max(c.lastIndexOf(', '), c.lastIndexOf(' ; '), c.lastIndexOf(' et ')); return cut > 60 ? c.slice(0, cut) : c.slice(0, c.lastIndexOf(' ')) + '…'; };
+  const out = [];
+  for (const s of sents){
+    const y = (s.match(/\b(1[5-9]\d\d|20[0-4]\d)\b/) || [])[1] || '';
+    const txt = short(y ? s.replace(new RegExp('^((en|le|la|au|dès|à|vers|début|fin)\\b[^,]{0,25})?\\b' + y + '\\b,\\s*', 'i'), '') : s);
+    if (txt.length < 25 || cover.includes(norm(txt).slice(0, 40))) continue;
+    out.push({y, t:txt.charAt(0).toUpperCase() + txt.slice(1)});
+    if (out.length === 3) break;
+  }
+  out.sort((a, b) => (+a.y || 9999) - (+b.y || 9999));
+  if (out.length < 2 && S.ev){ if (S.ev.x && !out.some(o => o.t === S.ev.x)) out.push({y:'', t:S.ev.x}); if (S.ev.dt) out.push({y:(S.ev.dt.match(/\d{4}/) || [''])[0], t:S.ev.t}); }
+  return out;
+}
+const pageFactLines = () => pageFacts().map(o => (o.y ? o.y + ' — ' : '') + o.t).join('\n') || pageFact();
+function subjName(){ let fa = null; try { fa = FACTS; } catch {} const n = (fa?.name || S.ev?.kw?.fr || '').trim(); return n && n.length < 32 ? n : ''; }
 function pageDefault(id, k){
   const c = S.cat, end = PAGE3[c] || PAGE3.info;
   if (k === 1){
-    if (id === 'title') return PAGE2_HEAD[c] || PAGE2_HEAD.info;
-    if (id === 'sub' || id === 'phrase') return pageFact();
+    if (id === 'title'){ const n = subjName(); return n ? (c === 'perso' || c === 'citation' ? 'Qui était ' + n + ' ?' : n + ' : les dates clés') : (PAGE2_HEAD[c] || PAGE2_HEAD.info); }
+    if (id === 'sub' || id === 'phrase') return pageFactLines();
     return '';
   }
   if (k === 2){
@@ -1357,7 +1381,29 @@ function renderPage(ctx, v, i){
   const pv = {...v, ...(commem ? {sat:$('keepColor').checked ? .55 : 0} : {}), ...(SAME ? {zoom:(v.zoom || 1) * 1.6, fx0:.5, fy0:.3} : {})};
   const {head, body} = pageParts();
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  if (k === 1){
+  const tl = k === 1 && c !== 'citation' ? String(body).split('\n').map(l => l.trim()).filter(Boolean) : [];
+  if (tl.length >= 2){
+    /* timeline: small yellow heading, 3 dated facts, small framed photo top right */
+    const vb = {x:W - pad - 300, y:pad + 150, w:300, h:360};
+    frameBox(ctx, vb, commem ? BLACK : WHITE, 8);
+    drawPhoto(ctx, pv, vb, commem);
+    const hd = fit(ctx, up(head), {role:'main', maxW:vb.x - pad - 40, maxH:300, start:80, min:44, maxLines:4});
+    ctx.fillStyle = acc; ctx.fillRect(pad, pad + 150, 90, 10);
+    drawText(ctx, hd, pad, pad + 190, {color:acc});
+    let y = Math.max(pad + 190 + hd.h, vb.y + vb.h) + 70;
+    const room = (H - pad - 90 - y) / tl.length;
+    const anyYear = tl.some(l => /^\d{3,4}\s*[—–-]/.test(l)), col = anyYear ? 220 : 70;
+    for (const l of tl){
+      const m = l.match(/^(\d{3,4})\s*[—–-]\s*(.+)$/), yr = m ? m[1] : '', tx = m ? m[2] : l;
+      if (!yr){ ctx.fillStyle = acc; ctx.fillRect(pad, y + 10, 26, 26); }
+      if (yr){ ctx.font = font(76); ctx.fillStyle = acc; ctx.textBaseline = 'alphabetic'; ctx.fillText(yr, pad, y + 58); }
+      const r = fit(ctx, tx, {maxW:W - pad * 2 - col, maxH:room - 40, start:54, min:32, maxLines:4, gap:.22});
+      drawText(ctx, r, pad + col, y + 4, {color:ink});
+      const step = Math.max(r.h + 60, room);
+      ctx.fillStyle = commem ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.18)'; ctx.fillRect(pad, y + step - 30, W - pad * 2, 2);
+      y += step;
+    }
+  } else if (k === 1){
     /* photo on top, then the heading and an airy, denser paragraph */
     const ph = Math.round(H * .44);
     drawPhoto(ctx, pv, {x:0, y:0, w:W, h:ph}, commem);
@@ -1569,14 +1615,19 @@ function drawCard(i, ctx, slide){
     const order = manual ? [0, 1, 2] : [i, (i + 1) % 3, (i + 2) % 3], seen = new Set();
     slots = order.map(k => S.slots[k]).filter(s => s && !seen.has(s.key) && seen.add(s.key));
     PHOTOS = slots.map(s => s.img); SAME = false;
-    if (SL.k > 0){ const s2 = slots[SL.k]; SAME = !s2; if (s2) slots = [s2, ...slots.filter(x => x !== s2)]; }
+    if (SL.k > 0){
+      const pp = (S.pagePics || [])[(i + SL.k - 1) % Math.max(1, (S.pagePics || []).length)];
+      if (pp){ slots = [pp, ...slots]; PHOTOS = slots.map(s => s.img); }
+      else { const s2 = slots[SL.k]; SAME = !s2; if (s2) slots = [s2, ...slots.filter(x => x !== s2)]; }
+    }
   } else {
     const base = manual ? S.manual : slotOf(i);
     slots = [base]; SAME = false;
     if (SL.k > 0){
       /* page 2 and 3: the next photos of the search (proposal i: photos i, i+1, i+2); only one photo: a closer crop of it */
       const seen = new Set(), cand = [base, S.slots[(i + 1) % 3], S.slots[(i + 2) % 3], ...S.slots].filter(s => s && !seen.has(s.key) && seen.add(s.key));
-      slots = [cand[SL.k] || base]; SAME = !cand[SL.k];
+      const pp = (S.pagePics || [])[(i + SL.k - 1) % Math.max(1, (S.pagePics || []).length)];
+      slots = [pp || cand[SL.k] || base]; SAME = !pp && !cand[SL.k];
     }
   }
   CUR = slots[0] ? slots[0].img : null;
@@ -1988,6 +2039,11 @@ async function runSearch(q, where = 'main'){
         while (k < r.length){ const it = r[k++]; try { const img = await loadRemote(it.full); S.slots[i] = {img, prev:it.thumb, credit:it.credit, key:it.key}; break; } catch {} }
       }
       S.active = 0; paintSlots(); render();
+      /* extra photos for slides 2-3, never used on the covers (portraits last, to vary the images) */
+      const used = new Set(S.slots.filter(Boolean).map(s => s.key)), rest = r.slice(k).filter(x => !used.has(x.key)).sort((a, b) => (a.lead ? 1 : 0) - (b.lead ? 1 : 0));
+      S.pagePics = [];
+      for (const it of rest){ if (S.pagePics.length >= 3 || job !== searching) break; try { const img = await loadRemote(it.full); S.pagePics.push({img, prev:it.thumb, credit:it.credit, key:it.key}); } catch {} }
+      render();
     }
   } catch (e){
     if (job !== searching) return;
@@ -2653,7 +2709,7 @@ async function generateFromEvent(ev){
   S.ev = ev; S.evQ = q;
   $('q').value = q;
   S.pt = [null, {}, {}]; S.tr = {en:[{}, {}, {}], hy:[{}, {}, {}]}; S.slide = 0; S.edits = {}; draftId = null; saveTexts();
-  S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.query = null; S.results = []; S.active = 0;
+  S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.query = null; S.results = []; S.pagePics = []; S.active = 0;
   paintSlots(); render();
   scrollTo({top:0, behavior:'auto'});
   toast(ev.c === 'citation' && !ev.p ? 'Ajoutez le texte de la citation dans « Le post »' : 'Recherche de photos : ' + q);
@@ -2916,7 +2972,15 @@ async function wikiInfo(q){
       if (!r.ok) continue;
       const j = await r.json();
       if (j.type === 'disambiguation' || !j.extract) continue;
-      out = {title:j.title, desc:j.description || '', extract:j.extract}; break;
+      out = {title:j.title, desc:j.description || '', extract:j.extract};
+      try {
+        const ac2 = new AbortController(), tm2 = setTimeout(() => ac2.abort(), 6000);
+        const r2 = await fetch('https://fr.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&exchars=4000&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(j.title), {signal:ac2.signal});
+        clearTimeout(tm2);
+        const p = Object.values((await r2.json())?.query?.pages || {})[0];
+        if (p?.extract) out.more = p.extract;
+      } catch {}
+      break;
     } catch { break; }
   }
   wikiCache.set(q, out); return out;
@@ -2937,7 +3001,7 @@ async function gatherFacts(subject, ev){
   const f = {subject, name:subject, desc:'', extract:'', dates:'', ev:ev || calInfo(subject)};
   if (f.ev){ f.desc = f.ev.x || ''; f.name = ev ? (f.ev.t.replace(/^(naissance|mort|martyre|anniversaire|assassinat)\s+(de la |de l’|du |de |d’|d')\s*/i, '').replace(/^(camarade|père|général|commandant)\s+/i, '').replace(/\s*\(.*?\)/g, '') || subject) : subject; }
   const w = await wikiInfo(f.ev?.s || subject);
-  if (w){ f.name = f.ev ? subject : w.title; f.desc = f.desc || w.desc; f.extract = w.extract; }
+  if (w){ f.name = f.ev ? subject : w.title; f.desc = f.desc || w.desc; f.extract = w.extract; f.more = w.more || ''; }
   f.dates = datesFrom(f);
   FACTS = f; setTimeout(render); return f;
 }
