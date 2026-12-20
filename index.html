@@ -416,6 +416,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   </div>
 
   <label class="check"><input type="checkbox" id="upper" checked> Titres en majuscules</label>
+  <label class="check"><input type="checkbox" id="bodyFont" checked> Texte courant des slides 2-3 en police lisible (Archivo)</label>
 
   <label>Position du logo</label>
   <div class="seg" id="posSeg">
@@ -626,6 +627,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
     <p class="hint">Cliquez un élément pour le sélectionner, glissez-le pour le déplacer, tirez ses poignées (coins et côtés) pour le redimensionner. Photos : le cadre change de taille, l’image le remplit toujours. Badge, titre et sous-titre se déplacent en bloc ; recliquez sur une ligne pour la régler seule. Flèches du clavier : déplacement fin. Poignées et cadres n’apparaissent pas sur l’image téléchargée.</p>
    </div>
    <div class="edctl">
+    <div id="edLayWrap" hidden><label>Mise en page de cette slide (ce visuel)</label><div class="seg" id="edLay"></div></div>
     <label>Élément à modifier</label>
     <div class="seg" id="edRole"></div>
     <div id="edTextWrap">
@@ -641,6 +643,8 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
      <div class="sl"><span>Position X</span><input type="range" id="edFX" min="-300" max="1080" step="4" aria-label="Position horizontale du cadre"></div>
      <div class="sl"><span>Position Y</span><input type="range" id="edFY" min="-300" max="1350" step="4" aria-label="Position verticale du cadre"></div>
      <div class="seg" id="edFPre"><button type="button" data-r="1:1">Carré</button><button type="button" data-r="4:5">4:5</button><button type="button" data-r="9:16">Vertical</button><button type="button" data-r="16:9">Horizontal</button><button type="button" data-r="full">Plein cadre</button></div>
+     <div class="seg" id="edFPre2"><button type="button" data-r="nat">Format d’origine de la photo</button><button type="button" data-r="fw">Toute la largeur</button><button type="button" data-r="fh">Toute la hauteur</button><button type="button" data-r="up">+ 15 %</button><button type="button" data-r="dn">− 15 %</button></div>
+     <p class="hint" style="margin:4px 0 0">« Format d’origine » donne au cadre la forme de la photo : une photo verticale reste verticale et rien n’est coupé. Le texte de la slide se replace autour du cadre.</p>
      <label>À la souris, glisser déplace</label>
      <div class="seg" id="edDragM"><button type="button" data-m="crop">L'image dans le cadre</button><button type="button" data-m="frame">Le cadre entier</button></div>
     </div>
@@ -781,7 +785,7 @@ function drawPhoto(ctx, v, box = {x:0,y:0,w:W,h:H}, light = false){
     if (orig.x <= 0 && orig.y <= 0 && orig.w >= W && orig.h >= H){ ctx.fillStyle = light ? WHITE : BLACK; ctx.fillRect(0, 0, W, H); }
     box = {x:pe.bx, y:pe.by, w:pe.bw, h:pe.bh};
   }
-  BOXES[key] = {x:box.x, y:box.y, w:box.w, h:box.h};
+  BOXES[key] = {x:box.x, y:box.y, w:box.w, h:box.h, ir:CUR ? (CUR.naturalWidth || CUR.width) / (CUR.naturalHeight || CUR.height) : 0};
   if (!CUR){
     const g = ctx.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
     if (light){ g.addColorStop(0,'#bdbdb8'); g.addColorStop(1,'#7d7d78'); }
@@ -950,6 +954,7 @@ const pageTx = id => txOf(id, SL.k, SL.lang);
 
 /* text: Anton, tight leading measured on the cap height; Western Armenian in Noto Sans Armenian */
 /* one stack for every language: Latin letters in Anton, Armenian letters in a condensed extra-bold Noto Sans Armenian ("NorsArm", loaded below) */
+const bfont = (s, wt = 600) => `${wt} ${s}px Archivo, NorsArm, "Noto Sans Armenian", "Segoe UI", Arial, sans-serif`;
 const font = s => `${s}px Anton, NorsArm, "Noto Sans Armenian", Impact, "Arial Narrow", Sylfaen, sans-serif`;
 /* Noto Sans Armenian width 75 / weight 800, registered at normal weight so Anton is never faux-bolded */
 const armReady = (async () => {
@@ -1004,15 +1009,15 @@ const HL = '\u200B';   /* marker for *highlighted words* (zero width) */
 function fit0(ctx, text, o){
   const {maxW, maxH = 9999, start, min = 28, gap = .13, maxLines = 7} = o;
   text = String(text || '').replace(/\*/g, HL);
-  let r;
+  let r; const F = o.body ? bfont : font;
   for (let s = start; s >= min; s -= 2){
-    ctx.font = font(s);
+    ctx.font = F(s);
     const lines = text.trim() ? wrap(ctx, text.trim(), maxW) : [];
     const capH = ctx.measureText('H').actualBoundingBoxAscent || s * .73;
     const g = s * gap, step = capH + g;
     const h = lines.length ? capH + (lines.length - 1) * step : 0;
     const w = Math.max(0, ...lines.map(l => ctx.measureText(l).width));
-    r = {size:s, lines, capH, g, step, h, w};
+    r = {size:s, lines, capH, g, step, h, w, body:!!o.body};
     if (h <= maxH && lines.length <= maxLines && w <= maxW) return r;
   }
   return r;
@@ -1023,7 +1028,7 @@ function drawText(ctx, r, x, top, o = {}){
   const e = r.role && ED?.[r.role], blk = (r.role === 'main' || r.role === 'sub') && ED?.block;
   if (e){ if (e.align && e.align !== align){ align = e.align; x = anchorX(align); } x += e.dx || 0; top += e.dy || 0; }
   if (blk){ x += blk.dx || 0; top += blk.dy || 0; }
-  ctx.font = font(r.size); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.font = r.body ? bfont(r.size) : font(r.size); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   if (r.role && r.lines.length){
     const ws = r.lines.map(l => ctx.measureText(l).width), mw = Math.max(...ws);
     const bx = align === 'center' ? x - mw / 2 : align === 'right' ? x - mw : x;
@@ -1377,67 +1382,193 @@ function pageParts(){
   if (c === 'citation'){ const q = pageTx('quote').trim(); return {head:pageTx('bio'), body:q ? quoteText() : pageFact()}; }
   return {head:pageTx('title'), body:pageTx('sub')};
 }
+/* ---------- carousel slides 2 and 3: editorial layouts (news / Zartonk / 301 practice) ----------
+   one idea per slide, photo-led, small kicker + strong headline + short readable body;
+   every layout can be chosen per slide in the editor ("Mise en page de cette slide"), "auto" picks one
+   from the content (dated facts or prose) and the photo orientation (portrait photo = portrait layout) */
+const LAY2 = {auto:'Auto', photo:'Grande photo + texte', portrait:'Portrait + texte', frise:'Frise des dates', points:'Points clés', plein:'Photo plein cadre', citation:'Citation', conclusion:'Conclusion'};
+const KICK = {photo:'Le contexte', portrait:'Repères', frise:'Dates clés', points:'À retenir', plein:'En image', citation:'Citation', conclusion:''};
+let LAST_LAY = '';
+const YR = /^(\d{3,4})\s*[—–-]\s*(.+)$/;
+const imgPortrait = () => !!CUR && (CUR.naturalHeight || CUR.height) > (CUR.naturalWidth || CUR.width) * 1.08;
+function bodyItems(body){
+  let items = String(body || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (items.length < 2){ const s = (items.join(' ').match(/[^.!?]+[.!?]+/g) || []).map(x => x.trim()).filter(x => x.length > 12); if (s.length >= 2) items = s.slice(0, 4); }
+  return items;
+}
+function pickLay(k, i, body){
+  const own = ED?.lay?.v || S.pt[k]?.lay; if (own && own !== "auto" && LAY2[own]) return own;
+  if (k >= 2) return 'conclusion';
+  const list = String(body || '').split('\n').filter(l => l.trim()).length >= 2;
+  const por = imgPortrait();
+  const A = list ? (por ? ['portrait', 'frise', 'points'] : ['frise', 'photo', 'points'])
+                 : (por ? ['portrait', 'plein', 'photo'] : ['photo', 'plein', 'points']);
+  return A[i] || A[0];
+}
+/* small uppercase label above the headline */
+function drawKicker(ctx, text, x, y, color, align = 'left'){
+  if (!text) return 0;
+  const blk = ED?.block; if (blk){ x += blk.dx || 0; y += blk.dy || 0; }
+  ctx.save(); ctx.font = bfont(30, 800); ctx.letterSpacing = '3px'; ctx.textBaseline = 'top'; ctx.fillStyle = color; ctx.textAlign = align;
+  const t = String(text).toLocaleUpperCase('fr'), w = ctx.measureText(t).width;
+  const rx = align === 'center' ? x - 45 : x;
+  ctx.fillRect(rx, y, 90, 8); ctx.fillText(t, align === 'center' ? x : x, y + 24);
+  ctx.restore();
+  return 24 + 30 + 22;
+}
+/* body text: timeline (year — fact), numbered points or a readable paragraph, inside box b; returns the height used.
+   It moves and scales with the "Sous-texte" element of the editor */
+function drawBody(ctx, body, b, o = {}){
+  const e = ED?.sub, blk = ED?.block, sc = (e?.scale || 1) * (blk?.scale || 1);
+  b = {...b, x:b.x + (e?.dx || 0) + (blk?.dx || 0), y:b.y + (e?.dy || 0) + (blk?.dy || 0)};
+  if (e?.width) b.w = e.width;
+  const ink = o.ink || WHITE, acc = o.acc || Y, items = bodyItems(body);
+  let mode = o.mode || 'auto';
+  if (mode === 'auto') mode = items.length >= 2 ? (items.some(l => YR.test(l)) ? 'timeline' : 'points') : 'prose';
+  if (mode !== 'prose' && items.length < 2) mode = 'prose';
+  const start = Math.round((o.start || 44) * sc), bf = $('bodyFont')?.checked !== false;
+  const g0 = e?.gap != null ? e.gap : null;
+  if (mode === 'prose'){
+    const r = fit0(ctx, items.join(' '), {maxW:b.w, maxH:b.h, start, min:24, maxLines:16, gap:g0 ?? (bf ? .62 : .2), body:bf});
+    drawText(ctx, r, o.align === 'center' ? b.x + b.w / 2 : b.x, b.y, {color:ink, align:o.align || 'left'});
+    BOXES.sub = {x:o.align === 'center' ? b.x + (b.w - r.w) / 2 : b.x, y:b.y, w:Math.min(b.w, r.w), h:r.h, align:'left'};
+    return r.h;
+  }
+  /* list: years (timeline) or numbers in yellow Anton; in a narrow column the year sits above its line */
+  const list = items.slice(0, 5), years = mode === 'timeline' && list.some(l => YR.test(l)), stack = b.w < 600;
+  let col = stack ? 0 : years ? 170 : 96, head = stack ? 62 : 0, gapY = stack ? 24 : 30, mk = stack ? 50 : 64, minH = stack ? 0 : 56;
+  const tx = l => { const m = l.match(YR); return m && years ? m[2] : l.replace(/^[•\-–—]\s*/, ''); };
+  const gp = g0 ?? (bf ? .5 : .18);
+  let size = start;
+  /* largest size at which all the lines fit together (short lines leave room to the long ones); a small text gets smaller years */
+  const total = s => list.reduce((a, l) => a + head + Math.max(fit0(ctx, tx(l), {maxW:b.w - col, start:s, min:s, maxLines:99, gap:gp, body:bf}).h + 6, minH), 0) + gapY * (list.length - 1);
+  while (size > 22 && total(size) > b.h) size -= 2;
+  if (size < 34){ mk = stack ? 40 : 46; head = stack ? 50 : 0; minH = stack ? 0 : 40; if (!stack) col = years ? 125 : 72; gapY = 20; size = start; while (size > 22 && total(size) > b.h) size -= 2; }
+  let y = b.y;
+  list.forEach((l, n) => {
+    const m = l.match(YR), r = fit0(ctx, tx(l), {maxW:b.w - col, maxH:9999, start:size, min:size, maxLines:9, gap:gp, body:bf});
+    ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = acc; ctx.font = font(mk);
+    const mark = years ? (m ? m[1] : '') : String(n + 1).padStart(2, '0');
+    if (mark) ctx.fillText(mark, b.x, y + mk * .78); else ctx.fillRect(b.x, y + 8, 24, 24);
+    ctx.restore();
+    drawText(ctx, r, b.x + col, y + head + 6, {color:ink});
+    y += head + Math.max(r.h + 6, minH);
+    if (n < list.length - 1){ ctx.fillStyle = ink === BLACK ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.2)'; ctx.fillRect(b.x, y + gapY / 2 - 1, b.w, 2); y += gapY; }
+  });
+  BOXES.sub = {x:b.x, y:b.y, w:b.w, h:y - b.y, align:'left'};
+  return y - b.y;
+}
+/* kicker + headline + body in a column; returns nothing */
+function textColumn(ctx, c, o){
+  const {x, y, w, h, ink, acc, head, body, kick, hStart = 76, bStart = 46, mode, align = 'left'} = o;
+  let top = y;
+  top += drawKicker(ctx, kick, align === 'center' ? x + w / 2 : x, top, acc, align);
+  const hd = fit(ctx, up(head), {role:'main', maxW:w, maxH:Math.min(320, h * .42), start:hStart, min:40, maxLines:4});
+  drawText(ctx, hd, align === 'center' ? x + w / 2 : x, top, {color:ink, align});
+  top += hd.h + (hd.h ? 40 : 0);
+  if (body && y + h - top > 60) drawBody(ctx, body, {x, y:top, w, h:y + h - top}, {ink, acc, start:bStart, mode, align});
+}
 function renderPage(ctx, v, i){
   const c = S.cat, commem = c === 'commem', k = SL.k, n = totalSlides(), pad = 72, maxW = W - pad*2;
   const bg = commem ? WHITE : BLACK, ink = commem ? BLACK : WHITE, acc = commem ? BLACK : Y;
-  const pv = {...v, ...(commem ? {sat:$('keepColor').checked ? .55 : 0} : {}), ...(SAME ? {zoom:(v.zoom || 1) * 1.6, fx0:.5, fy0:.3} : {})};
+  const base = {...v, ...(commem ? {sat:$('keepColor').checked ? .55 : 0} : {})};
   const {head, body} = pageParts();
+  const lay = pickLay(k, i, body), kick = (k === 1 ? KICK[lay] : '') || '';
+  LAST_LAY = lay;
+  const pv = SAME && (lay === 'photo' || lay === 'plein') ? {...base, zoom:(base.zoom || 1) * 1.35, fx0:.5, fy0:.3} : base;
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  const tl = k === 1 && c !== 'citation' ? String(body).split('\n').map(l => l.trim()).filter(Boolean) : [];
-  if (tl.length >= 2){
-    /* timeline: small yellow heading, 3 dated facts, small framed photo top right */
-    const vb = {x:W - pad - 300, y:pad + 150, w:300, h:360};
+  const bottom = H - 150;
+  if (lay === 'photo'){
+    /* big photo on top, text below; the photo frame can be resized, the text follows it */
+    const ph = clamp(splitH(Math.round(H * (bodyItems(body).length >= 3 ? .46 : .56))), 200, H - 200);
+    drawPhoto(ctx, pv, {x:0, y:0, w:W, h:ph}, commem);
+    const pb = BOXES.photo, top = Math.max(pad + 40, pb.y + pb.h - 40);
+    if (bottom - top >= 300){
+      vGrad(ctx, pb.y + pb.h - 180, pb.y + pb.h, bg, 0, 1, null, true);
+      textColumn(ctx, c, {x:pad, y:top, w:maxW, h:bottom - top, ink, acc, head, body, kick, hStart:72});
+    } else {
+      /* photo pulled down to the bottom: the text goes over it, on a dark fade */
+      vGrad(ctx, H * .42, H, bg, 0, .94, [.4, .8]);
+      textColumn(ctx, c, {x:pad, y:H * .58, w:maxW, h:bottom - H * .58, ink, acc, head, body, kick, hStart:64});
+    }
+  } else if (lay === 'portrait'){
+    /* tall photo on one side, text column on the other side: made for portrait photos */
+    const right = i % 2 === 1, pw = Math.round(W * .45);
+    drawPhoto(ctx, pv, {x:right ? W - pw : 0, y:0, w:pw, h:H}, commem);
+    const pb = BOXES.photo, freeL = pb.x, freeR = W - (pb.x + pb.w), below = H - (pb.y + pb.h);
+    if (Math.max(freeL, freeR) >= 380 && Math.max(freeL, freeR) >= below){
+      const left = freeR >= freeL, x = left ? pb.x + pb.w + 48 : pad, w = (left ? W - pad : pb.x - 48) - x;
+      textColumn(ctx, c, {x, y:230, w, h:bottom - 230, ink, acc, head, body, kick, hStart:66, bStart:42});
+    } else if (below >= 330){
+      textColumn(ctx, c, {x:pad, y:pb.y + pb.h + 40, w:maxW, h:Math.max(220, bottom - pb.y - pb.h - 40), ink, acc, head, body, kick, hStart:64});
+    } else {
+      vGrad(ctx, H * .45, H, bg, 0, .94, [.4, .82]);
+      textColumn(ctx, c, {x:pad, y:H * .56, w:maxW, h:bottom - H * .56, ink, acc, head, body, kick, hStart:64});
+    }
+  } else if (lay === 'frise'){
+    /* dates: headline, a photo that keeps its orientation, then the timeline */
+    const por = imgPortrait(), vb = por ? {x:W - pad - 330, y:pad + 140, w:330, h:450} : {x:W - pad - 430, y:pad + 140, w:430, h:290};
     frameBox(ctx, vb, commem ? BLACK : WHITE, 8);
     drawPhoto(ctx, pv, vb, commem);
-    const hd = fit(ctx, up(head), {role:'main', maxW:vb.x - pad - 40, maxH:300, start:80, min:44, maxLines:4});
-    ctx.fillStyle = acc; ctx.fillRect(pad, pad + 150, 90, 10);
-    drawText(ctx, hd, pad, pad + 190, {color:acc});
-    let y = Math.max(pad + 190 + hd.h, vb.y + vb.h) + 70;
-    const room = (H - pad - 90 - y) / tl.length;
-    const anyYear = tl.some(l => /^\d{3,4}\s*[—–-]/.test(l)), col = anyYear ? 220 : 70;
-    for (const l of tl){
-      const m = l.match(/^(\d{3,4})\s*[—–-]\s*(.+)$/), yr = m ? m[1] : '', tx = m ? m[2] : l;
-      if (!yr){ ctx.fillStyle = acc; ctx.fillRect(pad, y + 10, 26, 26); }
-      if (yr){ ctx.font = font(76); ctx.fillStyle = acc; ctx.textBaseline = 'alphabetic'; ctx.fillText(yr, pad, y + 58); }
-      const r = fit(ctx, tx, {maxW:W - pad * 2 - col, maxH:room - 40, start:54, min:32, maxLines:4, gap:.22});
-      drawText(ctx, r, pad + col, y + 4, {color:ink});
-      const step = Math.max(r.h + 60, room);
-      ctx.fillStyle = commem ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.18)'; ctx.fillRect(pad, y + step - 30, W - pad * 2, 2);
-      y += step;
-    }
-  } else if (k === 1){
-    /* photo on top, then the heading and an airy, denser paragraph */
-    const ph = clamp(splitH(Math.round(H * .54)), 200, H - 200);
-    drawPhoto(ctx, pv, {x:0, y:0, w:W, h:ph}, commem);
-    vGrad(ctx, ph - 200, ph, bg, 0, 1, null, true);
-    const top = ph + 6;
-    const hd = fit(ctx, up(head), {role:'main', maxW, maxH:190, start:84, min:46, maxLines:2});
-    const bd = fit(ctx, body, {role:'sub', maxW, maxH:H - 150 - top - hd.h - 36, start:54, min:30, maxLines:11, gap:.3});
-    if (hd.h){ ctx.fillStyle = acc; ctx.fillRect(pad, top - 34, 90, 10); }
-    drawText(ctx, hd, pad, top, {color:acc});
-    drawText(ctx, bd, pad, top + hd.h + (hd.h ? 36 : 0), {color:ink});
+    /* the headline sits beside the photo, or under it once the photo is widened by hand; the dates follow */
+    const pb = BOXES.photo, side = pb.x - pad - 40, beside = side > 300;
+    let y = beside || pb.y > H * .5 ? pad + 150 : pb.y + pb.h + 50;
+    y += drawKicker(ctx, kick, pad, y, acc);
+    const hd = fit(ctx, up(head), {role:'main', maxW:beside ? side : maxW, maxH:300, start:76, min:42, maxLines:5});
+    drawText(ctx, hd, pad, y, {color:acc});
+    y = (beside ? Math.max(y + hd.h, pb.y + pb.h) : y + hd.h) + 60;
+    if (bottom - y > 120) drawBody(ctx, body, {x:pad, y, w:maxW, h:bottom - y}, {ink, acc, start:52, mode:'timeline'});
+  } else if (lay === 'points'){
+    /* key points on a darkened, softly blurred photo */
+    ctx.save(); ctx.filter = 'blur(12px)';
+    drawPhoto(ctx, {...pv, bri:commem ? 1 : .5}, {x:-40, y:-40, w:W + 80, h:H + 80}, commem);
+    ctx.restore();
+    ctx.fillStyle = commem ? 'rgba(255,255,255,.84)' : 'rgba(8,8,8,.66)'; ctx.fillRect(0, 0, W, H);
+    textColumn(ctx, c, {x:pad, y:250, w:maxW, h:bottom - 250, ink, acc, head, body, kick, hStart:76, bStart:56});
+  } else if (lay === 'plein'){
+    /* photo-led slide: full-bleed photo, short caption block at the bottom */
+    drawPhoto(ctx, pv, undefined, commem);
+    const hd = fit(ctx, up(head), {role:'main', maxW, maxH:220, start:68, min:40, maxLines:3});
+    /* a photo-led slide keeps a short caption: the first one or two ideas, about 170 characters */
+    let cap = ''; for (const s of bodyItems(body)){ const nx = cap ? cap + ' ' + s : s; if (cap && nx.length > 170) break; cap = nx; }
+    const bd = fit0(ctx, cap, {maxW, maxH:240, start:40, min:30, maxLines:5, gap:.6, body:$('bodyFont')?.checked !== false});
+    const blockH = 76 + hd.h + (bd.h ? 34 + bd.h : 0), top = bottom + 40 - blockH;
+    vGrad(ctx, Math.max(0, top - 260), H, bg, 0, .92, [.5, .8]);
+    let y = top + drawKicker(ctx, kick, pad, top, acc);
+    drawText(ctx, hd, pad, y, {color:ink}); y += hd.h + 34;
+    if (bd.h){ drawBody(ctx, cap, {x:pad, y, w:maxW, h:bd.h + 20}, {ink, acc, start:bd.size, mode:'prose'}); }
+  } else if (lay === 'citation'){
+    /* a quote: darkened photo, big yellow quotation mark, quote, attribution */
+    drawPhoto(ctx, {...pv, bri:commem ? 1 : .45}, undefined, commem);
+    ctx.fillStyle = commem ? 'rgba(255,255,255,.78)' : 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.font = font(300); ctx.fillStyle = acc; ctx.textBaseline = 'top'; ctx.fillText('«', pad - 10, 170); ctx.restore();
+    const q = String(body || head).replace(/^[«"“\s]+|[»"”\s]+$/g, '').replace(/\n+/g, ' ');
+    const qt = fit(ctx, up(q), {role:'main', maxW, maxH:600, start:84, min:40, maxLines:8});
+    const top = Math.max(470, (H - qt.h) / 2);
+    drawText(ctx, qt, pad, top, {color:ink});
+    if (body && head) drawBody(ctx, '— ' + head, {x:pad, y:top + qt.h + 50, w:maxW, h:120}, {ink:acc, acc, start:38, mode:'prose'});
   } else {
-    /* conclusion (Zartonk / 301 style): darkened, softly blurred photo, small yellow heading,
+    /* conclusion (slide 3): darkened, softly blurred photo, small yellow heading,
        2-3 readable sentences, a small framed photo and the slide number at the bottom */
     ctx.save(); ctx.filter = 'blur(14px)';
     drawPhoto(ctx, {...pv, bw:!commem || pv.bw, bri:commem ? 1 : .55}, {x:-40, y:-40, w:W + 80, h:H + 80}, commem);
     ctx.restore();
     ctx.fillStyle = commem ? 'rgba(255,255,255,.8)' : 'rgba(8,8,8,.62)'; ctx.fillRect(0, 0, W, H);
-    const top = 300, vh = Math.round(H * .26), vw = Math.round(vh * .8);
+    const ir = CUR ? (CUR.naturalWidth || CUR.width) / (CUR.naturalHeight || CUR.height) : .8;
+    const top = 300, vh = Math.round(H * .3), vw = Math.round(vh * clamp(ir, .7, 1.5));
     const fact = commem ? '' : pageFact();
     const more = fact && !String(body).includes(fact.slice(0, 40)) ? fact : '';
     const hd = fit(ctx, up(head), {role:'main', maxW, maxH:200, start:72, min:42, maxLines:3});
     const room = H - pad - 80 - vh - 60 - (top + hd.h + 44);
-    const bd = fit(ctx, [body, more].filter(Boolean).join(' '), {role:'sub', maxW, maxH:room, start:50, min:30, maxLines:9, gap:.32});
     ctx.fillStyle = acc; ctx.fillRect(pad, top - 34, 90, 10);
     drawText(ctx, hd, pad, top, {color:acc});
-    drawText(ctx, bd, pad, top + hd.h + 44, {color:ink});
+    drawBody(ctx, [body, more].filter(Boolean).join(' '), {x:pad, y:top + hd.h + 44, w:maxW, h:room}, {ink, acc, start:52, mode:'prose'});
     const vb = {x:pad, y:H - pad - 70 - vh, w:vw, h:vh};
     frameBox(ctx, vb, commem ? BLACK : WHITE, 8);
     drawPhoto(ctx, {...pv, bri:1, bw:commem ? pv.bw : false}, vb, commem);
   }
   drawPager(ctx, SL.s, n, W - pad, H - pad, acc);
-  drawLogo(ctx, commem ? 'black' : 'color', k === 1 ? 150 : undefined, v.adapt);
+  drawLogo(ctx, commem ? 'black' : 'color', 150, v.adapt);
 }
 function drawPager(ctx, s, n, x, y, color, align = 'right'){
   if (n < 2) return;
@@ -1599,7 +1730,7 @@ function drawSafe(ctx){
 const grid = $('grid');
 grid.innerHTML = [0,1,2].map(i => `<article class="prop"><canvas width="${W}" height="${H}" id="cv${i}" class="editable" data-i="${i}" title="Cliquer pour modifier ce visuel" aria-label="Proposition ${i+1}"></canvas><div class="car" id="car${i}" hidden><div class="carnav"><button type="button" class="cprev" data-i="${i}" aria-label="Slide précédente">‹</button><b id="carn${i}"></b><button type="button" class="cnext" data-i="${i}" aria-label="Slide suivante">›</button></div><div class="strip" id="strip${i}"></div></div><div class="meta"><h3><i>${i+1}</i><span id="vn${i}"></span></h3><p id="vd${i}"></p><div class="credit" id="crw${i}" hidden><span id="cr${i}"></span><button type="button" class="cp" data-i="${i}">Copier le crédit</button></div><div class="acts"><button type="button" class="edit" data-i="${i}">Modifier ce visuel</button><button type="button" class="chg" data-i="${i}">Changer la photo</button><button type="button" class="nxt" data-i="${i}">Photo suivante</button><button type="button" class="dl" data-i="${i}">Télécharger en PNG (1080×1350)</button><button type="button" class="dlall" data-i="${i}" hidden>Télécharger toutes les slides</button><button type="button" class="twin" data-i="${i}">Générer la Story associée (9:16)</button></div></div></article>`).join('');
 
-let fontReady = Promise.race([Promise.all([document.fonts ? document.fonts.load('100px Anton').catch(() => {}) : null, armReady]), new Promise(r => setTimeout(r, 4000))]);
+let fontReady = Promise.race([Promise.all([document.fonts ? Promise.all(['100px Anton', '600 40px Archivo', '800 28px Archivo'].map(f => document.fonts.load(f))).catch(() => {}) : null, armReady]), new Promise(r => setTimeout(r, 4000))]);
 armReady.then(() => render());
 document.fonts?.addEventListener?.('loadingdone', () => render());
 const slotOf = i => S.slots[i] || S.slots.find(Boolean) || null;
@@ -1607,7 +1738,7 @@ const slotOf = i => S.slots[i] || S.slots.find(Boolean) || null;
 /* retouches are kept per format: the linked Story has its own layout, the Post keeps its own */
 const editKey = i => (S.fmt === 'story' ? 'story|' : '') + S.cat + '|' + i;
 /* photo frames / crops and the gradient height belong to one slide (page); text, logo and block are shared by the slides */
-const isPageRole = r => /^photo\d*$/.test(r) || r === 'grad';
+const isPageRole = r => /^photo\d*$/.test(r) || r === 'grad' || r === 'lay';
 const pageKey = (i, k) => k ? editKey(i) + '#p' + k : editKey(i);
 function edFor(i, k){
   const base = S.edits[editKey(i)], pg = k ? S.edits[pageKey(i, k)] : null;
@@ -2232,6 +2363,12 @@ function paintEditor(){
   $('edFmt').textContent = S.fmt === 'story' ? 'Story 9:16 · 1080 × 1920 · liée au Post de la proposition ' + (EDI + 1) : 'Post Feed 4:5 · 1080 × 1350';
   $('edTwin').textContent = S.fmt === 'story' ? 'Revenir au Post lié (4:5)' : 'Créer la Story liée (9:16)';
   $('edCar').hidden = !multi; $('edN').textContent = `Slide ${S.slide + 1} / ${n}`;
+  const lw = $('edLayWrap'), si = slideInfo(S.slide), showLay = S.fmt !== 'story' && si.k > 0 && famOf(S.cat) !== 'declaration';
+  lw.hidden = !showLay;
+  if (showLay){
+    const cur = ED0lay(EDI, si.k), auto = 'Auto (' + LAY2[pickLayFor(EDI)] + ')';
+    $('edLay').innerHTML = Object.keys(LAY2).filter(l => si.k === 1 ? l !== 'conclusion' : true).map(l => `<button type="button" data-l="${l}" aria-pressed="${l === cur}">${l === 'auto' ? auto : LAY2[l]}</button>`).join('');
+  }
   const rs = $('edRole');
   if (rs.dataset.k !== roles.join()){ rs.dataset.k = roles.join(); rs.innerHTML = roles.map(r => `<button type="button" data-r="${r}">${ROLES[r]}</button>`).join(''); }
   rs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === EDR));
@@ -2303,6 +2440,20 @@ document.addEventListener('keydown', e => {
     render();
   }
 });
+const ED0lay = (i, k) => S.edits[pageKey(i, k)]?.lay?.v || 'auto';
+/* the layout "auto" would pick for proposal i on the current slide (for the button label) */
+function pickLayFor(i){
+  const k = slideInfo(S.slide).k, st = S.edits[pageKey(i, k)], keep = st?.lay;
+  if (keep) delete st.lay;
+  try { drawCard(i, document.createElement('canvas').getContext('2d'), S.slide); return LAST_LAY; }
+  finally { if (keep) st.lay = keep; }
+}
+$('edLay').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const st = edStore(EDI, 'lay');
+  if (b.dataset.l === 'auto') delete st.lay; else st.lay = {v:b.dataset.l};
+  render();
+});
 $('edRole').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ EDR = b.dataset.r; paintEditor(); } });
 $('edText').addEventListener('input', () => { const f = fieldOf(EDR); if (f) setTx(f, S.slide, $('edText').value); });
 $('edX').addEventListener('input', () => setEd('dx', +$('edX').value));
@@ -2343,6 +2494,22 @@ $('edFPre').addEventListener('click', e => {
   let w = Math.max(c.bw, c.bh * rw / rh), h = w * rh / rw;
   if (w > W){ w = W; h = w * rh / rw; } if (h > H){ h = H; w = h * rw / rh; }
   Object.assign(c, {bw:Math.round(w), bh:Math.round(h), bx:Math.round(clamp(cx - w / 2, 0, W - w)), by:Math.round(clamp(cy - h / 2, 0, H - h))});
+  render();
+});
+$('edFPre2').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const c = frameStart(), r = b.dataset.r, cx = c.bx + c.bw / 2, cy = c.by + c.bh / 2;
+  let w = c.bw, h = c.bh;
+  if (r === 'nat'){
+    const ir = EDBOX[EDR]?.ir; if (!ir){ toast('Pas de photo dans ce cadre'); return; }
+    /* same area as now, shape of the photo, kept inside the page */
+    const a = c.bw * c.bh; w = Math.sqrt(a * ir); h = w / ir;
+    if (w > W){ w = W; h = w / ir; } if (h > H){ h = H; w = h * ir; }
+  } else if (r === 'fw'){ Object.assign(c, {bx:0, bw:W}); render(); return; }
+  else if (r === 'fh'){ Object.assign(c, {by:0, bh:H}); render(); return; }
+  else { const f = r === 'up' ? 1.15 : 1 / 1.15; w = c.bw * f; h = c.bh * f; }
+  w = Math.max(120, Math.round(w)); h = Math.max(120, Math.round(h));
+  Object.assign(c, {bw:w, bh:h, bx:Math.round(clamp(cx - w / 2, Math.min(0, W - w), Math.max(0, W - w))), by:Math.round(clamp(cy - h / 2, Math.min(0, H - h), Math.max(0, H - h)))});
   render();
 });
 $('edDragM').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ EDDRAG = b.dataset.m; paintEditor(); } });
@@ -3224,19 +3391,22 @@ function paintPages(){
     L.innerHTML = Array.from({length:n}, (_, s) => {
       const si = slideInfo(s), fs = [...ownFields(), ...(si.k === 0 ? sharedFields() : [])];
       return `<div class="spc" data-s="${s}"><h4>Slide ${s + 1} <small>${LANGS[si.lang]} · page ${si.k + 1}</small><em hidden>à traduire</em></h4>` +
-        fs.map(f => `<label>${flabel(f)}${/title|quote|phrase/.test(f) ? `<textarea data-f="${f}" lang="${si.lang}" rows="${f === 'quote' ? 4 : 2}"></textarea>` : `<input type="text" data-f="${f}" lang="${si.lang}">`}</label>`).join('') + '</div>';
+        (si.k > 0 && si.lang === 'fr' && famOf(S.cat) !== 'declaration' ? `<label>Mise en page (3 propositions)<select data-lay="${si.k}">${Object.keys(LAY2).filter(l => si.k === 1 ? l !== 'conclusion' : true).map(l => `<option value="${l}">${l === 'auto' ? 'Automatique (une mise en page par proposition)' : LAY2[l]}</option>`).join('')}</select></label>` : '') +
+        fs.map(f => `<label>${flabel(f)}${/title|quote|phrase/.test(f) || (si.k > 0 && f === 'sub') ? `<textarea data-f="${f}" lang="${si.lang}" rows="${f === 'quote' || f === 'sub' ? 4 : 2}"></textarea>` : `<input type="text" data-f="${f}" lang="${si.lang}">`}</label>`).join('') + '</div>';
     }).join('');
   }
+  L.querySelectorAll('select[data-lay]').forEach(el => { const v = S.pt[+el.dataset.lay]?.lay || 'auto'; if (el.value !== v) el.value = v; });
   L.querySelectorAll('.spc').forEach(c => {
     const s = +c.dataset.s, si = slideInfo(s);
     c.classList.toggle('cur', s === S.slide); c.querySelector('em').hidden = !needsTr(s);
     c.querySelectorAll('[data-f]').forEach(el => {
       const f = el.dataset.f, v = si.lang === 'fr' ? frTx(f, si.k) : trTx(f, si.k, si.lang);
       if (document.activeElement !== el && el.value !== v) el.value = v;
-      el.placeholder = si.lang !== 'fr' ? 'FR : ' + frTx(f, si.k) : si.k ? `Texte de la page ${si.k + 1}` : '';
+      el.placeholder = si.lang !== 'fr' ? 'FR : ' + frTx(f, si.k) : si.k ? (f === 'sub' ? 'Une idée par ligne. Pour une frise : « 1918 — Bataille de Sardarapat »' : `Texte de la page ${si.k + 1}`) : '';
     });
   });
 }
+$('spList').addEventListener('change', e => { const el = e.target.closest('select[data-lay]'); if (!el) return; const k = +el.dataset.lay; S.pt[k] ||= {}; if (el.value === 'auto') delete S.pt[k].lay; else S.pt[k].lay = el.value; saveTexts(); render(); });
 $('spList').addEventListener('input', e => { const el = e.target.closest('[data-f]'); if (el) setTx(el.dataset.f, +el.closest('.spc').dataset.s, el.value); });
 $('spList').addEventListener('focusin', e => { const c = e.target.closest('.spc'); if (c && +c.dataset.s !== S.slide){ S.slide = +c.dataset.s; render(); } });
 $('spList').addEventListener('click', e => { const c = e.target.closest('.spc'); if (c && +c.dataset.s !== S.slide){ S.slide = +c.dataset.s; render(); } });
