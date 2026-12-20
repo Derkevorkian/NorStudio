@@ -280,6 +280,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 .spc h4{margin:0 0 4px;font:400 20px Anton,"Noto Sans Armenian",Impact,sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spc h4 small{font:600 12px Archivo,sans-serif;color:var(--mute)}
 .spc h4 em{font:600 12px Archivo,sans-serif;font-style:normal;background:var(--y);color:#000;padding:1px 6px;border-radius:3px}
+.sppic{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}.sppic button{min-height:36px;padding:0 10px;font-size:13px}.sppv{width:44px;height:55px;border-radius:4px;background:#222 center/cover;color:#bbb;font:600 11px Archivo,sans-serif;display:grid;place-items:center;flex:none}
 .spc.cur{border:2px solid var(--ink);box-shadow:inset 0 -4px 0 var(--y)}
 .spc label{margin-top:8px;font-size:13px}
 .spc textarea,.spc input{font-size:14px}
@@ -627,7 +628,8 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
     <p class="hint">Cliquez un élément pour le sélectionner, glissez-le pour le déplacer, tirez ses poignées (coins et côtés) pour le redimensionner. Photos : le cadre change de taille, l’image le remplit toujours. Badge, titre et sous-titre se déplacent en bloc ; recliquez sur une ligne pour la régler seule. Flèches du clavier : déplacement fin. Poignées et cadres n’apparaissent pas sur l’image téléchargée.</p>
    </div>
    <div class="edctl">
-    <div id="edLayWrap" hidden><label>Mise en page de cette slide (ce visuel)</label><div class="seg" id="edLay"></div></div>
+    <div id="edLayWrap" hidden><label>Mise en page de cette slide (ce visuel)</label><div class="seg" id="edLay"></div>
+     <div class="nudge" style="margin-top:8px"><button type="button" id="edPic">Changer la photo de cette slide</button><button type="button" id="edPicAuto">Photo automatique</button></div></div>
     <label>Élément à modifier</label>
     <div class="seg" id="edRole"></div>
     <div id="edTextWrap">
@@ -698,6 +700,8 @@ const store = {
 /* mode 'auto' : 3 proposals, each its own photo ; mode 'manual' : one layout (S.layout) with the user's own photo (S.manual) */
 const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null}, fx:new Set(), slide:0, tone:'nors', edits:{}, pages:1, lang:'', fmt:'post', safe:false, pt:[null, {}, {}], tr:{en:[{}, {}, {}], hy:[{}, {}, {}]} };
 let CUR = null; // photo being drawn
+S.slidePics = {};
+const slidePic = i => SL.k > 0 ? (S.slidePics[SL.k + '|' + i] || S.slidePics[SL.k] || null) : null;
 const hasPhoto = () => S.mode === 'manual' && S.cat !== 'perso' ? !!S.manual : S.slots.some(Boolean);
 const PRESET = (() => { try { return JSON.parse($('nors-preset').textContent); } catch { return null; } })();
 const prefs = store.get('nors.prefs') || PRESET?.prefs || {};
@@ -1761,7 +1765,7 @@ function drawCard(i, ctx, slide){
     slots = order.map(k => S.slots[k]).filter(s => s && !seen.has(s.key) && seen.add(s.key));
     PHOTOS = slots.map(s => s.img); SAME = false;
     if (SL.k > 0){
-      const pp = (S.pagePics || [])[(i + SL.k - 1) % Math.max(1, (S.pagePics || []).length)];
+      const pp = slidePic(i) || (S.pagePics || [])[(i + SL.k - 1) % Math.max(1, (S.pagePics || []).length)];
       if (pp){ slots = [pp, ...slots]; PHOTOS = slots.map(s => s.img); }
       else { const s2 = slots[SL.k]; SAME = !s2; if (s2) slots = [s2, ...slots.filter(x => x !== s2)]; }
     }
@@ -1771,7 +1775,7 @@ function drawCard(i, ctx, slide){
     if (SL.k > 0){
       /* page 2 and 3: the next photos of the search (proposal i: photos i, i+1, i+2); only one photo: a closer crop of it */
       const seen = new Set(), cand = [base, S.slots[(i + 1) % 3], S.slots[(i + 2) % 3], ...S.slots].filter(s => s && !seen.has(s.key) && seen.add(s.key));
-      const pp = (S.pagePics || [])[(i + SL.k - 1) % Math.max(1, (S.pagePics || []).length)];
+      const pp = slidePic(i) || (S.pagePics || [])[(i + SL.k - 1) % Math.max(1, (S.pagePics || []).length)];
       slots = [pp || cand[SL.k] || base]; SAME = !pp && !cand[SL.k];
     }
   }
@@ -1995,6 +1999,7 @@ function paintSlots(){
   paintGalleries();
 }
 function setSlot(i, o, fillEmpty){
+  if (typeof i === 'string'){ if (o) S.slidePics[i] = o; else delete S.slidePics[i]; render(); if (EDI != null) paintEditor(); return; }
   if (S.mode === 'manual' && i !== 3 && S.cat !== 'perso'){ S.manual = o; preview($('dz-photo'), o?.prev); render(); return; }
   if (S.cat === 'perso') fillEmpty = false;
   if (i === 3) S.thumb = o;
@@ -2015,7 +2020,7 @@ function loadRemote(url){
 async function useFile(f, slot){
   if (!f || !f.type.startsWith('image/')) return;
   const url = URL.createObjectURL(f);
-  try { const img = await loadImg(url); setSlot(slot, {img, prev:url, credit:null, key:url}, slot !== 3 && !hasPhoto()); toast(slot === 3 ? 'Vignette ajoutée' : S.mode === 'manual' ? 'Photo importée' : 'Photo placée dans la proposition ' + (slot + 1)); }
+  try { const img = await loadImg(url); setSlot(slot, {img, prev:url, credit:null, key:url}, slot !== 3 && !hasPhoto()); toast(typeof slot === 'string' ? 'Photo placée sur la slide ' + (+slot.split('|')[0] + 1) : slot === 3 ? 'Vignette ajoutée' : S.mode === 'manual' ? 'Photo importée' : 'Photo placée dans la proposition ' + (slot + 1)); }
   catch { toast('Photo illisible'); }
 }
 async function useUrl(url, slot){
@@ -2205,7 +2210,9 @@ $('gallery').addEventListener('click', async e => {
 
 /* ---------- per-proposal: change / next photo, credit ---------- */
 function openPicker(i){
-  S.picking = i; $('pickTitle').textContent = 'Changer la photo · Proposition ' + (i + 1);
+  S.picking = i;
+  const [k, p] = String(i).split('|');
+  $('pickTitle').textContent = typeof i === 'string' ? 'Photo de la slide ' + (+k + 1) + (p != null ? ' · proposition ' + (+p + 1) : ' · les 3 propositions') : 'Changer la photo · Proposition ' + (i + 1);
   $('pickQ').value = S.query || $('q').value; showMsg($('pickMsg'), S.results.length ? '' : 'Lancez une recherche ou choisissez une photo de votre ordinateur. Vous pouvez aussi coller une image (Ctrl+V).');
   paintGalleries(); $('picker').classList.add('show');
 }
@@ -2364,7 +2371,9 @@ function paintEditor(){
   $('edTwin').textContent = S.fmt === 'story' ? 'Revenir au Post lié (4:5)' : 'Créer la Story liée (9:16)';
   $('edCar').hidden = !multi; $('edN').textContent = `Slide ${S.slide + 1} / ${n}`;
   const lw = $('edLayWrap'), si = slideInfo(S.slide), showLay = S.fmt !== 'story' && si.k > 0 && famOf(S.cat) !== 'declaration';
-  lw.hidden = !showLay;
+  lw.hidden = !(si.k > 0);
+  $('edLay').hidden = $('edLay').previousElementSibling.hidden = !showLay;
+  $('edPicAuto').disabled = !S.slidePics[si.k + '|' + EDI];
   if (showLay){
     const cur = ED0lay(EDI, si.k), auto = 'Auto (' + LAY2[pickLayFor(EDI)] + ')';
     $('edLay').innerHTML = Object.keys(LAY2).filter(l => si.k === 1 ? l !== 'conclusion' : true).map(l => `<button type="button" data-l="${l}" aria-pressed="${l === cur}">${l === 'auto' ? auto : LAY2[l]}</button>`).join('');
@@ -2448,6 +2457,8 @@ function pickLayFor(i){
   try { drawCard(i, document.createElement('canvas').getContext('2d'), S.slide); return LAST_LAY; }
   finally { if (keep) st.lay = keep; }
 }
+$('edPic').addEventListener('click', () => openPicker(slideInfo(S.slide).k + '|' + EDI));
+$('edPicAuto').addEventListener('click', () => { delete S.slidePics[slideInfo(S.slide).k + '|' + EDI]; render(); paintEditor(); });
 $('edLay').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const st = edStore(EDI, 'lay');
@@ -2890,7 +2901,7 @@ async function generateFromEvent(ev){
   S.ev = ev; S.evQ = q;
   $('q').value = q;
   S.pt = [null, {}, {}]; S.tr = {en:[{}, {}, {}], hy:[{}, {}, {}]}; S.slide = 0; S.edits = {}; draftId = null; saveTexts();
-  S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.query = null; S.results = []; S.pagePics = []; S.active = 0;
+  S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.query = null; S.results = []; S.pagePics = []; S.slidePics = {}; S.active = 0;
   paintSlots(); render();
   scrollTo({top:0, behavior:'auto'});
   toast(ev.c === 'citation' && !ev.p ? 'Ajoutez le texte de la citation dans « Le post »' : 'Recherche de photos : ' + q);
@@ -3391,10 +3402,12 @@ function paintPages(){
     L.innerHTML = Array.from({length:n}, (_, s) => {
       const si = slideInfo(s), fs = [...ownFields(), ...(si.k === 0 ? sharedFields() : [])];
       return `<div class="spc" data-s="${s}"><h4>Slide ${s + 1} <small>${LANGS[si.lang]} · page ${si.k + 1}</small><em hidden>à traduire</em></h4>` +
+        (si.k > 0 && si.lang === 'fr' ? `<div class="sppic"><span class="sppv" data-pv="${si.k}"></span><button type="button" data-pick="${si.k}">Changer la photo de cette slide</button><button type="button" data-auto="${si.k}">Photo automatique</button></div>` : '') +
         (si.k > 0 && si.lang === 'fr' && famOf(S.cat) !== 'declaration' ? `<label>Mise en page (3 propositions)<select data-lay="${si.k}">${Object.keys(LAY2).filter(l => si.k === 1 ? l !== 'conclusion' : true).map(l => `<option value="${l}">${l === 'auto' ? 'Automatique (une mise en page par proposition)' : LAY2[l]}</option>`).join('')}</select></label>` : '') +
         fs.map(f => `<label>${flabel(f)}${/title|quote|phrase/.test(f) || (si.k > 0 && f === 'sub') ? `<textarea data-f="${f}" lang="${si.lang}" rows="${f === 'quote' || f === 'sub' ? 4 : 2}"></textarea>` : `<input type="text" data-f="${f}" lang="${si.lang}">`}</label>`).join('') + '</div>';
     }).join('');
   }
+  L.querySelectorAll('.sppv').forEach(el => { const o = S.slidePics[el.dataset.pv]; el.style.backgroundImage = o ? cssUrl(o.prev) : ''; el.textContent = o ? '' : 'auto'; el.nextElementSibling.nextElementSibling.disabled = !o; });
   L.querySelectorAll('select[data-lay]').forEach(el => { const v = S.pt[+el.dataset.lay]?.lay || 'auto'; if (el.value !== v) el.value = v; });
   L.querySelectorAll('.spc').forEach(c => {
     const s = +c.dataset.s, si = slideInfo(s);
@@ -3406,6 +3419,11 @@ function paintPages(){
     });
   });
 }
+$('spList').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick],[data-auto]'); if (!b) return;
+  if (b.dataset.pick) openPicker(b.dataset.pick);
+  else { delete S.slidePics[b.dataset.auto]; for (const k in S.slidePics) if (k.startsWith(b.dataset.auto + '|')) delete S.slidePics[k]; render(); toast('Photo automatique remise'); }
+});
 $('spList').addEventListener('change', e => { const el = e.target.closest('select[data-lay]'); if (!el) return; const k = +el.dataset.lay; S.pt[k] ||= {}; if (el.value === 'auto') delete S.pt[k].lay; else S.pt[k].lay = el.value; saveTexts(); render(); });
 $('spList').addEventListener('input', e => { const el = e.target.closest('[data-f]'); if (el) setTx(el.dataset.f, +el.closest('.spc').dataset.s, el.value); });
 $('spList').addEventListener('focusin', e => { const c = e.target.closest('.spc'); if (c && +c.dataset.s !== S.slide){ S.slide = +c.dataset.s; render(); } });
