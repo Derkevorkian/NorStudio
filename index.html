@@ -104,7 +104,7 @@ input[type=range]{width:100%;accent-color:#000;height:28px}
 .prop .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .prop .acts .dl{grid-column:1/-1}
 .modal .pick{max-width:720px;max-height:92vh;overflow:auto}
-.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:#000;padding:0 20px;border-bottom:1px solid #222}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#000;padding:0 20px;border-bottom:1px solid #222}
 .modes button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:transparent;color:#bdbdb5;border:0;border-radius:0;padding:12px 16px 14px;min-height:60px;text-align:start;border-bottom:5px solid transparent}
 .modes button b{font:400 22px Anton,"Noto Sans Armenian",Impact,sans-serif;color:#fff;letter-spacing:.3px}
 .modes button small{font-size:13px}
@@ -112,7 +112,27 @@ input[type=range]{width:100%;accent-color:#000;height:28px}
 .modes button[aria-pressed=true] b{color:var(--y)}
 .modes button:hover{border-color:#555}
 @media(max-width:600px){.modes{padding:0}.modes button small{display:none}}
-body[data-mode=manual] .auto-only,body[data-mode=auto] .manual-only{display:none!important}
+body[data-mode=manual] .auto-only,body[data-mode=auto] .manual-only,body[data-mode=cal] .manual-only{display:none!important}
+body[data-mode=cal] main>aside,body[data-mode=cal] main>section:not(#calTab),body:not([data-mode=cal]) #calTab{display:none!important}
+#calTab{grid-column:1/-1;display:flex;flex-direction:column;gap:18px;min-width:0}
+.mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mhead h2{margin:0 0 4px;flex:1 1 100%;order:-1;font-size:34px;text-transform:capitalize}
+.mhead #mToday{margin-inline:auto}
+.mlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 10px}
+.mlegend span{display:inline-flex;align-items:center;gap:6px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.mgrid .dow{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:6px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel)}
+.mday{min-height:118px;padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px;min-width:0;background:#fff}
+.mday.out{background:#f4f4f0}.mday.out .dn{opacity:.4}
+.mday .dn{font-weight:700;font-size:13px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.mday.today .dn{background:#000;color:var(--y)}
+.mchip{display:block;width:100%;min-height:0;padding:3px 6px;border-radius:5px;border:0;border-left:5px solid #9a9a94;background:#efefea;color:#111;font-size:12px;font-weight:600;line-height:1.25;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mchip.doing{border-left-color:var(--y);background:#fffbc2}.mchip.done{border-left-color:#1f9d55;background:#e3f4ea;color:#335}
+.mchip:hover,.mchip[aria-pressed=true]{outline:2px solid #000}
+.mdetail{border:2px solid #000;border-radius:12px;padding:16px;margin-top:14px;display:grid;gap:8px}
+.mdetail h3{margin:0;font-size:26px}
+.mdetail .row{gap:8px}
+@media(max-width:800px){.mday{min-height:74px;padding:3px}.mchip{font-size:10.5px;padding:2px 4px;border-left-width:3px}.mgrid .dow{padding:4px;font-size:10px}.mhead h2{font-size:26px}}
 body[data-mode=manual] .grid{grid-template-columns:minmax(0,560px)}
 .prop[hidden]{display:none}
 body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none}
@@ -271,8 +291,9 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 </claude-header>
 
 <nav class="modes" id="modes" aria-label="Mode de création">
- <button type="button" data-mode="auto"><b>Génération automatique</b><small>Calendrier ou sujet · photos Wikimedia · 3 propositions</small></button>
- <button type="button" data-mode="manual"><b>Mode manuel</b><small>Votre texte · votre photo · aperçu en direct</small></button>
+ <button type="button" data-mode="auto"><b>Automatique</b><small>Sujet · style · photos Wikimedia · 3 propositions</small></button>
+ <button type="button" data-mode="manual"><b>Manuel</b><small>Votre texte · votre photo · aperçu en direct</small></button>
+ <button type="button" data-mode="cal"><b>Calendrier</b><small>Vue du mois · tableau des dates · statuts</small></button>
 </nav>
 
 <main>
@@ -440,57 +461,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 </aside>
 
 <section>
- <details class="card auto-only" id="calCard" open style="margin-bottom:18px">
-  <summary><h2 style="font-size:30px">Calendrier éditorial arménien</h2><span class="calcount" id="calCount"></span></summary>
-  <div class="caltools">
-   <div class="seg" id="calFilter">
-    <button type="button" data-f="week">7 jours</button><button type="button" data-f="month">30 jours</button><button type="button" data-f="all">Toute l'année</button>
-   </div>
-   <input type="text" id="calSearch" placeholder="Filtrer (ex : Aznavour, génocide)" aria-label="Filtrer le calendrier">
-  </div>
-  <div class="ststrip">
-   <div class="seg" id="stFilter" aria-label="Filtrer par statut">
-    <button type="button" data-st="">Tous</button><button type="button" data-st="todo"><i class="dot todo"></i>À faire</button><button type="button" data-st="doing"><i class="dot doing"></i>En cours</button><button type="button" data-st="done"><i class="dot done"></i>Publié</button>
-   </div>
-   <button type="button" id="todoWeek" class="primary">À faire cette semaine</button>
-  </div>
-  <div class="row calbtns">
-   <button type="button" id="calAddBtn">Ajouter une date</button>
-   <button type="button" id="calImpBtn">Importer (.ics, texte)</button>
-   <button type="button" id="calClean">Nettoyer / Re-formater</button>
-   <button type="button" id="calIcs">Exporter .ics</button>
-   <button type="button" id="calJson">Exporter .json</button>
-   <button type="button" id="calCsv">Exporter .csv</button>
-  </div>
 
-  <form class="calpanel" id="calForm" hidden>
-   <h3 id="calFormTitle">Ajouter une date / commémoration</h3>
-   <div class="fgrid">
-    <label>Date<input type="date" id="evDate" required></label>
-    <label>Catégorie<select id="evCat"><option value="commem">Commémoration</option><option value="info">Actualité, histoire</option><option value="perso">Portrait</option><option value="declaration">Déclaration forte</option><option value="citation">Citation</option><option value="sport">Sport</option><option value="breaking">Breaking news</option></select></label>
-    <label class="wide">Titre (dans la liste)<input type="text" id="evTitle" required placeholder="Mort de Komitas"></label>
-    <label class="wide">Texte du visuel<input type="text" id="evPhrase" placeholder="Hommage à Komitas  ·  {ans} = nombre d'années"></label>
-    <label class="wide">Contexte<input type="text" id="evCtx" placeholder="Prêtre, compositeur, musicologue"></label>
-    <label>Dates affichées<input type="text" id="evDates" placeholder="1869 – 1935"></label>
-    <label>Mot-clé photo<input type="text" id="evPhoto" placeholder="Komitas"></label>
-   </div>
-   <label class="check"><input type="checkbox" id="evRec" checked> Revient chaque année</label>
-   <div class="row" style="margin-top:12px"><button type="submit" class="primary">Enregistrer</button><button type="button" id="calFormCancel">Annuler</button></div>
-  </form>
-
-  <div class="calpanel" id="calImp" hidden>
-   <h3>Importer depuis Google Agenda ou une liste</h3>
-   <p class="hint">Dans Google Agenda : Paramètres → votre agenda → « Exporter l'agenda » (fichier .ics). Vous pouvez aussi coller le contenu d'un .ics, ou une liste texte, une ligne par date : <code>24/04 ; Commémoration ; Génocide arménien ; 24 avril 1915</code></p>
-   <div class="drop" style="min-height:56px;margin-top:10px"><input type="file" accept=".ics,.json,.csv,.txt,text/calendar,text/plain,text/csv,application/json" id="calFile" aria-label="Importer un fichier .ics, .csv ou .txt"><span>Choisir un fichier .ics, .csv ou .txt</span></div>
-   <form class="row" id="calUrlForm" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="calUrl" placeholder="URL d'un flux .ics" style="flex:1"><button type="submit" style="flex:none">Lire l'URL</button></form>
-   <textarea id="calText" rows="4" style="margin-top:8px" placeholder="Collez ici le contenu .ics ou votre liste de dates"></textarea>
-   <div class="row" style="margin-top:8px"><button type="button" id="calParse" class="primary">Ajouter au calendrier</button><button type="button" id="calReset">Remettre les dates par défaut</button></div>
-   <p class="netmsg" id="calMsg" hidden></p>
-  </div>
-
-  <div class="cal" id="calList"></div>
-  <p class="hint">Calendrier éditorial validé F.R.A. Nor Seround : 89 dates (histoire, mémoire, politique, littérature, culture), environ 2 posts par semaine. Chaque date a son style, ses mots-clés photo en français, anglais et arménien, et son statut. « Générer visuels + textes » lance les 3 propositions et la description Instagram. Exportez en .ics pour Google Agenda, ou en .json pour sauvegarder et réimporter ce calendrier tel quel.</p>
- </details>
 
  <div class="fmtbar" id="fmtSeg" role="group" aria-label="Format">
   <button type="button" data-fmt="post">Post Feed (4:5)<small>1080 × 1350 · format principal, fil Instagram</small></button>
@@ -563,6 +534,70 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   </div>
   <p class="hint" id="capCount"></p>
  </section>
+</section>
+<section id="calTab" aria-label="Calendrier éditorial">
+ <div class="card">
+  <div class="mhead">
+   <button type="button" id="mPrev" aria-label="Mois précédent">← Mois précédent</button>
+   <h2 id="mTitle"></h2>
+   <button type="button" id="mToday">Aujourd’hui</button>
+   <button type="button" id="mNext" aria-label="Mois suivant">Mois suivant →</button>
+  </div>
+  <div class="mlegend"><span><i class="dot todo"></i>À faire</span><span><i class="dot doing"></i>En cours</span><span><i class="dot done"></i>Publié</span><span>Cliquez un événement pour ses détails et « Générer ce post ».</span></div>
+  <div class="mgrid" id="mGrid"></div>
+  <div class="mdetail" id="mDetail" hidden></div>
+ </div>
+ <details class="card" id="calCard" open>
+  <summary><h2 style="font-size:30px">Tableau des dates</h2><span class="calcount" id="calCount"></span></summary>
+  <div class="caltools">
+   <div class="seg" id="calFilter">
+    <button type="button" data-f="week">7 jours</button><button type="button" data-f="month">30 jours</button><button type="button" data-f="all">Toute l'année</button>
+   </div>
+   <input type="text" id="calSearch" placeholder="Filtrer (ex : Aznavour, génocide)" aria-label="Filtrer le calendrier">
+  </div>
+  <div class="ststrip">
+   <div class="seg" id="stFilter" aria-label="Filtrer par statut">
+    <button type="button" data-st="">Tous</button><button type="button" data-st="todo"><i class="dot todo"></i>À faire</button><button type="button" data-st="doing"><i class="dot doing"></i>En cours</button><button type="button" data-st="done"><i class="dot done"></i>Publié</button>
+   </div>
+   <button type="button" id="todoWeek" class="primary">À faire cette semaine</button>
+  </div>
+  <div class="row calbtns">
+   <button type="button" id="calAddBtn">Ajouter une date</button>
+   <button type="button" id="calImpBtn">Importer (.ics, texte)</button>
+   <button type="button" id="calClean">Nettoyer / Re-formater</button>
+   <button type="button" id="calIcs">Exporter .ics</button>
+   <button type="button" id="calJson">Exporter .json</button>
+   <button type="button" id="calCsv">Exporter .csv</button>
+  </div>
+
+  <form class="calpanel" id="calForm" hidden>
+   <h3 id="calFormTitle">Ajouter une date / commémoration</h3>
+   <div class="fgrid">
+    <label>Date<input type="date" id="evDate" required></label>
+    <label>Catégorie<select id="evCat"><option value="commem">Commémoration</option><option value="info">Actualité, histoire</option><option value="perso">Portrait</option><option value="declaration">Déclaration forte</option><option value="citation">Citation</option><option value="sport">Sport</option><option value="breaking">Breaking news</option></select></label>
+    <label class="wide">Titre (dans la liste)<input type="text" id="evTitle" required placeholder="Mort de Komitas"></label>
+    <label class="wide">Texte du visuel<input type="text" id="evPhrase" placeholder="Hommage à Komitas  ·  {ans} = nombre d'années"></label>
+    <label class="wide">Contexte<input type="text" id="evCtx" placeholder="Prêtre, compositeur, musicologue"></label>
+    <label>Dates affichées<input type="text" id="evDates" placeholder="1869 – 1935"></label>
+    <label>Mot-clé photo<input type="text" id="evPhoto" placeholder="Komitas"></label>
+   </div>
+   <label class="check"><input type="checkbox" id="evRec" checked> Revient chaque année</label>
+   <div class="row" style="margin-top:12px"><button type="submit" class="primary">Enregistrer</button><button type="button" id="calFormCancel">Annuler</button></div>
+  </form>
+
+  <div class="calpanel" id="calImp" hidden>
+   <h3>Importer depuis Google Agenda ou une liste</h3>
+   <p class="hint">Dans Google Agenda : Paramètres → votre agenda → « Exporter l'agenda » (fichier .ics). Vous pouvez aussi coller le contenu d'un .ics, ou une liste texte, une ligne par date : <code>24/04 ; Commémoration ; Génocide arménien ; 24 avril 1915</code></p>
+   <div class="drop" style="min-height:56px;margin-top:10px"><input type="file" accept=".ics,.json,.csv,.txt,text/calendar,text/plain,text/csv,application/json" id="calFile" aria-label="Importer un fichier .ics, .csv ou .txt"><span>Choisir un fichier .ics, .csv ou .txt</span></div>
+   <form class="row" id="calUrlForm" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="calUrl" placeholder="URL d'un flux .ics" style="flex:1"><button type="submit" style="flex:none">Lire l'URL</button></form>
+   <textarea id="calText" rows="4" style="margin-top:8px" placeholder="Collez ici le contenu .ics ou votre liste de dates"></textarea>
+   <div class="row" style="margin-top:8px"><button type="button" id="calParse" class="primary">Ajouter au calendrier</button><button type="button" id="calReset">Remettre les dates par défaut</button></div>
+   <p class="netmsg" id="calMsg" hidden></p>
+  </div>
+
+  <div class="cal" id="calList"></div>
+  <p class="hint">Calendrier éditorial validé F.R.A. Nor Seround : 89 dates (histoire, mémoire, politique, littérature, culture), environ 2 posts par semaine. Chaque date a son style, ses mots-clés photo en français, anglais et arménien, et son statut. « Générer visuels + textes » lance les 3 propositions et la description Instagram. Exportez en .ics pour Google Agenda, ou en .json pour sauvegarder et réimporter ce calendrier tel quel.</p>
+ </details>
 </section>
 </main>
 
@@ -1548,7 +1583,8 @@ function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(async 
 }); }
 
 function setMode(m){
-  S.mode = m === 'manual' ? 'manual' : 'auto';
+  S.mode = m === 'manual' || m === 'cal' ? m : 'auto';
+  if (S.mode === 'cal') paintCal();
   document.body.dataset.mode = S.mode;
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
   $('postTitle').textContent = S.mode === 'manual' ? 'Votre post sur-mesure' : 'Le post';
@@ -1573,7 +1609,9 @@ var TGRP = {title:'title', sub:'title', quote:'quote', bio:'quote', phrase:'comm
 var GRP_F = {title:['title', 'sub'], quote:['quote', 'bio'], commem:['phrase', 'dates']};
 var grpOf = c => c === 'commem' ? 'commem' : c === 'citation' || c === 'declaration' ? 'quote' : 'title';
 var TXT_FRESH = new Set(['title', 'quote', 'commem']);
-function markFresh(f){ const g = TGRP[f]; if (g) TXT_FRESH = new Set([g]); }
+/* any change to the text of one style is copied at once into the fields of every other style,
+   so all styles and all slides always show the same current post */
+function markFresh(f){ const g = TGRP[f]; if (!g) return; TXT_FRESH = new Set([g]); for (const to of Object.keys(GRP_F)) carryText(to); }
 function carryText(to){
   if (TXT_FRESH.has(to) || !TXT_FRESH.size) return;
   const from = [...TXT_FRESH][0], [fm, fs] = GRP_F[from], [tm, ts] = GRP_F[to];
@@ -1581,7 +1619,10 @@ function carryText(to){
   const mv = (get, set, first) => {
     const m = get(fm), s = get(fs);
     if (m != null && (m !== '' || first)) set(tm, from === 'quote' ? unq(m) : m);
-    if (s != null) set(ts, to === 'commem' && first && S.ev?.dt ? S.ev.dt : s);
+    if (s == null) return;
+    if (first && to === 'commem'){ const cur = get(ts); set(ts, cur && s.includes(cur) ? cur : S.ev?.dt && s.includes(S.ev.dt) ? S.ev.dt : s); }
+    else if (first && from === 'commem'){ const cur = get(ts); set(ts, cur && s && cur.includes(s) ? cur : s); }
+    else set(ts, s);
   };
   mv(id => $(id).value, (id, v) => { $(id).value = v; }, true);
   for (const k of [1, 2]) if (S.pt[k]) mv(id => S.pt[k][id], (id, v) => { S.pt[k][id] = v; });
@@ -2375,7 +2416,63 @@ function nextDate(ev){
   if (x < t) x = new Date(t.getFullYear() + 1, m - 1, d);
   return x;
 }
+/* month view (Google Calendar style): events placed on their day, coloured by status */
+let MONTH = (() => { const d = today0(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), MSEL = null;
+function evOnDay(ev, y, m, d){
+  if (!ev.md) return false;
+  const [em, ed] = ev.md.split('-').map(Number);
+  if (em !== m + 1 || ed !== d) return false;
+  return ev.rec !== false || !ev.y || ev.y === y;
+}
+function paintMonth(){
+  const g = $('mGrid'); if (!g) return;
+  const y = MONTH.getFullYear(), m = MONTH.getMonth(), t = today0();
+  $('mTitle').textContent = MONTHS[m] + ' ' + y;
+  g.textContent = '';
+  for (const d of ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']){ const h = document.createElement('div'); h.className = 'dow'; h.textContent = d; g.append(h); }
+  const first = new Date(y, m, 1), start = new Date(y, m, 1 - ((first.getDay() + 6) % 7));
+  const weeks = Math.ceil((((first.getDay() + 6) % 7) + new Date(y, m + 1, 0).getDate()) / 7);
+  for (let n = 0; n < weeks * 7; n++){
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + n);
+    const c = document.createElement('div'); c.className = 'mday';
+    if (day.getMonth() !== m) c.classList.add('out');
+    if (day.getTime() === t.getTime()) c.classList.add('today');
+    const dn = document.createElement('span'); dn.className = 'dn'; dn.textContent = day.getDate(); c.append(dn);
+    for (const ev of EV.filter(e => evOnDay(e, day.getFullYear(), day.getMonth(), day.getDate()))){
+      const st = stOf(ev), b = document.createElement('button'); b.type = 'button'; b.className = 'mchip ' + st; b.dataset.id = ev.id;
+      b.textContent = ev.t; b.title = ev.t + ' · ' + ST[st] + ' · ' + (CAT_NAME[ev.c] || ''); b.setAttribute('aria-pressed', MSEL === ev.id);
+      c.append(b);
+    }
+    g.append(c);
+  }
+  paintDetail();
+}
+function paintDetail(){
+  const box = $('mDetail'), ev = EV.find(e => e.id === MSEL);
+  box.hidden = !ev; box.textContent = ''; if (!ev) return;
+  const nd = nextDate(ev), st = stOf(ev);
+  const h = document.createElement('h3'); h.textContent = ev.t;
+  const meta = document.createElement('p'); meta.className = 'hint'; meta.style.margin = '0';
+  meta.textContent = [nd ? nd.getDate() + ' ' + MONTHS[nd.getMonth()] : '', CAT_NAME[ev.c], ev.dt].filter(Boolean).join(' · ');
+  const p = document.createElement('p'); p.style.margin = '0'; p.textContent = [ev.p && ev.p.replace(/\{ans\}/g, ev.y ? today0().getFullYear() - ev.y : ''), ev.x].filter(Boolean).join(' — ');
+  const row = document.createElement('div'); row.className = 'row';
+  const mk = (cls, label, extra = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = cls + extra; b.dataset.id = ev.id; b.textContent = label; return b; };
+  row.append(mk('gen', 'Générer ce post', ' primary'), mk('stb ' + st, 'Statut : ' + ST[st]), mk('edit', 'Modifier'));
+  box.append(h, meta, p, row);
+}
+$('mPrev').addEventListener('click', () => { MONTH = new Date(MONTH.getFullYear(), MONTH.getMonth() - 1, 1); paintMonth(); });
+$('mNext').addEventListener('click', () => { MONTH = new Date(MONTH.getFullYear(), MONTH.getMonth() + 1, 1); paintMonth(); });
+$('mToday').addEventListener('click', () => { const d = today0(); MONTH = new Date(d.getFullYear(), d.getMonth(), 1); paintMonth(); });
+$('mGrid').addEventListener('click', e => { const b = e.target.closest('.mchip'); if (!b) return; MSEL = MSEL === b.dataset.id ? null : b.dataset.id; paintMonth(); if (MSEL) $('mDetail').scrollIntoView({block:'nearest'}); });
+$('mDetail').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ev = EV.find(x => x.id === b.dataset.id); if (!ev) return;
+  if (b.classList.contains('stb')){ setSt(ev, ST_NEXT[stOf(ev)]); paintCal(); toast(ev.t + ' : ' + ST[stOf(ev)]); return; }
+  if (b.classList.contains('gen')){ if (stOf(ev) === 'todo'){ setSt(ev, 'doing'); paintCal(); } return generateFromEvent(ev); }
+  if (b.classList.contains('edit')){ openForm(ev); $('calForm').scrollIntoView({block:'start'}); }
+});
 function paintCal(){
+  paintMonth();
   const list = $('calList'), q = norm($('calSearch').value), t = today0();
   document.querySelectorAll('#calFilter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === calFilter));
   document.querySelectorAll('#stFilter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === stFilter));
@@ -2416,7 +2513,7 @@ function paintCal(){
     const st = stOf(ev), sb = document.createElement('button'); sb.type = 'button'; sb.className = 'stb ' + st; sb.dataset.id = ev.id;
     sb.textContent = ST[st]; sb.title = 'Statut (cliquer pour passer à « ' + ST[ST_NEXT[st]] + ' »)'; sb.setAttribute('aria-label', 'Statut : ' + ST[st] + '. Cliquer pour passer à ' + ST[ST_NEXT[st]]);
     row.classList.add('st-' + st); a.append(sb);
-    for (const [cls, label] of [['gen','Générer visuels + textes'], ['edit','Modifier'], ['del','Supprimer']]){
+    for (const [cls, label] of [['gen','Générer ce post'], ['edit','Modifier'], ['del','Supprimer']]){
       const bt = document.createElement('button'); bt.type = 'button'; bt.className = cls; bt.dataset.id = ev.id; bt.textContent = label; a.append(bt);
     }
     row.append(d, mid, a); list.append(row);
@@ -2449,7 +2546,7 @@ async function generateFromEvent(ev){
   S.pt = [null, {}, {}]; S.tr = {en:[{}, {}, {}], hy:[{}, {}, {}]}; S.slide = 0; S.edits = {}; draftId = null; saveTexts();
   S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.query = null; S.results = []; S.active = 0;
   paintSlots(); render();
-  $('resTitle').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  scrollTo({top:0, behavior:'auto'});
   toast(ev.c === 'citation' && !ev.p ? 'Ajoutez le texte de la citation dans « Le post »' : 'Recherche de photos : ' + q);
   $('tgSubject').value = q;
   const texts = genTexts(q, ev);
@@ -2889,6 +2986,7 @@ function saveTexts(){ clearTimeout(textsT); textsT = setTimeout(() => store.set(
     if (Array.isArray(T.pt)) S.pt = [null, T.pt[1] || {}, T.pt[2] || {}];
     for (const l of ['en', 'hy']) if (Array.isArray(T.tr?.[l])) S.tr[l] = [0, 1, 2].map(k => T.tr[l][k] || {});
   }
+  markFresh(GRP_F[grpOf(S.cat)][0]);
 }
 document.querySelector('aside').addEventListener('input', e => { if (TXT_IDS.includes(e.target.id)) saveTexts(); });
 function setTx(f, s, v){
