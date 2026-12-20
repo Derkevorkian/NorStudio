@@ -113,6 +113,10 @@ input[type=range]{width:100%;accent-color:#000;height:28px}
 .modes button:hover{border-color:#555}
 @media(max-width:600px){.modes{padding:0}.modes button small{display:none}}
 body[data-mode=manual] .auto-only,body[data-mode=auto] .manual-only,body[data-mode=cal] .manual-only{display:none!important}
+canvas.editable{cursor:grab;touch-action:pan-y pinch-zoom}canvas.editable.grabbing{cursor:grabbing}
+.mini{min-height:32px;padding:0 10px;font-size:12.5px;flex:none}
+.jb{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--y);color:#000;font-size:11.5px;font-weight:800;vertical-align:middle}
+.mchip.soon{box-shadow:inset 0 0 0 2px var(--y)}
 body[data-mode=cal] main>aside,body[data-mode=cal] main>section:not(#calTab),body:not([data-mode=cal]) #calTab{display:none!important}
 #calTab{grid-column:1/-1;display:flex;flex-direction:column;gap:18px;min-width:0}
 .mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -311,7 +315,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
  </details>
 
  <section class="card">
-  <div class="row" style="gap:10px;flex-wrap:nowrap"><span class="step" style="flex:none">2</span><h2 style="flex:1" id="postTitle">Le post</h2></div>
+  <div class="row" style="gap:10px;flex-wrap:nowrap"><span class="step" style="flex:none">2</span><h2 style="flex:1" id="postTitle">Le post</h2><button type="button" id="resetPost" class="mini" title="Remet les textes d’exemple et efface les retouches du post en cours (photos, calendrier et brouillons gardés)">Réinitialiser</button></div>
   <label>Style du post</label>
   <div class="seg styleseg" id="catSeg">
    <button type="button" data-cat="citation" title="Citation courte sur photo">Citation</button>
@@ -469,6 +473,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
  </div>
  <div class="fmtsub">
   <p id="fmtHint"></p>
+  <label class="check" style="margin:0"><input type="checkbox" id="gridChk"> Afficher le carré 1:1 de la grille du profil <small style="color:var(--mute);font-weight:400">(Post 4:5, aperçu seulement)</small></label>
   <label class="check" style="margin:0"><input type="checkbox" id="safeChk"> Afficher les zones de sécurité Instagram <small style="color:var(--mute);font-weight:400">(aperçu seulement)</small></label>
  </div>
  <div class="results-head">
@@ -544,6 +549,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <button type="button" id="mNext" aria-label="Mois suivant">Mois suivant →</button>
   </div>
   <div class="mlegend"><span><i class="dot todo"></i>À faire</span><span><i class="dot doing"></i>En cours</span><span><i class="dot done"></i>Publié</span><span>Cliquez un événement pour ses détails et « Générer ce post ».</span></div>
+  <div class="seg" id="catFilter" aria-label="Filtrer par catégorie" style="margin-bottom:12px"><button type="button" data-c="">Tous</button><button type="button" data-c="commem">Commémoration</button><button type="button" data-c="info">Actu / Histoire</button><button type="button" data-c="perso">Portrait</button><button type="button" data-c="declaration">Analyse</button><button type="button" data-c="citation">Citation</button><button type="button" data-c="sport">Sport</button></div>
   <div class="mgrid" id="mGrid"></div>
   <div class="mdetail" id="mDetail" hidden></div>
  </div>
@@ -591,6 +597,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <div class="drop" style="min-height:56px;margin-top:10px"><input type="file" accept=".ics,.json,.csv,.txt,text/calendar,text/plain,text/csv,application/json" id="calFile" aria-label="Importer un fichier .ics, .csv ou .txt"><span>Choisir un fichier .ics, .csv ou .txt</span></div>
    <form class="row" id="calUrlForm" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="calUrl" placeholder="URL d'un flux .ics" style="flex:1"><button type="submit" style="flex:none">Lire l'URL</button></form>
    <textarea id="calText" rows="4" style="margin-top:8px" placeholder="Collez ici le contenu .ics ou votre liste de dates"></textarea>
+   <div class="seg" id="impMode" aria-label="Mode d’import" style="margin-top:8px"><button type="button" data-m="merge">Fusionner avec les dates existantes</button><button type="button" data-m="replace">Remplacer le calendrier</button></div>
    <div class="row" style="margin-top:8px"><button type="button" id="calParse" class="primary">Ajouter au calendrier</button><button type="button" id="calReset">Remettre les dates par défaut</button></div>
    <p class="netmsg" id="calMsg" hidden></p>
   </div>
@@ -693,6 +700,10 @@ const prefs = store.get('nors.prefs') || PRESET?.prefs || {};
 if (prefs.pos) S.pos = prefs.pos;
 if (prefs.cat) S.cat = prefs.cat;
 if (prefs.mode) S.mode = prefs.mode;
+if (prefs.grid) S.grid = true;
+{ const E = store.get('nors.edits'); if (E && typeof E === 'object' && !Array.isArray(E)) S.edits = E; }
+let editsT = 0, editsLast = '';
+function saveEdits(){ clearTimeout(editsT); editsT = setTimeout(() => { const s = JSON.stringify(S.edits || {}); if (s !== editsLast){ editsLast = s; store.set('nors.edits', S.edits || {}); } }, 500); }
 if (prefs.layout != null) S.layout = prefs.layout;
 if (Array.isArray(prefs.fx)) S.fx = new Set(prefs.fx);
 if (prefs.tone) S.tone = prefs.tone;
@@ -700,7 +711,7 @@ if ([1, 2, 3].includes(prefs.pages)) S.pages = prefs.pages;
 if (prefs.lang in {en:1, hy:1}) S.lang = prefs.lang;
 /* the 4:5 feed post is the main format: the app always opens on it */
 S.safe = !!prefs.safe;
-const savePrefs = () => store.set('nors.prefs', {pos:S.pos, cat:S.cat, mode:S.mode, layout:S.layout, fx:[...S.fx], tone:S.tone, pages:S.pages, lang:S.lang, fmt:S.fmt, safe:S.safe});
+const savePrefs = () => store.set('nors.prefs', {pos:S.pos, cat:S.cat, mode:S.mode, layout:S.layout, fx:[...S.fx], tone:S.tone, pages:S.pages, lang:S.lang, fmt:S.fmt, safe:S.safe, grid:!!S.grid});
 const TAGS = { sport:'SPORTS', info:'INFORMATION', perso:'PORTRAIT', breaking:'URGENT' };
 const SAMPLE = {
   title:"Titre de l'actualité sur deux ou trois lignes serrées",
@@ -714,7 +725,7 @@ for (const k in SAMPLE) $(k).value = SAMPLE[k];
 $('tag').value = TAGS[S.cat] || 'INFORMATION';
 
 let uid = 0;
-const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => { i._id = ++uid; res(i); }; i.onerror = rej; i.src = src; });
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); if (/^https?:/.test(src)){ i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; } i.onload = () => { i._id = ++uid; res(i); }; i.onerror = rej; i.src = src; });
 const readURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
 
 /* ---------- helpers ---------- */
@@ -964,8 +975,10 @@ function fit(ctx, text, o){
   }
   const r = fit0(ctx, text, o); r.role = o.role; return r;
 }
+const HL = '\u200B';   /* marker for *highlighted words* (zero width) */
 function fit0(ctx, text, o){
   const {maxW, maxH = 9999, start, min = 28, gap = .13, maxLines = 7} = o;
+  text = String(text || '').replace(/\*/g, HL);
   let r;
   for (let s = start; s >= min; s -= 2){
     ctx.font = font(s);
@@ -991,8 +1004,9 @@ function drawText(ctx, r, x, top, o = {}){
     const bx = align === 'center' ? x - mw / 2 : align === 'right' ? x - mw : x;
     BOXES[r.role] = {x:bx, y:top, w:mw, h:r.h, gap:r.g / r.size, align};
   }
+  let hl = false;
   r.lines.forEach((l, i) => {
-    const w = ctx.measureText(l).width;
+    const w = ctx.measureText(l.split(HL).join('')).width;
     const lx = align === 'center' ? x - w/2 : align === 'right' ? x - w : x;
     const base = top + r.capH + i * r.step;
     if (band){
@@ -1002,7 +1016,19 @@ function drawText(ctx, r, x, top, o = {}){
     }
     ctx.save();
     if (shadow){ ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = 2; }
-    ctx.fillStyle = color; ctx.fillText(l, lx, base);
+    if (!hl && !l.includes(HL)){ ctx.fillStyle = color; ctx.fillText(l, lx, base); }
+    else {
+      /* highlighted words: yellow text, or a yellow band behind dark text, or white on yellow text */
+      let cx = lx;
+      l.split(HL).forEach((seg, j) => {
+        if (j) hl = !hl;
+        if (!seg) return;
+        const sw = ctx.measureText(seg).width;
+        if (hl && color === BLACK){ ctx.save(); ctx.shadowColor = 'transparent'; ctx.fillStyle = Y; ctx.fillRect(cx - 6, base - r.capH - r.g / 2, sw + 12, r.capH + r.g); ctx.restore(); ctx.fillStyle = BLACK; }
+        else ctx.fillStyle = hl ? (color === Y ? WHITE : Y) : color;
+        ctx.fillText(seg, cx, base); cx += sw;
+      });
+    }
     ctx.restore();
   });
 }
@@ -1079,8 +1105,8 @@ function drawLogo(ctx, def, maxH, adapt){
 const VARS = {
   news:[
     {n:'Classique', d:'Texte aligné à gauche en bas, dégradé noir doux, photo naturelle.', grad:.78, reach:460, ts:112, con:1.03},
-    {n:'Centré', d:'Texte centré et remonté, photo resserrée et plus contrastée, léger flou noir en bas.', grad:.92, reach:620, ts:124, con:1.16, sat:1.05, zoom:1.1, blur:true, align:'center', lift:130},
-    {n:'Bandeau', d:'Bandeau noir plein sous le texte, titre plus grand, logo placé sur la zone la plus calme de la photo.', ts:140, con:1, sat:.92, dy:-.14, band:true, adapt:true}
+    {n:'Bandeau actu', d:'Bandeau noir et filet jaune en haut avec la catégorie, bloc titre structuré en bas avec filet jaune.', lay:'top', ts:104, con:1.06, sat:1.02},
+    {n:'Carte encadrée', d:'Photo assombrie en fond, cadre jaune centré autour du texte.', lay:'card', ts:110, con:1.05, align:'center'}
   ],
   citation:[
     {n:'Dégradé', d:'Citation blanche à gauche sur dégradé noir discret, contexte en jaune.', grad:.82, reach:460, ts:100},
@@ -1126,6 +1152,7 @@ function jitter(v, i){
 function band(ctx, top, color){ vGrad(ctx, top - 90, top, color, 0, 1); }
 
 function renderNews(ctx, v){
+  if (v.lay === 'top' || v.lay === 'card') return renderNewsAlt(ctx, v);
   drawPhoto(ctx, v);
   const pad = 72, maxW = W - pad*2, align = v.align || 'left', x = align === 'center' ? W/2 : pad;
   const sub = fit(ctx, pageTx('sub'), {role:'sub', maxW, maxH:150, start:46, min:30, maxLines:3});
@@ -1145,6 +1172,39 @@ function renderNews(ctx, v){
   drawLogo(ctx, 'color', undefined, v.adapt);
 }
 
+/* B: news banner on top + structured title block; C: card framed by a yellow rule over a darkened photo */
+function renderNewsAlt(ctx, v){
+  const pad = 72, tag = (pageTx('tag') || TAGS[S.cat] || '').trim().toLocaleUpperCase('fr');
+  if (v.lay === 'top'){
+    drawPhoto(ctx, v);
+    const bandH = 200;
+    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, bandH); ctx.fillStyle = Y; ctx.fillRect(0, bandH, W, 12);
+    if (tag) drawTag(ctx, tag, pad, 74, 'left', 50);
+    const maxW = W - pad * 2 - 44;
+    const sub = fit(ctx, pageTx('sub'), {role:'sub', maxW, maxH:150, start:44, min:28, maxLines:3});
+    const title = fit(ctx, up(pageTx('title')), {role:'main', maxW, maxH:430, start:v.ts, min:50, maxLines:5});
+    const top = H - pad - sub.h - (sub.h ? 28 : 0) - title.h - 56;
+    ctx.fillStyle = 'rgba(0,0,0,.9)'; ctx.fillRect(0, top, W, H - top);
+    ctx.fillStyle = Y; ctx.fillRect(pad, top + 56, 12, title.h);
+    drawText(ctx, title, pad + 44, top + 56, {color:WHITE});
+    drawText(ctx, sub, pad + 44, top + 56 + title.h + 28, {color:Y});
+    drawLogo(ctx, 'color', 120);
+    return;
+  }
+  drawPhoto(ctx, {...v, bri:.55});
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+  const m = 96, fy = 250, fh = H - fy - m, maxW = W - m * 2 - 100;
+  ctx.strokeStyle = Y; ctx.lineWidth = 6; ctx.strokeRect(m, fy, W - m * 2, fh);
+  const sub = fit(ctx, pageTx('sub'), {role:'sub', maxW, maxH:150, start:44, min:28, maxLines:3});
+  const title = fit(ctx, up(pageTx('title')), {role:'main', maxW, maxH:fh - 330, start:v.ts, min:48, maxLines:6});
+  const tagH = tag ? 40 * .73 + 24 : 0, total = (tag ? tagH + 40 : 0) + title.h + 34 + 10 + 34 + sub.h;
+  let y = fy + Math.max(50, (fh - total) / 2);
+  if (tag){ drawTag(ctx, tag, W / 2, y, 'center'); y += tagH + 40; }
+  drawText(ctx, title, W / 2, y, {align:'center', color:WHITE}); y += title.h + 34;
+  ctx.fillStyle = Y; ctx.fillRect(W / 2 - 70, y, 140, 10); y += 44;
+  drawText(ctx, sub, W / 2, y, {align:'center', color:Y});
+  drawLogo(ctx, 'color');
+}
 function drawThumb(ctx, b){
   if (!S.thumb) return;
   frameBox(ctx, b, WHITE, 10);
@@ -1458,6 +1518,16 @@ function renderStory(ctx, v, i){
   drawLogo(ctx, commem ? 'black' : 'color');
 }
 /* Instagram safe zones: preview only (grid and editor), never drawn into the downloaded PNG */
+function drawGrid11(ctx){
+  if (S.fmt !== 'post') return;
+  const y0 = (H - W) / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, y0); ctx.fillRect(0, y0 + W, W, H - y0 - W);
+  ctx.setLineDash([22, 14]); ctx.lineWidth = 6; ctx.strokeStyle = Y; ctx.strokeRect(3, y0, W - 6, W);
+  ctx.setLineDash([]); ctx.font = '600 30px Archivo, sans-serif'; ctx.textBaseline = 'top'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+  ctx.strokeText('Carré 1:1 visible sur la grille du profil', 24, y0 + 16); ctx.fillStyle = Y; ctx.fillText('Carré 1:1 visible sur la grille du profil', 24, y0 + 16);
+  ctx.restore();
+}
 function drawSafe(ctx){
   ctx.save(); ctx.font = '600 30px Archivo, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   const label = (t, x, y, color = '#fff') => { ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(t, x, y); ctx.fillStyle = color; ctx.fillText(t, x, y); };
@@ -1535,7 +1605,8 @@ let armFont = null;
 function ensureArmenianFont(){}
 let raf = 0;
 function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(async () => {
-  await fontReady;
+  await fontReady; if (document.fonts) await document.fonts.ready;
+  saveEdits();
   const manual = S.mode === 'manual', nSl = totalSlides(), multi = nSl > 1;
   S.slide = clamp(S.slide, 0, nSl - 1);
   const off = multi ? mk(W, H) : null, cur = slideInfo(S.slide);
@@ -1561,6 +1632,7 @@ function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(async 
     card.querySelector('.dlall').textContent = `Télécharger les ${nSl} slides d’un coup`;
     const cvx = $('cv' + i).getContext('2d'), {v0, slots} = drawCard(i, cvx);
     if (S.safe) drawSafe(cvx);
+    if (S.grid) drawGrid11(cvx);
     const sn = S.fmt === 'story' ? (STORY_N[S.cat] || STORY_N._)[i] : null;
     $('vn' + i).textContent = sn ? sn[0] : v0.n;
     const posName = {left:'haut gauche', center:'haut centre', right:'haut droite'}[LOGO_POS];
@@ -1677,6 +1749,7 @@ function flashCard(i){
 }
 grid.addEventListener('click', e => { const b = e.target.closest('.twin'); if (!b) return; const i = +b.dataset.i; setFmt(S.fmt === 'story' ? 'post' : 'story'); flashCard(i); toast(S.fmt === 'story' ? 'Story associée créée : même photo, mêmes textes' : 'Post associé (4:5)'); });
 $('safeChk').addEventListener('change', () => { S.safe = $('safeChk').checked; savePrefs(); render(); });
+$('gridChk').addEventListener('change', () => { S.grid = $('gridChk').checked; savePrefs(); render(); });
 $('langSel').addEventListener('change', () => { S.lang = $('langSel').value; S.slide = 0; savePrefs(); saveTexts(); render(); if (S.lang) toast('Slides traduites ajoutées : complétez-les dans « Textes des slides »'); });
 $('posSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPos(b.dataset.pos); });
 document.querySelector('aside').addEventListener('input', e => { if (!e.target.closest('form') && e.target.type !== 'file'){ markFresh(e.target.id); render(); } });
@@ -1991,22 +2064,31 @@ async function saveFile(name, data, mime){
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   return null;
 }
+/* PNG of a canvas; a photo from a server that refuses CORS "taints" the canvas and blocks the export */
+const TAINT_MSG = 'Export bloqué : le serveur d’une des photos interdit sa réutilisation (CORS). Choisissez une autre photo, ou téléchargez-la puis importez-la depuis votre ordinateur.';
+async function pngOf(cv){
+  try { return await new Promise((res, rej) => { try { cv.toBlob(res, 'image/png'); } catch (err){ rej(err); } }); }
+  catch (err){ toast(TAINT_MSG); console.warn(err); return null; }
+}
+const safeURL = (c, q) => { try { return c.toDataURL('image/jpeg', q); } catch { return ''; } };
 grid.addEventListener('click', async e => {
   const b = e.target.closest('.dl'); if (!b) return;
+  await fontReady; if (document.fonts) await document.fonts.ready;
   const i = +b.dataset.i, cv = mk(W, H); drawCard(i, cv.getContext('2d')); // drawn again off-screen: the safe-zone overlay of the preview never goes into the PNG
   const text = S.cat === 'citation' || S.cat === 'declaration' ? $('quote').value : S.cat === 'commem' ? $('phrase').value : $('title').value;
   const si = slideInfo(S.slide), name = `nors-${S.cat}-${slug(text)}-${i + 1}${totalSlides() > 1 ? '-slide' + (S.slide + 1) + '-' + si.lang : ''}${S.fmt === 'story' ? '-story' : ''}.png`;
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  if (!blob){ toast('Export impossible'); return; }
+  const blob = await pngOf(cv);
+  if (!blob) return;
   if (await saveFile(name, blob) === null){ $('modalImg').src = URL.createObjectURL(blob); $('modal').classList.add('show'); }
 });
 /* carousel: every slide of proposal i, one PNG each */
 grid.addEventListener('click', async e => {
   const b = e.target.closest('.dlall'); if (!b) return;
+  await fontReady; if (document.fonts) await document.fonts.ready;
   const i = +b.dataset.i, n = totalSlides(), keep = S.slide, c = mk(W, H), base = slug($(mainField()).value);
   for (let s = 0; s < n; s++){
     S.slide = s; drawCard(i, c.getContext('2d'));
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const blob = await pngOf(c); if (!blob) break;
     if (await saveFile(`nors-carrousel-${base}-${i + 1}-slide${s + 1}-${slideInfo(s).lang}.png`, blob) === false) break;
   }
   S.slide = keep; render();
@@ -2059,6 +2141,7 @@ function paintEditor(){
   const tbs = TEXTR.map(r => EDBOX[r]).filter(Boolean);
   if (tbs.length > 1){ const x0 = Math.min(...tbs.map(b => b.x)), y0 = Math.min(...tbs.map(b => b.y)), x1 = Math.max(...tbs.map(b => b.x + b.w)), y1 = Math.max(...tbs.map(b => b.y + b.h)); EDBOX.block = {x:x0, y:y0, w:x1 - x0, h:y1 - y0}; }
   if (S.safe) drawSafe(ctx);
+  if (S.grid) drawGrid11(ctx);
   const roles = Object.keys(ROLES).filter(r => EDBOX[r]);
   if (!roles.includes(EDR)) EDR = roles[0] || 'main';
   /* selection frame: only on this preview, never on the exported PNG */
@@ -2115,6 +2198,26 @@ function paintEditor(){
   const al = e.align || b.align || 'left';
   $('edAl').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.al === al));
 }
+let CDRAG = null, CSUPPRESS = false;
+$('grid').addEventListener('pointerdown', e => {
+  const cv = e.target.closest('canvas.editable'); if (!cv || e.button) return;
+  CDRAG = {cv, i:+cv.dataset.i, x:e.clientX, y:e.clientY, id:e.pointerId, moved:false};
+});
+addEventListener('pointermove', e => {
+  const d = CDRAG; if (!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.moved){
+    if (Math.abs(dx) + Math.abs(dy) < 8) return;
+    d.moved = true; const ed = (S.edits[editKey(d.i)] ||= {}); d.p = (ed.photo ||= {}); d.dx0 = d.p.dx || 0; d.dy0 = d.p.dy || 0;
+    try { d.cv.setPointerCapture(e.pointerId); } catch {}
+    d.cv.classList.add('grabbing');
+  }
+  const r = d.cv.getBoundingClientRect(), k = W / r.width;
+  d.p.dx = Math.round(d.dx0 + dx * k); d.p.dy = Math.round(d.dy0 + dy * k); render();
+});
+const endCard = () => { if (!CDRAG) return; if (CDRAG.moved){ CSUPPRESS = true; setTimeout(() => { CSUPPRESS = false; }, 400); } CDRAG.cv.classList.remove('grabbing'); CDRAG = null; };
+addEventListener('pointerup', endCard); addEventListener('pointercancel', endCard);
+$('grid').addEventListener('click', e => { if (CSUPPRESS && e.target.closest('canvas.editable')){ CSUPPRESS = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 $('grid').addEventListener('click', e => {
   const t = e.target.closest('canvas.editable, .edit'); if (t) openEditor(+t.dataset.i);
 });
@@ -2417,6 +2520,7 @@ function nextDate(ev){
   return x;
 }
 /* month view (Google Calendar style): events placed on their day, coloured by status */
+let CATF = '';
 let MONTH = (() => { const d = today0(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), MSEL = null;
 function evOnDay(ev, y, m, d){
   if (!ev.md) return false;
@@ -2438,8 +2542,9 @@ function paintMonth(){
     if (day.getMonth() !== m) c.classList.add('out');
     if (day.getTime() === t.getTime()) c.classList.add('today');
     const dn = document.createElement('span'); dn.className = 'dn'; dn.textContent = day.getDate(); c.append(dn);
-    for (const ev of EV.filter(e => evOnDay(e, day.getFullYear(), day.getMonth(), day.getDate()))){
+    for (const ev of EV.filter(e => (!CATF || e.c === CATF) && evOnDay(e, day.getFullYear(), day.getMonth(), day.getDate()))){
       const st = stOf(ev), b = document.createElement('button'); b.type = 'button'; b.className = 'mchip ' + st; b.dataset.id = ev.id;
+      { const dd = (day - t) / 864e5; if (dd >= 0 && dd <= 7) b.classList.add('soon'); }
       b.textContent = ev.t; b.title = ev.t + ' · ' + ST[st] + ' · ' + (CAT_NAME[ev.c] || ''); b.setAttribute('aria-pressed', MSEL === ev.id);
       c.append(b);
     }
@@ -2471,7 +2576,9 @@ $('mDetail').addEventListener('click', e => {
   if (b.classList.contains('gen')){ if (stOf(ev) === 'todo'){ setSt(ev, 'doing'); paintCal(); } return generateFromEvent(ev); }
   if (b.classList.contains('edit')){ openForm(ev); $('calForm').scrollIntoView({block:'start'}); }
 });
+$('catFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ CATF = b.dataset.c; paintCal(); } });
 function paintCal(){
+  document.querySelectorAll('#catFilter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === CATF));
   paintMonth();
   const list = $('calList'), q = norm($('calSearch').value), t = today0();
   document.querySelectorAll('#calFilter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === calFilter));
@@ -2481,6 +2588,7 @@ function paintCal(){
   const rows = EV.map(ev => ({ev, nd:nextDate(ev)})).filter(({ev, nd}) => {
     if (q && !norm([ev.t, ev.p, ev.x, ev.dt, ev.s, CAT_NAME[ev.c]].join(' ')).includes(q)) return false;
     if (stFilter && stOf(ev) !== stFilter) return false;
+    if (CATF && ev.c !== CATF) return false;
     if (!nd || calFilter === 'all') return true;
     const days = (nd - t) / 864e5;
     return days >= 0 && days <= (calFilter === 'week' ? 7 : 31);
@@ -2498,6 +2606,7 @@ function paintCal(){
     const row = document.createElement('div'); row.className = 'ev';
     const days = nd ? (nd - t) / 864e5 : 99;
     if (days >= 0 && days <= 7) row.classList.add('soon');
+    const jb = days >= 0 && days <= 7 ? Object.assign(document.createElement('span'), {className:'jb', textContent:days < 1 ? 'Aujourd’hui' : 'J-' + Math.round(days)}) : null;
     const d = document.createElement('div'); d.className = 'd';
     const b = document.createElement('b'), sp = document.createElement('span');
     b.textContent = nd ? nd.getDate() : '—'; sp.textContent = nd ? MSHORT[nd.getMonth()] : (ev.day || '');
@@ -2505,7 +2614,7 @@ function paintCal(){
     const mid = document.createElement('div');
     const tt2 = document.createElement('div'); tt2.className = 't';
     const badge = document.createElement('i'); badge.textContent = CAT_LABEL[ev.c] || 'INFO';
-    tt2.append(badge, document.createTextNode(ev.t));
+    tt2.append(badge, document.createTextNode(ev.t)); if (jb) tt2.append(jb);
     const x = document.createElement('div'); x.className = 'x';
     x.textContent = [ev.x, ev.dt, days === 0 ? 'aujourd\u2019hui' : days > 0 && days <= 7 ? 'dans ' + Math.round(days) + ' j' : ''].filter(Boolean).join(' · ');
     mid.append(tt2, x);
@@ -2665,7 +2774,26 @@ function jsonToEvents(txt){
     return e;
   }).filter(e => e.t);
 }
+let IMP_MODE = 'merge';
+function paintImpMode(){ document.querySelectorAll('#impMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === IMP_MODE)); $('calParse').textContent = IMP_MODE === 'replace' ? 'Remplacer le calendrier' : 'Ajouter au calendrier'; }
+$('impMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ IMP_MODE = b.dataset.m; paintImpMode(); } });
+paintImpMode();
+/* replace: the file becomes the calendar; statuses of dates present in both are kept; one click undoes it */
+function replaceCal(txt){
+  const js = /^\ufeff?\s*[\[{]/.test(txt) ? jsonToEvents(txt) : null;
+  const evs = js || (/BEGIN:VCALENDAR|BEGIN:VEVENT/i.test(txt) ? icsToEvents(txt) : /^\ufeff?"?subject"?\s*[,;]/i.test(txt.trim()) ? csvToEvents(txt) : textToEvents(txt));
+  if (!evs?.length){ showMsg($('calMsg'), 'Aucune date reconnue : le calendrier actuel est conservé.', true); return 0; }
+  const key = e => (e.md || '') + '|' + norm(e.t), old = new Map(EV.map(e => [key(e), e])), backup = EV.map(e => ({...e})), seen = new Set();
+  EV = evs.filter(e => !seen.has(key(e)) && seen.add(key(e))).map(e => { const o = old.get(key(e)); const n = {...e, id:o?.id || uidEv()}; if (js && e.st) e.st.y = occYear(e); if (!e.st && o?.st) n.st = o.st; return n; });
+  saveEv(); calFilter = 'all'; paintCal();
+  showMsg($('calMsg'), `Calendrier remplacé : ${EV.length} date(s) (il y en avait ${backup.length}). Les statuts des dates présentes dans les deux sont gardés ; textes, brouillons et réglages ne sont pas touchés.`);
+  const u = document.createElement('button'); u.type = 'button'; u.textContent = 'Annuler le remplacement'; u.style.marginLeft = '10px';
+  u.addEventListener('click', () => { EV = backup; saveEv(); paintCal(); showMsg($('calMsg'), 'Remplacement annulé : l’ancien calendrier est rétabli.'); });
+  $('calMsg').append(u);
+  return EV.length;
+}
 function importText(txt){
+  if (IMP_MODE === 'replace') return replaceCal(txt);
   const js = /^\ufeff?\s*[\[{]/.test(txt) ? jsonToEvents(txt) : null;
   if (js){
     /* same date and title: the imported version replaces it (texts, keywords, status) */
@@ -2890,7 +3018,7 @@ const TONES = {
 const hashOf = s => '#' + String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('').slice(0, 40);
 function postTexts(){
   const o = postTexts0(), ex = Object.values(SAMPLE).map(s => s.trim());
-  for (const k in o) if (ex.some(s => (o[k] || '').replace(/[«»\s]/g, '') === s.replace(/[«»\s]/g, ''))) o[k] = '';
+  for (const k in o){ o[k] = (o[k] || '').replace(/\*/g, ''); if (ex.some(s => o[k].replace(/[«»\s]/g, '') === s.replace(/[«»\s]/g, ''))) o[k] = ''; }
   return o;
 }
 function postTexts0(){
@@ -2942,7 +3070,7 @@ $('capRegen').addEventListener('click', () => {
   buildCaption(); toast('Description régénérée · ton : ' + document.querySelector(`#toneSeg [data-tone="${S.tone}"]`).textContent.replace(/\s*\(.*\)/, ''));
 });
 $('capCopy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('capText').value); toast('Description copiée : collez-la dans Instagram'); }
+  try { await navigator.clipboard.writeText($('capText').value); toast('Description copiée : collez-la dans Instagram'); const b = $('capCopy'), t0 = b.dataset.t ||= b.textContent; b.textContent = 'Copié !'; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = t0; }, 1600); }
   catch { $('capText').select(); toast('Sélectionnée : faites Ctrl+C'); }
 });
 
@@ -3099,7 +3227,7 @@ function saveDraft(auto){
   const off = mk(W, H), c = mk(180, Math.round(180 * H / W));
   drawCard(EDI ?? (S.mode === 'manual' ? S.layout : 0), off.getContext('2d'), 0); c.getContext('2d').drawImage(off, 0, 0, c.width, c.height);
   const name = ($(mainField()).value || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Sans titre';
-  const d = {id:draftId ||= 'd' + Date.now().toString(36), at:Date.now(), name, cat:S.cat, fmt:S.fmt, n:totalSlides(), img:c.toDataURL('image/jpeg', .7), st};
+  const d = {id:draftId ||= 'd' + Date.now().toString(36), at:Date.now(), name, cat:S.cat, fmt:S.fmt, n:totalSlides(), img:safeURL(c, .7), st};
   let list = (store.get('nors.drafts') || []).filter(x => x.id !== d.id); list.unshift(d); list = list.slice(0, DRAFT_MAX);
   let ok = store.set('nors.drafts', list);
   while (!ok && list.length > 1){ list.pop(); ok = store.set('nors.drafts', list); }
@@ -3152,6 +3280,16 @@ $('draftList').addEventListener('click', e => {
 $('draftSave').addEventListener('click', () => saveDraft(false));
 /* every download also lands in the history */
 grid.addEventListener('click', e => { if (e.target.closest('.dl,.dlall')) setTimeout(() => saveDraft(true), 60); });
+$('resetPost').addEventListener('click', () => {
+  const b = $('resetPost');
+  if (!b.dataset.arm){ b.dataset.arm = 1; b.textContent = 'Confirmer ?'; setTimeout(() => { delete b.dataset.arm; b.textContent = 'Réinitialiser'; }, 3000); return; }
+  delete b.dataset.arm; b.textContent = 'Réinitialiser';
+  for (const k of Object.keys(SAMPLE)) $(k).value = SAMPLE[k];
+  $('tag').value = TAGS[S.cat] || TAGS.info;
+  S.edits = {}; S.pt = [null, {}, {}]; S.tr = {en:[{}, {}, {}], hy:[{}, {}, {}]}; S.slide = 0; S.ev = null;
+  TXT_FRESH = new Set(['title', 'quote', 'commem']);
+  saveTexts(); render(); toast('Post en cours réinitialisé (photos, calendrier et brouillons conservés)');
+});
 $('resetAll').addEventListener('click', () => {
   const b = $('resetAll'); if (!b.dataset.arm){ b.dataset.arm = 1; b.textContent = 'Cliquez encore pour tout effacer (définitif)'; b.classList.add('danger'); setTimeout(() => { delete b.dataset.arm; b.textContent = 'Réinitialiser les données'; b.classList.remove('danger'); }, 4000); return; }
   for (const k of Object.keys(localStorage)) if (k.startsWith('nors.')) localStorage.removeItem(k);
@@ -3175,7 +3313,7 @@ $('resetAll').addEventListener('click', () => {
   store.set('nors.calv', CAL_V);
   paintCal();
   paintFx(); paintTone();
-  $('safeChk').checked = S.safe; setFmt(S.fmt); paintDrafts(); paintType(); paintExt();
+  $('safeChk').checked = S.safe; $('gridChk').checked = !!S.grid; setFmt(S.fmt); paintDrafts(); paintType(); paintExt();
   setPos(S.pos); setCat(S.cat); setLayout(S.layout); setMode(S.mode); paintSlots();
 })();
 }
