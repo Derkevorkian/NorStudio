@@ -1,4 +1,4 @@
-﻿# Studio posts Instagram - F.R.A. Nor Seround
+﻿# NorStudio - F.R.A. Nor Seround
 
 Outil en ligne pour creer les visuels Instagram (4:5, 1080x1350) selon la charte graphique :
 3 propositions automatiques avec photos Wikimedia Commons, mode manuel, calendrier editorial armenien.

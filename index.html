@@ -2605,7 +2605,7 @@ function catOf(s){
   return null;
 }
 function suggestCat(s){
-  return catOf(s) || (/naissance|mort|deces|bataille|massacre|pogrom|seisme|commemor|independance|republique|liberation|martyr|heros|fedayi|victimes/.test(norm(s)) ? 'commem' : 'info');
+  return catOf(s) || (/naissance|mort|deces|bataille|massacre|pogrom|seisme|commemor|independance|republique|liberation|martyr|heros|fedayi|victimes/.test(norm(s)) || /ծնունդ|մահ|նահատակ|յաղթանակ|պատերազմ|կռիվ|կռիւ|ցեղասպան|ջարդ|հռչակ|անկախ|ինքնիշխան|գրաւում|ճակատամարտ/.test(String(s).toLowerCase()) ? 'commem' : 'info');
 }
 function splitLine(l){
   for (const sep of ['\t', ';', '|']) if (l.includes(sep)) return l.split(sep);
@@ -2972,10 +2972,19 @@ function icsToEvents(txt){
       if (k === 'DTSTART') e.start = v; else if (k === 'SUMMARY') e.sum = unesc(v); else if (k === 'DESCRIPTION') e.desc = unesc(v); else if (k === 'RRULE') e.rrule = v;
     }
   }
+  const now = new Date(), thisYear = now.getFullYear(), today = `${thisYear}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
   return out.map(e => {
     const d = (e.start || '').match(/^(\d{4})(\d{2})(\d{2})/); if (!d) return null;
+    const until = (e.rrule || '').match(/UNTIL=(\d{8})/);
+    if (until && until[1] < today) return null;
+    let rec = /FREQ=YEARLY/i.test(e.rrule || '');
+    let sum = String(e.sum || '').trim().replace(/[:։]+$/, '').trim(), y = +d[1];
+    const hy = sum.match(/^(\d{3,4})\s*[՝`'’:,.\-–—]\s*(.+)$/);
+    if (hy){ y = +hy[1]; sum = hy[2].trim(); rec = true; }
+    else if (!rec && +d[1] < thisYear) return null;
+    else if (rec) y = 0;
     const {lab, rest} = descLabels(e.desc);
-    return fromLabels(e.sum || '(sans titre)', +d[1], `${d[2]}-${d[3]}`, lab, rest, /FREQ=YEARLY/i.test(e.rrule || ''));
+    return fromLabels(sum || '(sans titre)', y, `${d[2]}-${d[3]}`, lab, rest, rec);
   }).filter(Boolean);
 }
 function parseCSV(txt, sep){
@@ -3070,7 +3079,7 @@ $('calUrlForm').addEventListener('submit', async e => {
   const u = $('calUrl').value.trim().replace(/^webcal:/i, 'https:'); if (!/^https?:\/\//.test(u)) { toast('Collez une adresse https:// ou webcal://'); return; }
   showMsg($('calMsg'), 'Lecture du flux…');
   try { const r = await fetch(u); if (!r.ok) throw new Error(r.status); importText(await r.text()); }
-  catch { showMsg($('calMsg'), 'Ce flux ne peut pas être lu directement (Google Agenda bloque la lecture depuis une autre page, et l\u2019aperçu claude.ai bloque Internet). Téléchargez plutôt le fichier .ics depuis Google Agenda et importez-le ci-dessus.', true); }
+  catch { showMsg($('calMsg'), 'Ce flux ne peut pas être lu directement (Google Agenda bloque la lecture depuis une autre page, et l\u2019aperçu claude.ai bloque Internet). Ouvrez plutôt cette adresse dans un nouvel onglet : le navigateur télécharge le fichier .ics (basic.ics), qu\u2019il suffit d\u2019importer ci-dessus. Les dates annuelles (« 1918՝ … ») sont reconnues.', true); }
 });
 $('calReset').addEventListener('click', e => {
   const b = e.currentTarget;
@@ -3147,7 +3156,7 @@ $('shareHtml').addEventListener('click', async () => {
   for (const k of ['color', 'black', 'white']) if (S.logos[k]?.src?.startsWith('data:')) logos[k] = S.logos[k].src;
   doc.querySelector('#nors-preset').textContent = JSON.stringify({logos, events:EV, calv:CAL_V, prefs:{pos:S.pos, cat:S.cat, mode:'auto', layout:0, fx:[...S.fx], tone:S.tone}}).replace(/</g, '\\u003c');
   if (!Object.keys(logos).length) toast('Attention : aucun logo chargé, la copie n\u2019en contiendra pas');
-  await saveFile('studio-posts-nor-seround.html', '<!DOCTYPE html>\n' + doc.outerHTML, 'text/html');
+  await saveFile('NorStudio.html', '<!DOCTYPE html>\n' + doc.outerHTML, 'text/html');
 });
 
 /* ---------- text on the image + Instagram caption ---------- */
