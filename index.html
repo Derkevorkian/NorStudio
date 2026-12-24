@@ -587,7 +587,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <button type="button" id="mNext" aria-label="Mois suivant">Mois suivant →</button>
   </div>
   <div class="mlegend"><span><i class="dot todo"></i>À faire</span><span><i class="dot doing"></i>En cours</span><span><i class="dot done"></i>Publié</span><span>Cliquez un événement pour ses détails et « Générer ce post ».</span></div>
-  <div class="seg" id="catFilter" aria-label="Filtrer par catégorie" style="margin-bottom:12px"><button type="button" data-c="">Tous</button><button type="button" data-c="commem">Commémoration</button><button type="button" data-c="info">Actu / Histoire</button><button type="button" data-c="perso">Portrait</button><button type="button" data-c="declaration">Analyse</button><button type="button" data-c="citation">Citation</button><button type="button" data-c="sport">Sport</button></div>
+  <div class="seg" id="catFilter" aria-label="Filtrer par catégorie" style="margin-bottom:12px"><button type="button" data-c="">Tous</button><button type="button" data-c="commem">Commémoration</button><button type="button" data-c="info">Actu / Histoire</button><button type="button" data-c="perso">Portrait</button><button type="button" data-c="declaration">Analyse</button><button type="button" data-c="citation">Citation</button><button type="button" data-c="sport">Sport</button><button type="button" data-c="@fra" hidden>Calendrier FRA</button><button type="button" data-c="@lem" hidden>Agenda ԼԵՄ</button></div>
   <div class="mgrid" id="mGrid"></div>
   <div class="mdetail" id="mDetail" hidden></div>
  </div>
@@ -744,6 +744,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 </div></div>
 <div class="modal" id="modal"><div><h3 style="font-size:24px">Enregistrer l'image</h3><p class="hint" style="margin:0">Le téléchargement direct n'est pas disponible ici : faites clic droit (ou appui long) sur l'image puis « Enregistrer l'image ».</p><img id="modalImg" alt="Post généré"><button type="button" id="modalClose">Fermer</button></div></div>
 
+<script src="agenda-lem-data.js"></script>
 <script data-own>
 {
 /* pristine copy of this page, taken before anything changes it: used for "Télécharger la version à partager" */
@@ -3235,6 +3236,7 @@ function nextDate(ev){
 }
 /* month view (Google Calendar style): events placed on their day, coloured by status */
 let CATF = '';
+const inCat = ev => !CATF || (CATF === '@lem' ? ev.src === 'lem' : CATF === '@fra' ? ev.src !== 'lem' : ev.c === CATF);
 let MONTH = (() => { const d = today0(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), MSEL = null;
 function evOnDay(ev, y, m, d){
   if (!ev.md) return false;
@@ -3256,7 +3258,7 @@ function paintMonth(){
     if (day.getMonth() !== m) c.classList.add('out');
     if (day.getTime() === t.getTime()) c.classList.add('today');
     const dn = document.createElement('span'); dn.className = 'dn'; dn.textContent = day.getDate(); c.append(dn);
-    for (const ev of EV.filter(e => (!CATF || e.c === CATF) && evOnDay(e, day.getFullYear(), day.getMonth(), day.getDate()))){
+    for (const ev of EV.filter(e => inCat(e) && evOnDay(e, day.getFullYear(), day.getMonth(), day.getDate()))){
       const st = stOf(ev), b = document.createElement('button'); b.type = 'button'; b.className = 'mchip ' + st; b.dataset.id = ev.id;
       { const dd = (day - t) / 864e5; if (dd >= 0 && dd <= 7) b.classList.add('soon'); }
       b.textContent = ev.t; b.title = ev.t + ' · ' + ST[st] + ' · ' + (CAT_NAME[ev.c] || ''); b.setAttribute('aria-pressed', MSEL === ev.id);
@@ -3292,7 +3294,7 @@ $('mDetail').addEventListener('click', e => {
 });
 $('catFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ CATF = b.dataset.c; paintCal(); } });
 function paintCal(){
-  document.querySelectorAll('#catFilter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === CATF));
+  document.querySelectorAll('#catFilter button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.c === CATF); if (b.dataset.c[0] === '@') b.hidden = !EV.some(e => e.src === 'lem'); });
   paintMonth();
   const list = $('calList'), q = norm($('calSearch').value), t = today0();
   document.querySelectorAll('#calFilter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === calFilter));
@@ -3302,7 +3304,7 @@ function paintCal(){
   const rows = EV.map(ev => ({ev, nd:nextDate(ev)})).filter(({ev, nd}) => {
     if (q && !norm([ev.t, ev.p, ev.x, ev.dt, ev.s, CAT_NAME[ev.c]].join(' ')).includes(q)) return false;
     if (stFilter && stOf(ev) !== stFilter) return false;
-    if (CATF && ev.c !== CATF) return false;
+    if (!inCat(ev)) return false;
     if (!nd || calFilter === 'all') return true;
     const days = (nd - t) / 864e5;
     return days >= 0 && days <= (calFilter === 'week' ? 7 : 31);
@@ -4099,6 +4101,14 @@ $('resetAll').addEventListener('click', () => {
     setTimeout(() => toast('Calendrier éditorial validé chargé : ' + EV.length + ' dates'), 800);
   }
   store.set('nors.calv', CAL_V);
+  /* agenda ԼԵՄ (agenda-lem-data.js): added once per version, so a date deleted here stays deleted */
+  const LEM = window.AGENDA_LEM;
+  if (LEM && (store.get('nors.lem') || 0) < LEM.v){
+    const key = (md, t) => md + '|' + norm(t).replace(/\s+/g, ' '), at = new Map(EV.map(e => [key(e.md, e.t), e])); let n = 0;
+    for (const [md, y, t] of LEM.list){ const o = at.get(key(md, t)); if (o){ o.src = 'lem'; continue; } EV.push({id:uidEv(), md, y, c:suggestCat(t), t, p:'', x:'', dt:y ? String(y) : '', s:'', rec:true, src:'lem'}); n++; }
+    if (store.set('nors.events', EV)) store.set('nors.lem', LEM.v);
+    if (n) setTimeout(() => toast('Agenda ԼԵՄ ajouté au calendrier : ' + n + ' dates'), 800);
+  }
   paintCal();
   paintFx(); paintTone();
   $('safeChk').checked = S.safe; $('gridChk').checked = !!S.grid; setFmt(S.fmt); paintDrafts(); paintType(); paintExt();
