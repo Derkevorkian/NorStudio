@@ -201,7 +201,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 .carnav button{min-width:52px;font-size:26px;line-height:1;padding:0 10px}
 .strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}
 .lays{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}.lays:empty{display:none}.lays label{margin:0;font-size:13px}.lays span{display:flex;gap:4px;margin-top:4px}.lays select{flex:1;min-width:0;min-height:40px;font-size:14px;padding:0 8px}.lays button{flex:none;min-height:40px;width:40px;padding:0;font-size:20px}
-.estb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0 0;padding:0 2px}.estb:empty{display:none}.estb label{margin:0;font-size:13px}.estb span{display:flex;gap:4px;margin-top:4px}.estb select{flex:1;min-width:0;min-height:40px;font-size:14px;padding:0 8px}.estb button{flex:none;min-height:40px;width:40px;padding:0;font-size:20px}
+.estb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0 0;padding:0 2px}.estb:empty{display:none}.estb label:first-child{grid-column:1/-1}.estb label{margin:0;font-size:13px}.estb span{display:flex;gap:4px;margin-top:4px}.estb select{flex:1;min-width:0;min-height:40px;font-size:14px;padding:0 8px}.estb button{flex:none;min-height:40px;width:40px;padding:0;font-size:20px}
 .sth{padding:2px;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;border:2px solid transparent;background:transparent;font-size:12px;border-radius:6px}
 .sth canvas{display:block;width:100%;height:auto;aspect-ratio:var(--ar);border-radius:3px}
 .sth[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--y)}
@@ -1667,13 +1667,13 @@ function poster(text, o){
   const cands = paras.length > 1 ? [paras] : Array.from({length:Math.min(o.maxLines || 5, words.length)}, (_, n) => posterLines(words, n + 1, W1));
   for (const L of cands){
     const R = L.map(a => { const t = a.join(' '), m = x.measureText(t), arm = ARM_RE.test(t), cap = arm ? x.measureText('Ա').actualBoundingBoxAscent || cap0 : cap0, sx = Math.min(w / m.width, h * .62 / cap / kMin); return {t, w0:m.width, sx, cap, up:Math.max(0, m.actualBoundingBoxAscent - cap), dn:Math.max(0, m.actualBoundingBoxDescent)}; });
-    const tot = k => R.reduce((s, r, i) => s + r.cap * r.sx * k + (i ? gap + r.sx * k * (r.up * .8 + R[i - 1].dn * .8) : 0), 0) + R[R.length - 1].dn * R[R.length - 1].sx * k * .8;
+    const tot = k => R.reduce((s, r, i) => s + r.cap * r.sx * k + (i ? gap + r.sx * k * (r.up * .8 + R[i - 1].dn * .8) : 0), 0) + R[R.length - 1].dn * R[R.length - 1].sx * k * .8 + R[0].up * R[0].sx * k * .9;
     let lo = .2, hi = 8; for (let i = 0; i < 24; i++){ const m = (lo + hi) / 2; if (tot(m) > h) hi = m; else lo = m; }
     const k = clamp(lo, .2, kMax), ws = R.map(r => r.sx), sc = Math.abs(Math.log(lo / kId)) + (lo < kMin ? 3 : 0) + .35 * Math.log(Math.max(...ws) / Math.min(...ws));
     if (!best || sc < best.sc) best = {R, k, sc, h:tot(k)};
   }
   const {R, k} = best, P = Math.ceil(Math.max(20, ...R.map(r => r.sx * k * Math.max(r.up, r.dn)))) + 6, c = mk(w + P * 2, best.h + P * 2), g = c.getContext('2d');
-  g.font = F(B); g.textBaseline = 'alphabetic'; g.fillStyle = e?.color || o.color; let y = P;
+  g.font = F(B); g.textBaseline = 'alphabetic'; g.fillStyle = e?.color || o.color; let y = P + R[0].up * R[0].sx * k * .9;
   R.forEach((r, i) => { if (i) y += gap + r.sx * k * (r.up * .8 + R[i - 1].dn * .8); const ch = r.cap * r.sx * k; y += ch; const lw = r.w0 * r.sx; g.save(); g.translate(P + (w - lw) * (o.al ?? 0), y); g.scale(r.sx, r.sx * k); g.fillText(r.t, 0, 0); g.restore(); });
   /* where it goes: top-left corner for a block of o.h, aligned with o.va (0 top, 1 bottom), then the moves made by hand */
   const X = o.x + (o.w - w) / 2 + (e?.dx || 0) + (blk?.dx || 0), Yp = o.y + (o.h * 1 - best.h) * (o.va ?? 0) + (e?.dy || 0) + (blk?.dy || 0);
@@ -1862,7 +1862,7 @@ function renderEsth(ctx, v, i){
   ctx.drawImage(paperTex(acc === PALS.creme.c ? CREAM : '#e9e4d6'), 0, 0);
   const n = title.length, colW = n < 14 ? 400 : n < 30 ? 500 : 580, vh = B0 - T0 - 110, lg = story ? T0 : 0;
   const t = poster(title, {x:0, y:0, w:vh, h:colW, free:false, color:acc === PALS.creme.c ? INK : acc, k:1.3, kMax:2.3, gap:.02, maxLines:3});
-  const px = 60 + Math.min(colW, t?.h || 0) * (cut ? .62 : 1.06);
+  const px = 60 + Math.min(colW, t?.h || 0) * (cut ? (n < 18 ? .62 : .92) : 1.06);
   const drawT = () => { if (!t) return; const c = mk(t.c.height, t.c.width), x = c.getContext('2d'); x.translate(0, t.c.width); x.rotate(-Math.PI / 2); x.drawImage(t.c, 0, 0);
     const X = 50 + (ED?.main?.dx || 0) + (ED?.block?.dx || 0), Yv = T0 + 55 + (vh - t.w) / 2 + (ED?.main?.dy || 0) + (ED?.block?.dy || 0); layer(ctx, c, X - t.P, Yv - t.P, c.width, c.height, 'Titre'); BOXES.main = {x:X, y:Yv, w:t.h, h:t.w, gap:t.gap, align:'left', size:t.size}; };
   const pt = lg + 300;
