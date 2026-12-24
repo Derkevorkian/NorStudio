@@ -133,6 +133,8 @@ body[data-mode=cal] main>aside,body[data-mode=cal] main>section:not(#calTab),bod
 .mday .dn{font-weight:700;font-size:13px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
 .mday.today .dn{background:#000;color:var(--y)}
 .mchip{display:block;width:100%;min-height:0;padding:3px 6px;border-radius:5px;border:0;border-left:5px solid #9a9a94;background:#efefea;color:#111;font-size:12px;font-weight:600;line-height:1.25;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mchip.i3{font-weight:800}.mchip.i3::before{content:"★ "}.mchip.i1{font-weight:400;opacity:.78}
+.ev .imp{color:var(--mute);font-size:12px;letter-spacing:1px;margin-inline-start:8px;white-space:nowrap}
 .mchip.doing{border-left-color:var(--y);background:#fffbc2}.mchip.done{border-left-color:#1f9d55;background:#e3f4ea;color:#335}
 .mchip:hover,.mchip[aria-pressed=true]{outline:2px solid #000}
 .mdetail{border:2px solid #000;border-radius:12px;padding:16px;margin-top:14px;display:grid;gap:8px}
@@ -588,6 +590,10 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   </div>
   <div class="mlegend"><span><i class="dot todo"></i>À faire</span><span><i class="dot doing"></i>En cours</span><span><i class="dot done"></i>Publié</span><span>Cliquez un événement pour ses détails et « Générer ce post ».</span></div>
   <div class="seg" id="catFilter" aria-label="Filtrer par catégorie" style="margin-bottom:12px"><button type="button" data-c="">Tous</button><button type="button" data-c="commem">Commémoration</button><button type="button" data-c="info">Actu / Histoire</button><button type="button" data-c="perso">Portrait</button><button type="button" data-c="declaration">Analyse</button><button type="button" data-c="citation">Citation</button><button type="button" data-c="sport">Sport</button><button type="button" data-c="@fra" hidden>Calendrier FRA</button><button type="button" data-c="@lem" hidden>Agenda ԼԵՄ</button></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px 16px;margin-bottom:12px">
+   <div class="seg" id="calLang" aria-label="Langue du calendrier"><button type="button" data-l="fr">En français</button><button type="button" data-l="hy" lang="hy">Հայերէն</button></div>
+   <div class="seg" id="impFilter" aria-label="Filtrer par importance"><button type="button" data-i="0">Toutes</button><button type="button" data-i="2">★★ et plus</button><button type="button" data-i="3">★★★ majeures</button></div>
+  </div>
   <div class="mgrid" id="mGrid"></div>
   <div class="mdetail" id="mDetail" hidden></div>
  </div>
@@ -597,6 +603,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <div class="seg" id="calFilter">
     <button type="button" data-f="week">7 jours</button><button type="button" data-f="month">30 jours</button><button type="button" data-f="all">Toute l'année</button>
    </div>
+   <div class="seg" id="calSort" aria-label="Trier le tableau"><button type="button" data-o="date">Par date</button><button type="button" data-o="imp">Par importance</button></div>
    <input type="text" id="calSearch" placeholder="Filtrer (ex : Aznavour, génocide)" aria-label="Filtrer le calendrier">
   </div>
   <div class="ststrip">
@@ -620,10 +627,12 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
     <label>Date<input type="date" id="evDate" required></label>
     <label>Catégorie<select id="evCat"><option value="commem">Commémoration</option><option value="info">Actualité, histoire</option><option value="perso">Portrait</option><option value="declaration">Déclaration forte</option><option value="citation">Citation</option><option value="sport">Sport</option><option value="breaking">Breaking news</option></select></label>
     <label class="wide">Titre (dans la liste)<input type="text" id="evTitle" required placeholder="Mort de Komitas"></label>
+    <label class="wide">Titre en arménien (facultatif)<input type="text" id="evTitleHy" lang="hy" placeholder="Մահ Կոմիտաս Վարդապետի"></label>
     <label class="wide">Texte du visuel<input type="text" id="evPhrase" placeholder="Hommage à Komitas  ·  {ans} = nombre d'années"></label>
     <label class="wide">Contexte<input type="text" id="evCtx" placeholder="Prêtre, compositeur, musicologue"></label>
     <label>Dates affichées<input type="text" id="evDates" placeholder="1869 – 1935"></label>
     <label>Mot-clé photo<input type="text" id="evPhoto" placeholder="Komitas"></label>
+    <label>Importance<select id="evImp"><option value="3">★★★ Majeure</option><option value="2">★★ Importante</option><option value="1">★ Secondaire</option></select></label>
    </div>
    <label class="check"><input type="checkbox" id="evRec" checked> Revient chaque année</label>
    <div class="row" style="margin-top:12px"><button type="submit" class="primary">Enregistrer</button><button type="button" id="calFormCancel">Annuler</button></div>
@@ -2089,7 +2098,7 @@ function flashCard(i){
 grid.addEventListener('click', e => { const b = e.target.closest('.twin'); if (!b) return; const i = +b.dataset.i; setFmt(S.fmt === 'story' ? 'post' : 'story'); flashCard(i); toast(S.fmt === 'story' ? 'Story associée créée : même photo, mêmes textes' : 'Post associé (4:5)'); });
 $('safeChk').addEventListener('change', () => { S.safe = $('safeChk').checked; savePrefs(); render(); });
 $('gridChk').addEventListener('change', () => { S.grid = $('gridChk').checked; savePrefs(); render(); });
-$('langSel').addEventListener('change', () => { S.lang = $('langSel').value; S.slide = 0; savePrefs(); saveTexts(); render(); if (S.lang) toast('Slides traduites ajoutées : complétez-les dans « Textes des slides »'); });
+$('langSel').addEventListener('change', () => { S.lang = $('langSel').value; S.slide = 0; savePrefs(); saveTexts(); render(); setCalLang(S.lang); if (S.lang) toast('Slides traduites ajoutées : complétez-les dans « Textes des slides »'); });
 $('posSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPos(b.dataset.pos); });
 document.querySelector('aside').addEventListener('input', e => { if (!e.target.closest('form') && e.target.type !== 'file'){ markFresh(e.target.id); render(); } });
 document.querySelector('aside').addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') render(); });
@@ -3118,107 +3127,109 @@ const CAT_LABEL = {sport:'SPORT', info:'HISTOIRE', citation:'CITATION', commem:'
 const CAT_NAME = {commem:'Commémoration', info:'Actualité, histoire', sport:'Sport', citation:'Citation', perso:'Portrait', declaration:'Déclaration forte', breaking:'Breaking news'};
 const catFromName = s => ({commemoration:'commem', commem:'commem', information:'info', info:'info', actualite:'info', actualites:'info', histoire:'info', sport:'sport', sports:'sport', citation:'citation', citations:'citation', portrait:'perso', perso:'perso', declaration:'declaration', 'declaration forte':'declaration', analyse:'declaration', breaking:'breaking', 'breaking news':'breaking'})[norm(s)] || null;
 /* validated editorial calendar F.R.A. Nor Seround (about 2 posts a week: history, memory, politics, literature, culture)
-   MMDD|year (0 = none)|style|image type|title|text on the visual ({ans} = years since)|context|dates shown|keywords fr|en|hy */
+   MMDD|year (0 = none)|style|image type|title|text on the visual ({ans} = years since)|context|dates shown|keywords fr|en|hy|Armenian title|importance 3 to 1 */
 const CAL_SRC = `
-0101|1886|perso|person|Naissance de Garéguine Njdeh|Il y a {ans} ans naissait Garéguine Njdeh|Stratège militaire et penseur du Tseghakron|1er janvier 1886|Garéguine Njdeh|Garegin Nzhdeh|Գարեգին Նժդեհ
-0104|1866|perso|person|Naissance de Simon Zavarian|Il y a {ans} ans naissait Simon Zavarian|Cofondateur de la FRA, organisateur de la résistance de Cilicie et de Van|4 janvier 1866|Simon Zavarian|Simon Zavarian|Սիմոն Զավարյան
-0113|1990|commem|monument|Pogroms de Bakou|Bakou, janvier 1990 : nous n’oublions pas|Commémoration des victimes arméniennes des pogroms de Bakou|13 – 19 janvier 1990|Pogrom de Bakou|Baku pogrom 1990|Բաքվի հայկական ջարդեր
-0118|1919|commem|person|Mort de Rostom (Stepan Zorian)|Hommage à Rostom|Cofondateur et figure intellectuelle majeure de la FRA|1867 – 1919|Rostom Stepan Zorian|Stepan Zorian Rostom|Ռոստոմ Ստեփան Զորյան
-0119|2007|commem|person|Assassinat de Hrant Dink|Hommage à Hrant Dink|Journaliste arménien de Turquie, voix de la justice et de la mémoire|1954 – 2007|Hrant Dink|Hrant Dink|Հրանտ Դինք
-0122|0|info|archive|Mémoire du journal Droshak|Droshak, la voix de la FRA depuis 1890|Organe officiel de la Fédération Révolutionnaire Arménienne|Fondé en 1890|Droshak journal|Droshak newspaper ARF|Դրոշակ թերթ
-0128|1992|info|place|Journée de l’Armée arménienne|Gloire à l’Armée arménienne|Création des forces armées de la République d’Arménie|28 janvier 1992|Forces armées arméniennes|Armenian Armed Forces|Հայաստանի զինված ուժեր
-0129|1919|commem|person|Mort d’Aram Manoukian|Hommage à Aram Manoukian|Fondateur de facto de la Première République, héros de Van et de Sardarapat|1879 – 1919|Aram Manoukian|Aram Manukian|Արամ Մանուկյան
-0201|1870|perso|person|Naissance de Kevork Chavush|Il y a {ans} ans naissait Kevork Chavush|Figure légendaire des fédaïs arméniens|1er février 1870|Kevork Chavush|Gevorg Chavush|Գևորգ Չաուշ
-0210|1828|info|archive|Traité de Turkmenchaï|Turkmenchaï, 1828 : l’Arménie orientale partagée|Le traité russo-persan qui redessine l’Arménie orientale|10 février 1828|Traité de Turkmenchaï|Treaty of Turkmenchay|Թուրքմենչայի պայմանագիր
-0213|1988|info|archive|Début du mouvement de libération de l’Artsakh|1988 : l’Artsakh se lève|Début du mouvement du Karabagh pour la réunification avec l’Arménie|13 février 1988|Mouvement du Karabagh|Karabakh movement 1988|Ղարաբաղյան շարժում
-0219|1869|perso|person|Naissance d’Hovhannès Toumanian|Il y a {ans} ans naissait Hovhannès Toumanian|Poète national arménien|19 février 1869|Hovhannès Toumanian|Hovhannes Tumanyan|Հովհաննես Թումանյան
-0220|1988|info|archive|Vote du Soviet du Haut-Karabagh|20 février 1988 : l’Artsakh choisit l’Arménie|Le Soviet régional demande le rattachement de l’Artsakh à l’Arménie|20 février 1988|Haut-Karabagh 20 février 1988|Nagorno-Karabakh 1988 Soviet resolution|Ղարաբաղյան շարժում 1988
-0225|1865|perso|person|Naissance d’Andranik Ozanian|Il y a {ans} ans naissait le général Andranik|Général et figure emblématique de la libération nationale|25 février 1865|Andranik Ozanian|Andranik Ozanian|Անդրանիկ Օզանյան
-0226|0|info|place|Bataille de Sourp Arakelots|La résistance de Mouch et Sassoun|Bataille du monastère de Sourp Arakelots, autodéfense de Mouch et Sassoun||Monastère Sourp Arakelots Mouch|Arakelots Monastery Mush|Մշո Սուրբ Առաքելոց վանք
-0227|1988|commem|monument|Pogroms de Soumgaït|Soumgaït, février 1988 : nous n’oublions pas|Commémoration des victimes arméniennes des pogroms de Soumgaït|27 – 29 février 1988|Pogrom de Soumgaït|Sumgait pogrom|Սումգայիթյան ջարդեր
-0302|1992|info|archive|Adhésion de l’Arménie à l’ONU|L’Arménie aux Nations unies|Diplomatie et souveraineté de la République d’Arménie|2 mars 1992|Arménie ONU|Armenia United Nations flag|Հայաստանը ՄԱԿ-ում
-0305|1959|perso|person|Naissance de Vazgen Sargsian|Il y a {ans} ans naissait le Sparapet Vazgen Sargsian|Architecte de l’armée arménienne|5 mars 1959|Vazgen Sargsian|Vazgen Sargsyan|Վազգեն Սարգսյան
-0313|1897|perso|person|Naissance de Yéghiché Tcharents|Il y a {ans} ans naissait Yéghiché Tcharents|Figure majeure de la poésie arménienne du XXe siècle|13 mars 1897|Yéghiché Tcharents|Yeghishe Charents|Եղիշե Չարենց
-0315|1921|info|person|Opération Némésis : Talaat Pacha|Berlin, 15 mars 1921 : justice pour le Génocide|Soghomon Tehlirian exécute Talaat Pacha, organisateur du Génocide|15 mars 1921|Soghomon Tehlirian|Soghomon Tehlirian|Սողոմոն Թեհլերյան
-0317|1905|commem|person|Mort de Christapor Mikaelian|Hommage à Christapor Mikaelian|Cofondateur et théoricien principal de la FRA|1859 – 1905|Christapor Mikaelian|Kristapor Mikaelian|Քրիստափոր Միքայելյան
-0319|1872|perso|person|Naissance d’Armen Garo|Il y a {ans} ans naissait Armen Garo|Garéguine Pastermadjian, figure de la Banque ottomane et de Némésis|19 mars 1872|Armen Garo|Armen Garo Pasdermadjian|Արմեն Գարո
-0321|1895|info|place|Résistance de Zeitoun|Zeitoun, 1895 : l’autodéfense arménienne|Autodéfense arménienne en Cilicie|1895 – 1896|Zeitoun rébellion|Zeitun rebellion 1895|Զեյթունի ապստամբություն
-0325|1875|perso|person|Naissance d’Avetik Issahakian|Il y a {ans} ans naissait Avetik Issahakian|Poésie arménienne engagée|25 mars 1875|Avetik Issahakian|Avetik Isahakyan|Ավետիք Իսահակյան
-0402|2016|commem|monument|Guerre des Quatre Jours|Avril 2016 : hommage à nos héros|Début de la Guerre des Quatre Jours en Artsakh|2 avril 2016|Guerre des Quatre Jours|2016 Nagorno-Karabakh conflict|Ապրիլյան պատերազմ
-0407|1915|info|place|Résistance de Van|Van, 1915 : l’autodéfense héroïque|Autodéfense organisée sous l’impulsion d’Aram Manoukian|Avril – mai 1915|Résistance de Van|Defense of Van 1915|Վանի ինքնապաշտպանություն
-0410|1992|commem|monument|Massacre de Maragha|Maragha, 10 avril 1992 : devoir de mémoire|Massacre de civils arméniens en Artsakh|10 avril 1992|Massacre de Maragha|Maragha massacre|Մարաղայի կոտորած
-0417|1922|info|person|Opération Némésis : Chakir et Azmi|Berlin, 17 avril 1922 : Némésis frappe encore|Exécution de Behaeddine Chakir et Djemal Azmi|17 avril 1922|Opération Némésis|Operation Nemesis|Նեմեսիս գործողություն
-0420|1884|perso|person|Naissance de Daniel Varoujan|Il y a {ans} ans naissait Daniel Varoujan|Poète majeur, assassiné en 1915|20 avril 1884|Daniel Varoujan|Daniel Varujan|Դանիել Վարուժան
-0424|1915|commem|monument|Commémoration du Génocide des Arméniens|24 avril 1915 : nous n’oublions pas|Génocide des Arméniens|24 avril 1915|Génocide arménien mémorial|Armenian Genocide memorial Tsitsernakaberd|Ծիծեռնակաբերդ
-0426|1921|info|place|Déclaration de l’Arménie montagneuse|Tatev, 1921 : naissance du Lernahayastan|Garéguine Njdeh proclame la République de l’Arménie montagneuse|26 avril 1921|Arménie montagneuse Tatev|Republic of Mountainous Armenia|Լեռնահայաստան
-0430|1991|commem|monument|Opération Koltso|Opération Koltso, 1991 : nous n’oublions pas|Déportation des Arméniens de l’Artsakh du Nord|Avril – mai 1991|Opération Koltso|Operation Ring 1991|Օղակ գործողություն
-0505|1884|perso|person|Naissance de Dro (Drastamat Kanayan)|Il y a {ans} ans naissait Dro|Général de la Première République, commandant de Bach-Aparan|5 mai 1884|Drastamat Kanayan|Drastamat Kanayan|Դրաստամատ Կանայան
-0509|1992|info|place|Libération de Chouchi|Chouchi libérée, 9 mai 1992|Libération de Chouchi et Journée de la Victoire|8 – 9 mai 1992|Libération de Chouchi|Shusha Ghazanchetsots Cathedral|Շուշիի ազատագրում
-0511|1918|info|place|Bataille de Bach-Aparan|Bach-Aparan, mai 1918|Campagne de mai 1918, victoire défensive de l’Arménie|Mai 1918|Bataille de Bach-Aparan|Battle of Bash Abaran memorial|Բաշ Ապարանի ճակատամարտ
-0516|0|perso|person|Journée de la poésie arménienne|Hommage à Vahagn Davtian|Journée de la poésie arménienne|1922 – 1996|Vahagn Davtian|Vahagn Davtyan poet|Վահագն Դավթյան
-0518|1992|info|place|Libération du corridor de Latchine|Latchine, 1992 : l’Artsakh désenclavé|Ouverture du corridor reliant l’Artsakh à l’Arménie|18 mai 1992|Corridor de Latchine|Lachin corridor|Լաչինի միջանցք
-0522|1924|perso|person|Naissance de Charles Aznavour|Il y a {ans} ans naissait Charles Aznavour|Héritage culturel et engagement diplomatique|22 mai 1924|Charles Aznavour|Charles Aznavour|Շառլ Ազնավուր
-0527|1907|commem|person|Mort de Kevork Chavush|Hommage à Kevork Chavush|Tombé à la bataille de Souloukh|1870 – 1907|Kevork Chavush|Gevorg Chavush|Գևորգ Չաուշ
-0528|1918|info|place|Indépendance de la Première République d’Arménie|28 mai 1918 : l’Arménie renaît|Victoires de Sardarapat, Bach-Aparan et Karakilissa|28 mai 1918|Mémorial de Sardarapat|Sardarapat memorial|Սարդարապատի ճակատամարտ
-0602|1921|info|person|Acquittement de Soghomon Tehlirian|Berlin, 1921 : Tehlirian acquitté|Victoire morale et juridique de la mémoire arménienne|2 juin 1921|Procès Tehlirian|Soghomon Tehlirian trial|Սողոմոն Թեհլերյան
-0610|1920|commem|place|Résistance de Hadjin|Hadjin, 1920 : mémoire de la Cilicie|Autodéfense arménienne de Hadjin|1920|Hadjin|Hadjin Armenian|Հաճընի ինքնապաշտպանություն
-0612|1993|commem|person|Disparition de Monte Melkonian|Hommage à Monte Melkonian|Héros national d’Arménie et d’Artsakh|1957 – 1993|Monte Melkonian|Monte Melkonian|Մոնթե Մելքոնյան
-0617|1924|perso|person|Naissance de Paruyr Sevak|Il y a {ans} ans naissait Paruyr Sevak|Poète et penseur majeur|1924 – 1971|Paruyr Sevak|Paruyr Sevak|Պարույր Սևակ
-0621|1915|commem|person|Mémoire de Siamanto|Hommage à Siamanto|Atom Yarchanian, écrivain engagé|1878 – 1915|Siamanto|Siamanto poet|Սիամանթո
-0628|1919|info|archive|Signature du Traité de Versailles|Versailles, 1919 : les espoirs arméniens|Les espoirs diplomatiques arméniens à la Conférence de la paix|28 juin 1919|Délégation arménienne Conférence de la paix 1919|Armenian delegation Paris Peace Conference 1919|Վերսալի պայմանագիր
-0705|1995|info|archive|Journée de la Constitution|Journée de la Constitution|Adoption de la Constitution de la République d’Arménie|5 juillet 1995|Constitution arménienne|Constitution of Armenia|Հայաստանի Սահմանադրություն
-0710|1921|info|place|Congrès de l’Arménie montagneuse|Syunik, 1921 : la résistance continue|Congrès de la République de l’Arménie montagneuse|10 juillet 1921|Arménie montagneuse Syunik|Republic of Mountainous Armenia Syunik|Լեռնահայաստան
-0712|2020|commem|place|Batailles de Tavush|Tavush, juillet 2020 : hommage à nos soldats|Hommage aux soldats à la frontière|12 juillet 2020|Combats de Tavush|July 2020 Armenian–Azerbaijani clashes Tavush|Տավուշյան մարտեր
-0721|1922|info|person|Opération Némésis : Djemal Pacha|Tiflis, 1922 : Némésis frappe|Exécution de Djemal Pacha|21 juillet 1922|Opération Némésis|Operation Nemesis|Նեմեսիս գործողություն
-0725|1897|info|place|Expédition de Khanassor|Khanassor, 1897|Action emblématique de la FRA|25 juillet 1897|Expédition de Khanassor|Khanasor Expedition|Խանասորի արշավանք
-0727|1983|commem|person|Les Cinq de Lisbonne|Hommage aux Cinq de Lisbonne|Date majeure de l’histoire moderne de la FRA|27 juillet 1983|Les Cinq de Lisbonne|Lisbon Five|Լիսաբոնյան հնգյակ
-0801|1890|info|archive|Fondation de la FRA|{ans} ans de la Fédération Révolutionnaire Arménienne|Fondée à Tiflis par Christapor, Rostom et Zavarian|Été 1890|Fédération révolutionnaire arménienne|Armenian Revolutionary Federation|Հայ Յեղափոխական Դաշնակցություն
-0805|1904|info|place|Résistance de Sassoun|Sassoun : la montagne qui résiste|Autodéfense de Sassoun en 1894 et 1904|1894 – 1904|Résistance de Sassoun|Sasun uprising|Սասունի ինքնապաշտպանություն
-0810|1920|info|archive|Traité de Sèvres|Sèvres, 1920 : les droits de l’Arménie reconnus|Reconnaissance internationale des droits territoriaux de l’Arménie|10 août 1920|Traité de Sèvres|Treaty of Sèvres Armenia map|Սևրի պայմանագիր
-0814|1918|info|place|Bataille de Karakilissa|Karakilissa, 1918|Héritage militaire de 1918|Mai 1918|Bataille de Karakilissa|Battle of Karakilisa|Ղարաքիլիսայի ճակատամարտ
-0822|0|commem|monument|Patrimoine arménien du Nakhitchevan|Nakhitchevan : une mémoire en danger|Destruction du patrimoine culturel arménien, khatchkars de Djoulfa|Mémoire en danger|Khatchkars de Djoulfa|Julfa cemetery khachkars|Ջուղայի գերեզմանատուն
-0826|1896|info|place|Prise de la Banque ottomane|Constantinople, 26 août 1896|Action historique de la FRA|26 août 1896|Banque ottomane 1896|Ottoman Bank takeover 1896|Օսմանյան բանկի գրավում
-0831|1908|perso|person|Naissance de William Saroyan|Il y a {ans} ans naissait William Saroyan|Littérature arméno-américaine|31 août 1908|William Saroyan|William Saroyan|Վիլյամ Սարոյան
-0902|1991|info|place|Indépendance de la République d’Artsakh|2 septembre 1991 : l’Artsakh proclame son indépendance|Proclamation de la République d’Artsakh|2 septembre 1991|République d’Artsakh|We Are Our Mountains Stepanakert|Արցախի Հանրապետություն
-0910|1915|info|place|Résistance du Moussa Dagh|Moussa Dagh, 1915 : la montagne qui sauve|Évacuation réussie des défenseurs en septembre 1915|Septembre 1915|Moussa Dagh|Musa Dagh|Մուսա լեռ
-0914|1933|perso|person|Franz Werfel et Les Quarante Jours du Moussa Dagh|Les Quarante Jours du Moussa Dagh|Le roman de Franz Werfel qui fit connaître la résistance au monde|Publié en 1933|Franz Werfel|Franz Werfel|Ֆրանց Վերֆել
-0919|2023|commem|monument|Nettoyage ethnique de l’Artsakh|Septembre 2023 : l’Artsakh vidé de son peuple|Offensive azerbaïdjanaise et exode forcé des Arméniens d’Artsakh|19 septembre 2023|Exode Haut-Karabagh 2023|2023 flight of Nagorno-Karabakh Armenians|Արցախի հայաթափում
-0921|1991|info|place|Indépendance de la République d’Arménie|21 septembre 1991 : l’Arménie indépendante|Référendum et proclamation de l’indépendance|21 septembre 1991|Indépendance de l’Arménie|Armenia Independence Day Republic Square|Հայաստանի անկախության օր
-0926|1869|perso|person|Naissance de Komitas|Il y a {ans} ans naissait Komitas|Père de la musique classique arménienne|26 septembre 1869|Komitas|Komitas|Կոմիտաս
-0927|2020|commem|monument|Début de la guerre de 44 jours|27 septembre 2020 : hommage à nos héros|Début de la guerre de 44 jours en Artsakh|27 septembre 2020|Guerre du Haut-Karabagh 2020|Yerablur 2020 war|Արցախյան երկրորդ պատերազմ
-0930|1835|perso|person|Raffi et le roman national|Raffi, la plume de la nation|Littérature arménienne : le roman national|1835 – 1888|Raffi écrivain|Raffi writer|Րաֆֆի
-1003|0|info|archive|Tigrane le Grand et la Grande Arménie|Tigrane le Grand|L’héritage de la Grande Arménie|95 – 55 av. J.-C.|Tigrane le Grand|Tigranes the Great|Տիգրան Մեծ
-1010|1919|info|place|Fondation de l’Université d’État d’Erevan|{ans} ans de l’Université d’Erevan|Fondée sous la Première République d’Arménie|1919|Université d’État d’Erevan|Yerevan State University|Երևանի պետական համալսարան
-1012|0|info|person|Journée des Saints Traducteurs|Journée des Saints Traducteurs|Mesrop Machtots, l’alphabet et la littérature arménienne|Targmanchats|Mesrop Machtots|Mesrop Mashtots Matenadaran|Մեսրոպ Մաշտոց
-1015|1915|commem|person|Mémoire des écrivains assassinés en 1915|Ils voulaient tuer nos mots|Mémoire des écrivains arméniens assassinés en 1915|1915|Intellectuels arméniens 1915|Armenian intellectuals 1915|Ապրիլի 24-ի ձերբակալություններ
-1022|1935|commem|person|Mort de Komitas|Hommage à Komitas|Mort à Villejuif|1869 – 1935|Komitas|Komitas|Կոմիտաս
-1027|1999|commem|person|Attentat au Parlement arménien|27 octobre 1999 : nous n’oublions pas|Mémoire de Vazgen Sargsian, Karen Demirchian et des victimes|27 octobre 1999|Fusillade du Parlement arménien|1999 Armenian parliament shooting|Հոկտեմբերի 27-ի ահաբեկչություն
-1031|1918|info|archive|Armistice de Moudros|Moudros, 1918|Fin de la Première Guerre mondiale pour l’Empire ottoman|31 octobre 1918|Armistice de Moudros|Armistice of Mudros|Մուդրոսի զինադադար
-1109|2020|declaration|archive|Cessez-le-feu de 2020 en Artsakh|Le 9 novembre 2020, un cessez-le-feu imposé a livré une partie de l’Artsakh. Comprendre ce qui s’est joué est un devoir de mémoire et de lucidité.|Analyse géopolitique et devoir de mémoire|9 novembre 2020|Cessez-le-feu Haut-Karabagh 2020|2020 Nagorno-Karabakh ceasefire|Եռակողմ հայտարարություն 2020
-1112|1915|info|place|Rébellion d’Ourfa|Ourfa, 1915 : une résistance héroïque|Autodéfense arménienne d’Ourfa|Automne 1915|Résistance d’Ourfa|Urfa resistance 1915|Ուրֆայի ինքնապաշտպանություն
-1116|0|info|archive|Fondation du mouvement de jeunesse FRA / AYF|La jeunesse de la FRA|Fondation du mouvement de jeunesse FRA / AYF|Nor Seround|Jeunesse FRA Nor Seround|Armenian Youth Federation|ՀՅԴ Նոր Սերունդ
-1119|1867|perso|person|Naissance de Nikol Duman|Il y a {ans} ans naissait Nikol Duman|Grand stratège et fédaï de la FRA|19 novembre 1867|Nikol Duman|Nikol Duman|Նիկոլ Դուման
-1122|1920|info|archive|Sentence arbitrale du président Wilson|1920 : l’Arménie wilsonienne|La sentence arbitrale fixe les frontières de l’Arménie|22 novembre 1920|Arménie wilsonienne|Wilsonian Armenia map|Վիլսոնյան Հայաստան
-1127|1937|commem|person|Mort de Yéghiché Tcharents|Hommage à Yéghiché Tcharents|Victime des purges staliniennes|1897 – 1937|Yéghiché Tcharents|Yeghishe Charents|Եղիշե Չարենց
-1129|1920|declaration|archive|Chute de la Première République d’Arménie|Le 29 novembre 1920, la Première République tombait entre deux empires. Comprendre sa chute, c’est mesurer le prix de l’indépendance.|Analyse historique|29 novembre 1920|Première République d’Arménie|First Republic of Armenia|Հայաստանի առաջին հանրապետություն
-1201|1989|info|archive|Acte de réunification (Miatsoum)|1er décembre 1989 : Miatsoum|Réunification entre la RSS d’Arménie et le Haut-Karabagh|1er décembre 1989|Miatsoum Haut-Karabagh 1989|Miatsum Karabakh movement|Միացում Ղարաբաղյան շարժում
-1202|1920|info|archive|Traité d’Alexandropol|Alexandropol, 1920|Le traité imposé à la Première République|2 décembre 1920|Traité d’Alexandropol|Treaty of Alexandropol|Ալեքսանդրապոլի պայմանագիր
-1207|1988|commem|monument|Tremblement de terre de Spitak|Spitak, 7 décembre 1988 : nous n’oublions pas|Solidarité nationale et diaspora|7 décembre 1988|Séisme de Spitak|1988 Spitak earthquake memorial|Սպիտակի երկրաշարժ
-1210|1991|info|archive|Référendum d’indépendance de l’Artsakh|10 décembre 1991 : l’Artsakh vote|Référendum d’indépendance de la République d’Artsakh|10 décembre 1991|Référendum Haut-Karabagh 1991|1991 Nagorno-Karabakh independence referendum|Արցախի անկախության հանրաքվե
-1212|2022|declaration|place|Début du blocus du corridor de Latchine|Le 12 décembre 2022 commençait le blocus du corridor de Latchine. Neuf mois d’asphyxie pour 120 000 Arméniens d’Artsakh.|Blocus de l’Artsakh|12 décembre 2022|Blocus du corridor de Latchine|Blockade of Nagorno-Karabakh Lachin corridor|Արցախի շրջափակում
-1218|1885|perso|person|Gostan Zarian et la diaspora|Gostan Zarian, écrivain de l’exil|Littérature arménienne du XXe siècle|1885 – 1969|Gostan Zarian|Kostan Zarian|Կոստան Զարյան
-1221|1955|commem|person|Mort de Garéguine Njdeh|Hommage à Garéguine Njdeh|Figure centrale de la pensée nationale et du Syunik|1886 – 1955|Garéguine Njdeh|Garegin Nzhdeh|Գարեգին Նժդեհ
-1225|1920|info|place|Autonomie du Syunik|Syunik, 25 décembre 1920|Garéguine Njdeh proclame l’autonomie du Syunik|25 décembre 1920|Syunik Njdeh|Syunik Province Tatev|Սյունիք Նժդեհ
+0101|1886|perso|person|Naissance de Garéguine Njdeh|Il y a {ans} ans naissait Garéguine Njdeh|Stratège militaire et penseur du Tseghakron|1er janvier 1886|Garéguine Njdeh|Garegin Nzhdeh|Գարեգին Նժդեհ|Ծնունդ Գարեգին Նժդեհի|3
+0104|1866|perso|person|Naissance de Simon Zavarian|Il y a {ans} ans naissait Simon Zavarian|Cofondateur de la FRA, organisateur de la résistance de Cilicie et de Van|4 janvier 1866|Simon Zavarian|Simon Zavarian|Սիմոն Զավարյան|Ծնունդ Սիմոն Զաւարեանի|3
+0113|1990|commem|monument|Pogroms de Bakou|Bakou, janvier 1990 : nous n’oublions pas|Commémoration des victimes arméniennes des pogroms de Bakou|13 – 19 janvier 1990|Pogrom de Bakou|Baku pogrom 1990|Բաքվի հայկական ջարդեր|Պաքուի ջարդերը|3
+0118|1919|commem|person|Mort de Rostom (Stepan Zorian)|Hommage à Rostom|Cofondateur et figure intellectuelle majeure de la FRA|1867 – 1919|Rostom Stepan Zorian|Stepan Zorian Rostom|Ռոստոմ Ստեփան Զորյան|Մահ Ռոստոմի (Ստեփան Զօրեան)|3
+0119|2007|commem|person|Assassinat de Hrant Dink|Hommage à Hrant Dink|Journaliste arménien de Turquie, voix de la justice et de la mémoire|1954 – 2007|Hrant Dink|Hrant Dink|Հրանտ Դինք|Հրանդ Տինքի սպանութիւնը|3
+0122|0|info|archive|Mémoire du journal Droshak|Droshak, la voix de la FRA depuis 1890|Organe officiel de la Fédération Révolutionnaire Arménienne|Fondé en 1890|Droshak journal|Droshak newspaper ARF|Դրոշակ թերթ|«Դրօշակ» թերթի յիշատակը|2
+0128|1992|info|place|Journée de l’Armée arménienne|Gloire à l’Armée arménienne|Création des forces armées de la République d’Arménie|28 janvier 1992|Forces armées arméniennes|Armenian Armed Forces|Հայաստանի զինված ուժեր|Հայոց բանակի օր|3
+0129|1919|commem|person|Mort d’Aram Manoukian|Hommage à Aram Manoukian|Fondateur de facto de la Première République, héros de Van et de Sardarapat|1879 – 1919|Aram Manoukian|Aram Manukian|Արամ Մանուկյան|Մահ Արամ Մանուկեանի|3
+0201|1870|perso|person|Naissance de Kevork Chavush|Il y a {ans} ans naissait Kevork Chavush|Figure légendaire des fédaïs arméniens|1er février 1870|Kevork Chavush|Gevorg Chavush|Գևորգ Չաուշ|Ծնունդ Գէորգ Չաւուշի|2
+0210|1828|info|archive|Traité de Turkmenchaï|Turkmenchaï, 1828 : l’Arménie orientale partagée|Le traité russo-persan qui redessine l’Arménie orientale|10 février 1828|Traité de Turkmenchaï|Treaty of Turkmenchay|Թուրքմենչայի պայմանագիր|Թուրքմէնչայի դաշնագիրը|2
+0213|1988|info|archive|Début du mouvement de libération de l’Artsakh|1988 : l’Artsakh se lève|Début du mouvement du Karabagh pour la réunification avec l’Arménie|13 février 1988|Mouvement du Karabagh|Karabakh movement 1988|Ղարաբաղյան շարժում|Սկիզբ Արցախեան շարժումին|3
+0219|1869|perso|person|Naissance d’Hovhannès Toumanian|Il y a {ans} ans naissait Hovhannès Toumanian|Poète national arménien|19 février 1869|Hovhannès Toumanian|Hovhannes Tumanyan|Հովհաննես Թումանյան|Ծնունդ Յովհաննէս Թումանեանի|2
+0220|1988|info|archive|Vote du Soviet du Haut-Karabagh|20 février 1988 : l’Artsakh choisit l’Arménie|Le Soviet régional demande le rattachement de l’Artsakh à l’Arménie|20 février 1988|Haut-Karabagh 20 février 1988|Nagorno-Karabakh 1988 Soviet resolution|Ղարաբաղյան շարժում 1988|Լեռնային Ղարաբաղի Խորհուրդին քուէարկութիւնը|2
+0225|1865|perso|person|Naissance d’Andranik Ozanian|Il y a {ans} ans naissait le général Andranik|Général et figure emblématique de la libération nationale|25 février 1865|Andranik Ozanian|Andranik Ozanian|Անդրանիկ Օզանյան|Ծնունդ Անդրանիկ Օզանեանի|2
+0226|0|info|place|Bataille de Sourp Arakelots|La résistance de Mouch et Sassoun|Bataille du monastère de Sourp Arakelots, autodéfense de Mouch et Sassoun||Monastère Sourp Arakelots Mouch|Arakelots Monastery Mush|Մշո Սուրբ Առաքելոց վանք|Սուրբ Առաքելոց վանքին կռիւը|2
+0227|1988|commem|monument|Pogroms de Soumgaït|Soumgaït, février 1988 : nous n’oublions pas|Commémoration des victimes arméniennes des pogroms de Soumgaït|27 – 29 février 1988|Pogrom de Soumgaït|Sumgait pogrom|Սումգայիթյան ջարդեր|Սումկայիթի ջարդերը|3
+0302|1992|info|archive|Adhésion de l’Arménie à l’ONU|L’Arménie aux Nations unies|Diplomatie et souveraineté de la République d’Arménie|2 mars 1992|Arménie ONU|Armenia United Nations flag|Հայաստանը ՄԱԿ-ում|Հայաստանի անդամակցութիւնը Մ.Ա.Կ.-ին|2
+0305|1959|perso|person|Naissance de Vazgen Sargsian|Il y a {ans} ans naissait le Sparapet Vazgen Sargsian|Architecte de l’armée arménienne|5 mars 1959|Vazgen Sargsian|Vazgen Sargsyan|Վազգեն Սարգսյան|Ծնունդ Վազգէն Սարգսեանի|2
+0313|1897|perso|person|Naissance de Yéghiché Tcharents|Il y a {ans} ans naissait Yéghiché Tcharents|Figure majeure de la poésie arménienne du XXe siècle|13 mars 1897|Yéghiché Tcharents|Yeghishe Charents|Եղիշե Չարենց|Ծնունդ Եղիշէ Չարենցի|2
+0315|1921|info|person|Opération Némésis : Talaat Pacha|Berlin, 15 mars 1921 : justice pour le Génocide|Soghomon Tehlirian exécute Talaat Pacha, organisateur du Génocide|15 mars 1921|Soghomon Tehlirian|Soghomon Tehlirian|Սողոմոն Թեհլերյան|«Նեմեսիս» գործողութիւն. Թալէաթ փաշա|3
+0317|1905|commem|person|Mort de Christapor Mikaelian|Hommage à Christapor Mikaelian|Cofondateur et théoricien principal de la FRA|1859 – 1905|Christapor Mikaelian|Kristapor Mikaelian|Քրիստափոր Միքայելյան|Մահ Քրիստափոր Միքայէլեանի|3
+0319|1872|perso|person|Naissance d’Armen Garo|Il y a {ans} ans naissait Armen Garo|Garéguine Pastermadjian, figure de la Banque ottomane et de Némésis|19 mars 1872|Armen Garo|Armen Garo Pasdermadjian|Արմեն Գարո|Ծնունդ Արմէն Գարոյի|2
+0321|1895|info|place|Résistance de Zeitoun|Zeitoun, 1895 : l’autodéfense arménienne|Autodéfense arménienne en Cilicie|1895 – 1896|Zeitoun rébellion|Zeitun rebellion 1895|Զեյթունի ապստամբություն|Զէյթունի ինքնապաշտպանութիւնը|2
+0325|1875|perso|person|Naissance d’Avetik Issahakian|Il y a {ans} ans naissait Avetik Issahakian|Poésie arménienne engagée|25 mars 1875|Avetik Issahakian|Avetik Isahakyan|Ավետիք Իսահակյան|Ծնունդ Աւետիք Իսահակեանի|2
+0402|2016|commem|monument|Guerre des Quatre Jours|Avril 2016 : hommage à nos héros|Début de la Guerre des Quatre Jours en Artsakh|2 avril 2016|Guerre des Quatre Jours|2016 Nagorno-Karabakh conflict|Ապրիլյան պատերազմ|Քառօրեայ պատերազմը|3
+0407|1915|info|place|Résistance de Van|Van, 1915 : l’autodéfense héroïque|Autodéfense organisée sous l’impulsion d’Aram Manoukian|Avril – mai 1915|Résistance de Van|Defense of Van 1915|Վանի ինքնապաշտպանություն|Վանի հերոսամարտը|3
+0410|1992|commem|monument|Massacre de Maragha|Maragha, 10 avril 1992 : devoir de mémoire|Massacre de civils arméniens en Artsakh|10 avril 1992|Massacre de Maragha|Maragha massacre|Մարաղայի կոտորած|Մարաղայի կոտորածը|3
+0417|1922|info|person|Opération Némésis : Chakir et Azmi|Berlin, 17 avril 1922 : Némésis frappe encore|Exécution de Behaeddine Chakir et Djemal Azmi|17 avril 1922|Opération Némésis|Operation Nemesis|Նեմեսիս գործողություն|«Նեմեսիս» գործողութիւն. Շաքիր եւ Ազմի|2
+0420|1884|perso|person|Naissance de Daniel Varoujan|Il y a {ans} ans naissait Daniel Varoujan|Poète majeur, assassiné en 1915|20 avril 1884|Daniel Varoujan|Daniel Varujan|Դանիել Վարուժան|Ծնունդ Դանիէլ Վարուժանի|2
+0424|1915|commem|monument|Commémoration du Génocide des Arméniens|24 avril 1915 : nous n’oublions pas|Génocide des Arméniens|24 avril 1915|Génocide arménien mémorial|Armenian Genocide memorial Tsitsernakaberd|Ծիծեռնակաբերդ|Հայոց Ցեղասպանութեան յիշատակի օր|3
+0426|1921|info|place|Déclaration de l’Arménie montagneuse|Tatev, 1921 : naissance du Lernahayastan|Garéguine Njdeh proclame la République de l’Arménie montagneuse|26 avril 1921|Arménie montagneuse Tatev|Republic of Mountainous Armenia|Լեռնահայաստան|Լեռնահայաստանի հռչակումը|2
+0430|1991|commem|monument|Opération Koltso|Opération Koltso, 1991 : nous n’oublions pas|Déportation des Arméniens de l’Artsakh du Nord|Avril – mai 1991|Opération Koltso|Operation Ring 1991|Օղակ գործողություն|«Օղակ» գործողութիւնը|2
+0505|1884|perso|person|Naissance de Dro (Drastamat Kanayan)|Il y a {ans} ans naissait Dro|Général de la Première République, commandant de Bach-Aparan|5 mai 1884|Drastamat Kanayan|Drastamat Kanayan|Դրաստամատ Կանայան|Ծնունդ Դրոյի (Դրաստամատ Կանայեան)|2
+0509|1992|info|place|Libération de Chouchi|Chouchi libérée, 9 mai 1992|Libération de Chouchi et Journée de la Victoire|8 – 9 mai 1992|Libération de Chouchi|Shusha Ghazanchetsots Cathedral|Շուշիի ազատագրում|Շուշիի ազատագրումը|3
+0511|1918|info|place|Bataille de Bach-Aparan|Bach-Aparan, mai 1918|Campagne de mai 1918, victoire défensive de l’Arménie|Mai 1918|Bataille de Bach-Aparan|Battle of Bash Abaran memorial|Բաշ Ապարանի ճակատամարտ|Բաշ Ապարանի ճակատամարտը|3
+0516|0|perso|person|Journée de la poésie arménienne|Hommage à Vahagn Davtian|Journée de la poésie arménienne|1922 – 1996|Vahagn Davtian|Vahagn Davtyan poet|Վահագն Դավթյան|Հայ բանաստեղծութեան օր|2
+0518|1992|info|place|Libération du corridor de Latchine|Latchine, 1992 : l’Artsakh désenclavé|Ouverture du corridor reliant l’Artsakh à l’Arménie|18 mai 1992|Corridor de Latchine|Lachin corridor|Լաչինի միջանցք|Լաչինի (Բերձորի) միջանցքին ազատագրումը|3
+0522|1924|perso|person|Naissance de Charles Aznavour|Il y a {ans} ans naissait Charles Aznavour|Héritage culturel et engagement diplomatique|22 mai 1924|Charles Aznavour|Charles Aznavour|Շառլ Ազնավուր|Ծնունդ Շարլ Ազնաւուրի|2
+0527|1907|commem|person|Mort de Kevork Chavush|Hommage à Kevork Chavush|Tombé à la bataille de Souloukh|1870 – 1907|Kevork Chavush|Gevorg Chavush|Գևորգ Չաուշ|Մահ Գէորգ Չաւուշի|3
+0528|1918|info|place|Indépendance de la Première République d’Arménie|28 mai 1918 : l’Arménie renaît|Victoires de Sardarapat, Bach-Aparan et Karakilissa|28 mai 1918|Mémorial de Sardarapat|Sardarapat memorial|Սարդարապատի ճակատամարտ|Հայաստանի Առաջին Հանրապետութեան անկախութիւնը|3
+0602|1921|info|person|Acquittement de Soghomon Tehlirian|Berlin, 1921 : Tehlirian acquitté|Victoire morale et juridique de la mémoire arménienne|2 juin 1921|Procès Tehlirian|Soghomon Tehlirian trial|Սողոմոն Թեհլերյան|Սողոմոն Թեհլիրեանի անպարտ արձակումը|2
+0610|1920|commem|place|Résistance de Hadjin|Hadjin, 1920 : mémoire de la Cilicie|Autodéfense arménienne de Hadjin|1920|Hadjin|Hadjin Armenian|Հաճընի ինքնապաշտպանություն|Հաճընի հերոսամարտը|2
+0612|1993|commem|person|Disparition de Monte Melkonian|Hommage à Monte Melkonian|Héros national d’Arménie et d’Artsakh|1957 – 1993|Monte Melkonian|Monte Melkonian|Մոնթե Մելքոնյան|Մոնթէ Մելքոնեանի նահատակութիւնը|3
+0617|1924|perso|person|Naissance de Paruyr Sevak|Il y a {ans} ans naissait Paruyr Sevak|Poète et penseur majeur|1924 – 1971|Paruyr Sevak|Paruyr Sevak|Պարույր Սևակ|Ծնունդ Պարոյր Սեւակի|2
+0621|1915|commem|person|Mémoire de Siamanto|Hommage à Siamanto|Atom Yarchanian, écrivain engagé|1878 – 1915|Siamanto|Siamanto poet|Սիամանթո|Սիամանթոյի յիշատակը|2
+0628|1919|info|archive|Signature du Traité de Versailles|Versailles, 1919 : les espoirs arméniens|Les espoirs diplomatiques arméniens à la Conférence de la paix|28 juin 1919|Délégation arménienne Conférence de la paix 1919|Armenian delegation Paris Peace Conference 1919|Վերսալի պայմանագիր|Վերսայլի դաշնագրին ստորագրութիւնը|2
+0705|1995|info|archive|Journée de la Constitution|Journée de la Constitution|Adoption de la Constitution de la République d’Arménie|5 juillet 1995|Constitution arménienne|Constitution of Armenia|Հայաստանի Սահմանադրություն|Սահմանադրութեան օր|2
+0710|1921|info|place|Congrès de l’Arménie montagneuse|Syunik, 1921 : la résistance continue|Congrès de la République de l’Arménie montagneuse|10 juillet 1921|Arménie montagneuse Syunik|Republic of Mountainous Armenia Syunik|Լեռնահայաստան|Լեռնահայաստանի համագումարը|2
+0712|2020|commem|place|Batailles de Tavush|Tavush, juillet 2020 : hommage à nos soldats|Hommage aux soldats à la frontière|12 juillet 2020|Combats de Tavush|July 2020 Armenian–Azerbaijani clashes Tavush|Տավուշյան մարտեր|Տաւուշի մարտերը|2
+0721|1922|info|person|Opération Némésis : Djemal Pacha|Tiflis, 1922 : Némésis frappe|Exécution de Djemal Pacha|21 juillet 1922|Opération Némésis|Operation Nemesis|Նեմեսիս գործողություն|«Նեմեսիս» գործողութիւն. Ճեմալ փաշա|2
+0725|1897|info|place|Expédition de Khanassor|Khanassor, 1897|Action emblématique de la FRA|25 juillet 1897|Expédition de Khanassor|Khanasor Expedition|Խանասորի արշավանք|Խանասորի արշաւանքը|3
+0727|1983|commem|person|Les Cinq de Lisbonne|Hommage aux Cinq de Lisbonne|Date majeure de l’histoire moderne de la FRA|27 juillet 1983|Les Cinq de Lisbonne|Lisbon Five|Լիսաբոնյան հնգյակ|Լիզպոնի հինգ նահատակները|3
+0801|1890|info|archive|Fondation de la FRA|{ans} ans de la Fédération Révolutionnaire Arménienne|Fondée à Tiflis par Christapor, Rostom et Zavarian|Été 1890|Fédération révolutionnaire arménienne|Armenian Revolutionary Federation|Հայ Յեղափոխական Դաշնակցություն|Հ.Յ. Դաշնակցութեան հիմնադրութիւնը|3
+0805|1904|info|place|Résistance de Sassoun|Sassoun : la montagne qui résiste|Autodéfense de Sassoun en 1894 et 1904|1894 – 1904|Résistance de Sassoun|Sasun uprising|Սասունի ինքնապաշտպանություն|Սասունի ինքնապաշտպանութիւնը|2
+0810|1920|info|archive|Traité de Sèvres|Sèvres, 1920 : les droits de l’Arménie reconnus|Reconnaissance internationale des droits territoriaux de l’Arménie|10 août 1920|Traité de Sèvres|Treaty of Sèvres Armenia map|Սևրի պայմանագիր|Սեւրի դաշնագիրը|3
+0814|1918|info|place|Bataille de Karakilissa|Karakilissa, 1918|Héritage militaire de 1918|Mai 1918|Bataille de Karakilissa|Battle of Karakilisa|Ղարաքիլիսայի ճակատամարտ|Ղարաքիլիսէի ճակատամարտը|3
+0822|0|commem|monument|Patrimoine arménien du Nakhitchevan|Nakhitchevan : une mémoire en danger|Destruction du patrimoine culturel arménien, khatchkars de Djoulfa|Mémoire en danger|Khatchkars de Djoulfa|Julfa cemetery khachkars|Ջուղայի գերեզմանատուն|Նախիջեւանի հայկական ժառանգութիւնը|2
+0826|1896|info|place|Prise de la Banque ottomane|Constantinople, 26 août 1896|Action historique de la FRA|26 août 1896|Banque ottomane 1896|Ottoman Bank takeover 1896|Օսմանյան բանկի գրավում|Պանք Օթոմանի գրաւումը|3
+0831|1908|perso|person|Naissance de William Saroyan|Il y a {ans} ans naissait William Saroyan|Littérature arméno-américaine|31 août 1908|William Saroyan|William Saroyan|Վիլյամ Սարոյան|Ծնունդ Ուիլիըմ Սարոյեանի|2
+0902|1991|info|place|Indépendance de la République d’Artsakh|2 septembre 1991 : l’Artsakh proclame son indépendance|Proclamation de la République d’Artsakh|2 septembre 1991|République d’Artsakh|We Are Our Mountains Stepanakert|Արցախի Հանրապետություն|Արցախի Հանրապետութեան հռչակումը|3
+0910|1915|info|place|Résistance du Moussa Dagh|Moussa Dagh, 1915 : la montagne qui sauve|Évacuation réussie des défenseurs en septembre 1915|Septembre 1915|Moussa Dagh|Musa Dagh|Մուսա լեռ|Մուսա Լերան հերոսամարտը|3
+0914|1933|perso|person|Franz Werfel et Les Quarante Jours du Moussa Dagh|Les Quarante Jours du Moussa Dagh|Le roman de Franz Werfel qui fit connaître la résistance au monde|Publié en 1933|Franz Werfel|Franz Werfel|Ֆրանց Վերֆել|Ֆրանց Վերֆէլ եւ «Մուսա Տաղի քառասուն օրերը»|2
+0919|2023|commem|monument|Nettoyage ethnique de l’Artsakh|Septembre 2023 : l’Artsakh vidé de son peuple|Offensive azerbaïdjanaise et exode forcé des Arméniens d’Artsakh|19 septembre 2023|Exode Haut-Karabagh 2023|2023 flight of Nagorno-Karabakh Armenians|Արցախի հայաթափում|Արցախի հայաթափումը|3
+0921|1991|info|place|Indépendance de la République d’Arménie|21 septembre 1991 : l’Arménie indépendante|Référendum et proclamation de l’indépendance|21 septembre 1991|Indépendance de l’Arménie|Armenia Independence Day Republic Square|Հայաստանի անկախության օր|Հայաստանի Հանրապետութեան անկախութիւնը|3
+0926|1869|perso|person|Naissance de Komitas|Il y a {ans} ans naissait Komitas|Père de la musique classique arménienne|26 septembre 1869|Komitas|Komitas|Կոմիտաս|Ծնունդ Կոմիտաս Վարդապետի|2
+0927|2020|commem|monument|Début de la guerre de 44 jours|27 septembre 2020 : hommage à nos héros|Début de la guerre de 44 jours en Artsakh|27 septembre 2020|Guerre du Haut-Karabagh 2020|Yerablur 2020 war|Արցախյան երկրորդ պատերազմ|44-օրեայ պատերազմին սկիզբը|3
+0930|1835|perso|person|Raffi et le roman national|Raffi, la plume de la nation|Littérature arménienne : le roman national|1835 – 1888|Raffi écrivain|Raffi writer|Րաֆֆի|Րաֆֆի եւ ազգային վէպը|2
+1003|0|info|archive|Tigrane le Grand et la Grande Arménie|Tigrane le Grand|L’héritage de la Grande Arménie|95 – 55 av. J.-C.|Tigrane le Grand|Tigranes the Great|Տիգրան Մեծ|Տիգրան Մեծ եւ Մեծ Հայքը|2
+1010|1919|info|place|Fondation de l’Université d’État d’Erevan|{ans} ans de l’Université d’Erevan|Fondée sous la Première République d’Arménie|1919|Université d’État d’Erevan|Yerevan State University|Երևանի պետական համալսարան|Երեւանի Պետական Համալսարանի հիմնադրութիւնը|2
+1012|0|info|person|Journée des Saints Traducteurs|Journée des Saints Traducteurs|Mesrop Machtots, l’alphabet et la littérature arménienne|Targmanchats|Mesrop Machtots|Mesrop Mashtots Matenadaran|Մեսրոպ Մաշտոց|Սրբոց Թարգմանչաց տօն|2
+1015|1915|commem|person|Mémoire des écrivains assassinés en 1915|Ils voulaient tuer nos mots|Mémoire des écrivains arméniens assassinés en 1915|1915|Intellectuels arméniens 1915|Armenian intellectuals 1915|Ապրիլի 24-ի ձերբակալություններ|1915-ին նահատակուած գրողներու յիշատակը|3
+1022|1935|commem|person|Mort de Komitas|Hommage à Komitas|Mort à Villejuif|1869 – 1935|Komitas|Komitas|Կոմիտաս|Մահ Կոմիտաս Վարդապետի|3
+1027|1999|commem|person|Attentat au Parlement arménien|27 octobre 1999 : nous n’oublions pas|Mémoire de Vazgen Sargsian, Karen Demirchian et des victimes|27 octobre 1999|Fusillade du Parlement arménien|1999 Armenian parliament shooting|Հոկտեմբերի 27-ի ահաբեկչություն|Ահաբեկչութիւն Հայաստանի խորհրդարանին մէջ|3
+1031|1918|info|archive|Armistice de Moudros|Moudros, 1918|Fin de la Première Guerre mondiale pour l’Empire ottoman|31 octobre 1918|Armistice de Moudros|Armistice of Mudros|Մուդրոսի զինադադար|Մուտրոսի զինադադարը|2
+1109|2020|declaration|archive|Cessez-le-feu de 2020 en Artsakh|Le 9 novembre 2020, un cessez-le-feu imposé a livré une partie de l’Artsakh. Comprendre ce qui s’est joué est un devoir de mémoire et de lucidité.|Analyse géopolitique et devoir de mémoire|9 novembre 2020|Cessez-le-feu Haut-Karabagh 2020|2020 Nagorno-Karabakh ceasefire|Եռակողմ հայտարարություն 2020|Արցախի 2020-ի զինադադարը|3
+1112|1915|info|place|Rébellion d’Ourfa|Ourfa, 1915 : une résistance héroïque|Autodéfense arménienne d’Ourfa|Automne 1915|Résistance d’Ourfa|Urfa resistance 1915|Ուրֆայի ինքնապաշտպանություն|Ուրֆայի հերոսամարտը|2
+1116|0|info|archive|Fondation du mouvement de jeunesse FRA / AYF|La jeunesse de la FRA|Fondation du mouvement de jeunesse FRA / AYF|Nor Seround|Jeunesse FRA Nor Seround|Armenian Youth Federation|ՀՅԴ Նոր Սերունդ|Հ.Յ.Դ. երիտասարդական շարժումին հիմնադրութիւնը|3
+1119|1867|perso|person|Naissance de Nikol Duman|Il y a {ans} ans naissait Nikol Duman|Grand stratège et fédaï de la FRA|19 novembre 1867|Nikol Duman|Nikol Duman|Նիկոլ Դուման|Ծնունդ Նիկոլ Դումանի|2
+1122|1920|info|archive|Sentence arbitrale du président Wilson|1920 : l’Arménie wilsonienne|La sentence arbitrale fixe les frontières de l’Arménie|22 novembre 1920|Arménie wilsonienne|Wilsonian Armenia map|Վիլսոնյան Հայաստան|Նախագահ Ուիլսընի իրաւարար վճիռը|3
+1127|1937|commem|person|Mort de Yéghiché Tcharents|Hommage à Yéghiché Tcharents|Victime des purges staliniennes|1897 – 1937|Yéghiché Tcharents|Yeghishe Charents|Եղիշե Չարենց|Մահ Եղիշէ Չարենցի|2
+1129|1920|declaration|archive|Chute de la Première République d’Arménie|Le 29 novembre 1920, la Première République tombait entre deux empires. Comprendre sa chute, c’est mesurer le prix de l’indépendance.|Analyse historique|29 novembre 1920|Première République d’Arménie|First Republic of Armenia|Հայաստանի առաջին հանրապետություն|Հայաստանի Առաջին Հանրապետութեան անկումը|3
+1201|1989|info|archive|Acte de réunification (Miatsoum)|1er décembre 1989 : Miatsoum|Réunification entre la RSS d’Arménie et le Haut-Karabagh|1er décembre 1989|Miatsoum Haut-Karabagh 1989|Miatsum Karabakh movement|Միացում Ղարաբաղյան շարժում|Հայաստանի եւ Արցախի վերամիաւորման որոշումը|3
+1202|1920|info|archive|Traité d’Alexandropol|Alexandropol, 1920|Le traité imposé à la Première République|2 décembre 1920|Traité d’Alexandropol|Treaty of Alexandropol|Ալեքսանդրապոլի պայմանագիր|Ալեքսանդրապոլի դաշնագիրը|2
+1207|1988|commem|monument|Tremblement de terre de Spitak|Spitak, 7 décembre 1988 : nous n’oublions pas|Solidarité nationale et diaspora|7 décembre 1988|Séisme de Spitak|1988 Spitak earthquake memorial|Սպիտակի երկրաշարժ|Սպիտակի երկրաշարժը|3
+1210|1991|info|archive|Référendum d’indépendance de l’Artsakh|10 décembre 1991 : l’Artsakh vote|Référendum d’indépendance de la République d’Artsakh|10 décembre 1991|Référendum Haut-Karabagh 1991|1991 Nagorno-Karabakh independence referendum|Արցախի անկախության հանրաքվե|Արցախի անկախութեան հանրաքուէն|3
+1212|2022|declaration|place|Début du blocus du corridor de Latchine|Le 12 décembre 2022 commençait le blocus du corridor de Latchine. Neuf mois d’asphyxie pour 120 000 Arméniens d’Artsakh.|Blocus de l’Artsakh|12 décembre 2022|Blocus du corridor de Latchine|Blockade of Nagorno-Karabakh Lachin corridor|Արցախի շրջափակում|Լաչինի միջանցքին շրջափակման սկիզբը|3
+1218|1885|perso|person|Gostan Zarian et la diaspora|Gostan Zarian, écrivain de l’exil|Littérature arménienne du XXe siècle|1885 – 1969|Gostan Zarian|Kostan Zarian|Կոստան Զարյան|Կոստան Զարեան եւ սփիւռքը|2
+1221|1955|commem|person|Mort de Garéguine Njdeh|Hommage à Garéguine Njdeh|Figure centrale de la pensée nationale et du Syunik|1886 – 1955|Garéguine Njdeh|Garegin Nzhdeh|Գարեգին Նժդեհ|Մահ Գարեգին Նժդեհի|3
+1225|1920|info|place|Autonomie du Syunik|Syunik, 25 décembre 1920|Garéguine Njdeh proclame l’autonomie du Syunik|25 décembre 1920|Syunik Njdeh|Syunik Province Tatev|Սյունիք Նժդեհ|Սիւնիքի ինքնավարութիւնը|2
 `;
 const DEFAULTS = CAL_SRC.trim().split('\n').map(l => {
-  const [mmdd, y, c, it, t, p, x, dt, fr, en, hy] = l.split('|');
-  return {md:mmdd.slice(0, 2) + '-' + mmdd.slice(2), y:+y, c, it, t, p, x, dt, s:en, kw:{fr, en, hy}, rec:true};
+  const [mmdd, y, c, it, t, p, x, dt, fr, en, hy, th, imp] = l.split('|');
+  return {md:mmdd.slice(0, 2) + '-' + mmdd.slice(2), y:+y, c, it, t, th, imp:+imp, p, x, dt, s:en, kw:{fr, en, hy}, rec:true};
 });
 const CAL_V = 3;
 let EV = [], calFilter = 'month', editId = null, stFilter = '';
 /* publication status, valid for the occurrence year shown (a date published last year is 'to do' again) */
 const ST = {todo:'À faire', doing:'En cours', done:'Publié'}, ST_NEXT = {todo:'doing', doing:'done', done:'todo'};
 const occYear = ev => nextDate(ev)?.getFullYear() || 0;
+/* years since the event, on the day it is commemorated (a date just past keeps the count of this year) */
+const ansOf = ev => { if (!ev.y) return ''; const nd = nextDate(ev), t = today0(); return (ev.rec !== false && nd && (nd - t) / 864e5 < 300 ? nd : t).getFullYear() - ev.y; };
 const stOf = ev => ev.st && ev.st.y === occYear(ev) ? ev.st.v : 'todo';
 function setSt(ev, v){ ev.st = {v, y:occYear(ev)}; saveEv(); }
 const uidEv = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -3235,8 +3246,22 @@ function nextDate(ev){
   return x;
 }
 /* month view (Google Calendar style): events placed on their day, coloured by status */
-let CATF = '';
-const inCat = ev => !CATF || (CATF === '@lem' ? ev.src === 'lem' : CATF === '@fra' ? ev.src !== 'lem' : ev.c === CATF);
+let CATF = '', IMPF = 0, CSORT = 'date', CALL = store.get('nors.calLang') || (S.lang === 'hy' ? 'hy' : 'fr');
+/* importance 3 (major) to 1; titles: ev.t in French, ev.th in Armenian (Western) */
+const impOf = ev => ev.imp || 2, stars = ev => '★'.repeat(impOf(ev));
+const titleOf = ev => CALL === 'hy' && ev.th ? ev.th : ev.t;
+const altOf = ev => { if (!ev.alt) return ''; const [m, d] = ev.alt.split('-').map(Number); return `Autre date dans l’agenda ԼԵՄ : ${d === 1 ? '1er' : d} ${MONTHS[m - 1]}`; };
+function setCalLang(l){ CALL = l === 'hy' ? 'hy' : 'fr'; store.set('nors.calLang', CALL); paintCal(); }
+/* every date + title under which an event is known (French, Armenian, merged duplicates), so that an import never adds it twice */
+const evKey = (md, t) => (md || '') + '|' + norm(t).replace(/\s+/g, ' ');
+function knownKeys(){
+  const K = new Set(); for (const e of EV){ K.add(evKey(e.md, e.t)); if (e.th) K.add(evKey(e.md, e.th)); }
+  const LEM = window.AGENDA_LEM;
+  for (const [md, , hy, fr] of LEM?.list || []) if (K.has(evKey(md, fr))) K.add(evKey(md, hy));
+  for (const [md, hy, tm, tt] of LEM?.merge || []) if (K.has(evKey(tm, tt))) K.add(evKey(md, hy));
+  return K;
+}
+const inCat = ev => impOf(ev) >= IMPF && (!CATF || (CATF === '@lem' ? ev.src === 'lem' || !!ev.lem : CATF === '@fra' ? ev.src !== 'lem' : ev.c === CATF));
 let MONTH = (() => { const d = today0(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), MSEL = null;
 function evOnDay(ev, y, m, d){
   if (!ev.md) return false;
@@ -3258,10 +3283,10 @@ function paintMonth(){
     if (day.getMonth() !== m) c.classList.add('out');
     if (day.getTime() === t.getTime()) c.classList.add('today');
     const dn = document.createElement('span'); dn.className = 'dn'; dn.textContent = day.getDate(); c.append(dn);
-    for (const ev of EV.filter(e => inCat(e) && evOnDay(e, day.getFullYear(), day.getMonth(), day.getDate()))){
-      const st = stOf(ev), b = document.createElement('button'); b.type = 'button'; b.className = 'mchip ' + st; b.dataset.id = ev.id;
+    for (const ev of EV.filter(e => inCat(e) && evOnDay(e, day.getFullYear(), day.getMonth(), day.getDate())).sort((a, b) => impOf(b) - impOf(a))){
+      const st = stOf(ev), b = document.createElement('button'); b.type = 'button'; b.className = 'mchip ' + st + ' i' + impOf(ev); b.dataset.id = ev.id;
       { const dd = (day - t) / 864e5; if (dd >= 0 && dd <= 7) b.classList.add('soon'); }
-      b.textContent = ev.t; b.title = ev.t + ' · ' + ST[st] + ' · ' + (CAT_NAME[ev.c] || ''); b.setAttribute('aria-pressed', MSEL === ev.id);
+      b.textContent = titleOf(ev); b.title = titleOf(ev) + ' · ' + stars(ev) + ' · ' + ST[st] + ' · ' + (CAT_NAME[ev.c] || ''); b.setAttribute('aria-pressed', MSEL === ev.id);
       c.append(b);
     }
     g.append(c);
@@ -3272,10 +3297,10 @@ function paintDetail(){
   const box = $('mDetail'), ev = EV.find(e => e.id === MSEL);
   box.hidden = !ev; box.textContent = ''; if (!ev) return;
   const nd = nextDate(ev), st = stOf(ev);
-  const h = document.createElement('h3'); h.textContent = ev.t;
+  const h = document.createElement('h3'); h.textContent = titleOf(ev);
   const meta = document.createElement('p'); meta.className = 'hint'; meta.style.margin = '0';
-  meta.textContent = [nd ? nd.getDate() + ' ' + MONTHS[nd.getMonth()] : '', CAT_NAME[ev.c], ev.dt].filter(Boolean).join(' · ');
-  const p = document.createElement('p'); p.style.margin = '0'; p.textContent = [ev.p && ev.p.replace(/\{ans\}/g, ev.y ? today0().getFullYear() - ev.y : ''), ev.x].filter(Boolean).join(' — ');
+  meta.textContent = [nd ? nd.getDate() + ' ' + MONTHS[nd.getMonth()] : '', CAT_NAME[ev.c], ev.dt, stars(ev), titleOf(ev) === ev.t ? ev.th : ev.t, altOf(ev)].filter(Boolean).join(' · ');
+  const p = document.createElement('p'); p.style.margin = '0'; p.textContent = [ev.p && ev.p.replace(/\{ans\}/g, ansOf(ev)), ev.x].filter(Boolean).join(' — ');
   const row = document.createElement('div'); row.className = 'row';
   const mk = (cls, label, extra = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = cls + extra; b.dataset.id = ev.id; b.textContent = label; return b; };
   row.append(mk('gen', 'Générer ce post', ' primary'), mk('stb ' + st, 'Statut : ' + ST[st]), mk('edit', 'Modifier'));
@@ -3288,12 +3313,16 @@ $('mGrid').addEventListener('click', e => { const b = e.target.closest('.mchip')
 $('mDetail').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const ev = EV.find(x => x.id === b.dataset.id); if (!ev) return;
-  if (b.classList.contains('stb')){ setSt(ev, ST_NEXT[stOf(ev)]); paintCal(); toast(ev.t + ' : ' + ST[stOf(ev)]); return; }
+  if (b.classList.contains('stb')){ setSt(ev, ST_NEXT[stOf(ev)]); paintCal(); toast(titleOf(ev) + ' : ' + ST[stOf(ev)]); return; }
   if (b.classList.contains('gen')){ if (stOf(ev) === 'todo'){ setSt(ev, 'doing'); paintCal(); } return generateFromEvent(ev); }
   if (b.classList.contains('edit')){ openForm(ev); $('calForm').scrollIntoView({block:'start'}); }
 });
 $('catFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ CATF = b.dataset.c; paintCal(); } });
+$('calLang').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCalLang(b.dataset.l); });
+$('impFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ IMPF = +b.dataset.i; paintCal(); } });
+$('calSort').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ CSORT = b.dataset.o; paintCal(); } });
 function paintCal(){
+  for (const [id, k, v] of [['calLang', 'l', CALL], ['impFilter', 'i', String(IMPF)], ['calSort', 'o', CSORT]]) document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === v));
   document.querySelectorAll('#catFilter button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.c === CATF); if (b.dataset.c[0] === '@') b.hidden = !EV.some(e => e.src === 'lem'); });
   paintMonth();
   const list = $('calList'), q = norm($('calSearch').value), t = today0();
@@ -3302,13 +3331,13 @@ function paintCal(){
   $('todoWeek').setAttribute('aria-pressed', calFilter === 'week' && stFilter === 'todo');
   $('calCount').textContent = EV.length + ' dates';
   const rows = EV.map(ev => ({ev, nd:nextDate(ev)})).filter(({ev, nd}) => {
-    if (q && !norm([ev.t, ev.p, ev.x, ev.dt, ev.s, CAT_NAME[ev.c]].join(' ')).includes(q)) return false;
+    if (q && !norm([ev.t, ev.th, ev.p, ev.x, ev.dt, ev.s, CAT_NAME[ev.c]].join(' ')).includes(q)) return false;
     if (stFilter && stOf(ev) !== stFilter) return false;
     if (!inCat(ev)) return false;
     if (!nd || calFilter === 'all') return true;
     const days = (nd - t) / 864e5;
     return days >= 0 && days <= (calFilter === 'week' ? 7 : 31);
-  }).sort((a, b) => (a.nd ? a.nd.getTime() : -1) - (b.nd ? b.nd.getTime() : -1));
+  }).sort((a, b) => (CSORT === 'imp' ? impOf(b.ev) - impOf(a.ev) : 0) || (a.nd ? a.nd.getTime() : -1) - (b.nd ? b.nd.getTime() : -1) || impOf(b.ev) - impOf(a.ev));
   list.textContent = '';
   if (!rows.length){
     const p = document.createElement('p'); p.className = 'empty';
@@ -3317,7 +3346,7 @@ function paintCal(){
   }
   let group = null;
   for (const {ev, nd} of rows){
-    const g = nd ? MONTHS[nd.getMonth()] + ' ' + nd.getFullYear() : 'Sans date (à planifier)';
+    const g = CSORT === 'imp' ? ['', '★ Dates secondaires', '★★ Dates importantes', '★★★ Dates majeures'][impOf(ev)] : nd ? MONTHS[nd.getMonth()] + ' ' + nd.getFullYear() : 'Sans date (à planifier)';
     if (g !== group){ group = g; const h = document.createElement('h4'); h.textContent = g.charAt(0).toUpperCase() + g.slice(1); list.append(h); }
     const row = document.createElement('div'); row.className = 'ev';
     const days = nd ? (nd - t) / 864e5 : 99;
@@ -3330,9 +3359,10 @@ function paintCal(){
     const mid = document.createElement('div');
     const tt2 = document.createElement('div'); tt2.className = 't';
     const badge = document.createElement('i'); badge.textContent = CAT_LABEL[ev.c] || 'INFO';
-    tt2.append(badge, document.createTextNode(ev.t)); if (jb) tt2.append(jb);
+    const im = document.createElement('span'); im.className = 'imp'; im.textContent = stars(ev); im.title = 'Importance : ' + impOf(ev) + ' sur 3';
+    tt2.append(badge, document.createTextNode(titleOf(ev)), im); if (jb) tt2.append(jb);
     const x = document.createElement('div'); x.className = 'x';
-    x.textContent = [ev.x, ev.dt, days === 0 ? 'aujourd\u2019hui' : days > 0 && days <= 7 ? 'dans ' + Math.round(days) + ' j' : ''].filter(Boolean).join(' · ');
+    x.textContent = [ev.x, ev.dt, altOf(ev), days === 0 ? 'aujourd\u2019hui' : days > 0 && days <= 7 ? 'dans ' + Math.round(days) + ' j' : ''].filter(Boolean).join(' · ');
     mid.append(tt2, x);
     const a = document.createElement('div'); a.className = 'a';
     const st = stOf(ev), sb = document.createElement('button'); sb.type = 'button'; sb.className = 'stb ' + st; sb.dataset.id = ev.id;
@@ -3352,7 +3382,7 @@ $('todoWeek').addEventListener('click', () => { const on = calFilter === 'week' 
 /* one click: category, texts, photo search, 3 proposals */
 async function generateFromEvent(ev){
   setMode('auto');
-  const yrs = ev.y ? today0().getFullYear() - ev.y : '';
+  const yrs = ansOf(ev);
   const fill = s => String(s || '').replace(/\{ans\}/g, yrs);
   const text = fill(ev.p || ev.t);
   setCat(ev.c);
@@ -3368,7 +3398,7 @@ async function generateFromEvent(ev){
   const q = ev.s || cleanQ(ev.t);
   S.ev = ev; S.evQ = q;
   $('q').value = q;
-  S.pt = [null, {}, {}]; S.tr = {en:[{}, {}, {}], hy:[{}, {}, {}]}; S.slide = 0; S.edits = {}; draftId = null; saveTexts();
+  S.pt = [null, {}, {}]; S.tr = {en:[{}, {}, {}], hy:[ev.th ? {title:ev.th, phrase:ev.th, ...(ev.c === 'citation' ? {} : {quote:ev.th})} : {}, {}, {}]}; S.slide = 0; S.edits = {}; draftId = null; saveTexts();
   S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.query = null; S.results = []; S.pagePics = []; S.slidePics = {}; S.active = 0;
   paintSlots(); render();
   scrollTo({top:0, behavior:'auto'});
@@ -3382,7 +3412,7 @@ let delArm = null;
 $('calList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const ev = EV.find(x => x.id === b.dataset.id); if (!ev) return;
-  if (b.classList.contains('stb')){ setSt(ev, ST_NEXT[stOf(ev)]); paintCal(); toast(ev.t + ' : ' + ST[stOf(ev)]); return; }
+  if (b.classList.contains('stb')){ setSt(ev, ST_NEXT[stOf(ev)]); paintCal(); toast(titleOf(ev) + ' : ' + ST[stOf(ev)]); return; }
   if (b.classList.contains('gen')){ if (stOf(ev) === 'todo'){ setSt(ev, 'doing'); paintCal(); } return generateFromEvent(ev); }
   if (b.classList.contains('edit')) return openForm(ev);
   if (b.classList.contains('del')){
@@ -3398,7 +3428,7 @@ function openForm(ev){
   $('calFormTitle').textContent = ev ? 'Modifier la date' : 'Ajouter une date / commémoration';
   const t = today0();
   $('evDate').value = ev && ev.md ? `${String(ev.y || t.getFullYear()).padStart(4, '0')}-${ev.md}` : `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
-  $('evCat').value = ev?.c || 'commem'; $('evTitle').value = ev?.t || ''; $('evPhrase').value = ev?.p || '';
+  $('evCat').value = ev?.c || 'commem'; $('evTitle').value = ev?.t || ''; $('evTitleHy').value = ev?.th || ''; $('evImp').value = String(ev ? impOf(ev) : 2); $('evPhrase').value = ev?.p || '';
   $('evCtx').value = ev?.x || ''; $('evDates').value = ev?.dt || ''; $('evPhoto').value = ev?.s || ''; $('evRec').checked = ev ? ev.rec !== false : true;
   $('calCard').open = true; $('evTitle').focus();
 }
@@ -3408,7 +3438,7 @@ $('calForm').addEventListener('submit', e => {
   e.preventDefault();
   const d = $('evDate').value, t = $('evTitle').value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !t){ toast('Indiquez au moins une date et un titre'); return; }
-  const data = {md:d.slice(5), y:+d.slice(0, 4), c:$('evCat').value, t, p:$('evPhrase').value.trim(), x:$('evCtx').value.trim(), dt:$('evDates').value.trim(), s:$('evPhoto').value.trim(), rec:$('evRec').checked};
+  const data = {md:d.slice(5), y:+d.slice(0, 4), c:$('evCat').value, t, th:$('evTitleHy').value.trim(), imp:+$('evImp').value, p:$('evPhrase').value.trim(), x:$('evCtx').value.trim(), dt:$('evDates').value.trim(), s:$('evPhoto').value.trim(), rec:$('evRec').checked};
   if (editId){ const ev = EV.find(x => x.id === editId); if (ev){ if (ev.kw && ev.s !== data.s) ev.kw = {...ev.kw, en:data.s}; Object.assign(ev, data, {day:''}); } }
   else EV.push({id:uidEv(), ...data});
   saveEv(); $('calForm').hidden = true; editId = null;
@@ -3494,7 +3524,7 @@ function jsonToEvents(txt){
   return list.map(o => {
     const m = String(o.date || o.md || '').match(/(\d{1,2})[-\/.](\d{1,2})/), k = o.searchKeywords || o.kw || {};
     const md = m ? (String(o.date || o.md).match(/^\d{1,2}\//) ? pad(m[2]) + '-' + pad(m[1]) : pad(m[1]) + '-' + pad(m[2])) : '';
-    const e = {md, y:+o.year || +o.y || 0, c:CAT_NAME[o.category] ? o.category : catFromName(o.category || o.c || '') || o.c || 'info', it:o.imageType || o.it || '', t:o.title || o.t || '', p:o.visualText || o.p || '', x:o.context || o.x || '', dt:o.dates || o.dt || '', s:k.en || o.s || '', kw:{fr:k.fr || '', en:k.en || '', hy:k.hy || ''}, rec:o.repeat !== false && o.rec !== false};
+    const e = {md, y:+o.year || +o.y || 0, c:CAT_NAME[o.category] ? o.category : catFromName(o.category || o.c || '') || o.c || 'info', it:o.imageType || o.it || '', t:o.title || o.t || '', th:o.titleHy || o.th || '', imp:[1, 2, 3].includes(+(o.importance || o.imp)) ? +(o.importance || o.imp) : 0, p:o.visualText || o.p || '', x:o.context || o.x || '', dt:o.dates || o.dt || '', s:k.en || o.s || '', kw:{fr:k.fr || '', en:k.en || '', hy:k.hy || ''}, rec:o.repeat !== false && o.rec !== false};
     const st = ST_OF[norm(o.status || '')]; if (st && st !== 'todo') e.st = {v:st, y:0};
     return e;
   }).filter(e => e.t);
@@ -3530,7 +3560,7 @@ function importText(txt){
     return n;
   }
   const evs = /BEGIN:VCALENDAR|BEGIN:VEVENT/i.test(txt) ? icsToEvents(txt) : /^\ufeff?"?subject"?\s*[,;]/i.test(txt.trim()) ? csvToEvents(txt) : textToEvents(txt);
-  const key = e => (e.md || '') + '|' + norm(e.t), keys = new Set(EV.map(key));
+  const key = e => evKey(e.md, e.t), keys = knownKeys();
   let n = 0;
   for (const e of evs){ if (keys.has(key(e))) continue; keys.add(key(e)); EV.push({id:uidEv(), ...e}); n++; }
   saveEv(); calFilter = 'all'; paintCal();
@@ -3597,20 +3627,20 @@ $('calIcs').addEventListener('click', () => {
     const [m, d] = ev.md.split('-').map(Number), year = ev.rec ? t.getFullYear() : (ev.y || t.getFullYear());
     L.push('BEGIN:VEVENT', `UID:${ev.id}@nors-studio`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(new Date(year, m - 1, d))}`, `DTEND;VALUE=DATE:${ymd(new Date(year, m - 1, d + 1))}`);
     if (ev.rec) L.push('RRULE:FREQ=YEARLY');
-    L.push(`SUMMARY:${icsEsc(ev.t)}`, `DESCRIPTION:${icsEsc(descOf(ev))}`, 'TRANSP:TRANSPARENT', 'END:VEVENT'); c++;
+    L.push(`SUMMARY:${icsEsc(titleOf(ev))}`, `DESCRIPTION:${icsEsc(descOf(ev))}`, 'TRANSP:TRANSPARENT', 'END:VEVENT'); c++;
   }
   L.push('END:VCALENDAR');
   saveFile('calendrier-armenien-nor-seround.ics', L.map(fold).join('\r\n') + '\r\n', 'text/calendar');
   if (EV.length > c) toast((EV.length - c) + ' date(s) sans jour précis non exportée(s)');
 });
 $('calJson').addEventListener('click', () => {
-  const events = EV.map(ev => ({date:ev.md, year:ev.y || null, title:ev.t, visualText:ev.p || '', context:ev.x || '', dates:ev.dt || '', category:ev.c, imageType:ev.it || '', searchKeywords:{fr:ev.kw?.fr || '', en:ev.kw?.en || ev.s || '', hy:ev.kw?.hy || ''}, status:ST[stOf(ev)], repeat:ev.rec !== false}));
+  const events = EV.map(ev => ({date:ev.md, year:ev.y || null, title:ev.t, titleHy:ev.th || '', importance:impOf(ev), visualText:ev.p || '', context:ev.x || '', dates:ev.dt || '', category:ev.c, imageType:ev.it || '', searchKeywords:{fr:ev.kw?.fr || '', en:ev.kw?.en || ev.s || '', hy:ev.kw?.hy || ''}, status:ST[stOf(ev)], repeat:ev.rec !== false}));
   saveFile('calendrier-editorial-nor-seround.json', JSON.stringify({name:'Calendrier éditorial F.R.A. Nor Seround', exported:new Date().toISOString().slice(0, 10), events}, null, 2), 'application/json');
 });
 $('calCsv').addEventListener('click', () => {
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
   const rows = [['Subject', 'Start Date', 'All Day Event', 'Description']];
-  for (const ev of EV){ const nd = nextDate(ev); if (nd) rows.push([ev.t, `${pad(nd.getMonth() + 1)}/${pad(nd.getDate())}/${nd.getFullYear()}`, 'True', descOf(ev)]); }
+  for (const ev of EV){ const nd = nextDate(ev); if (nd) rows.push([titleOf(ev), `${pad(nd.getMonth() + 1)}/${pad(nd.getDate())}/${nd.getFullYear()}`, 'True', descOf(ev)]); }
   saveFile('calendrier-armenien-nor-seround.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
 });
 
@@ -4086,6 +4116,36 @@ $('resetAll').addEventListener('click', () => {
   location.reload();
 });
 
+/* agenda ԼԵՄ (agenda-lem-data.js), once per version: French and Armenian titles, importance, duplicates merged.
+   A browser that already had the agenda keeps its statuses and edits, and its deleted dates stay deleted. */
+function mergeLem(){
+  const LEM = window.AGENDA_LEM, had = store.get('nors.lem') || 0; let dirty = false, n = 0, gone = 0;
+  const index = () => { const m = new Map(); for (const e of EV){ if (e.th) m.set(evKey(e.md, e.th), e); } for (const e of EV) m.set(evKey(e.md, e.t), e); return m; };
+  let at = index();
+  for (const d of DEFAULTS){ const o = at.get(evKey(d.md, d.t)); if (o && !o.th && !o.imp){ o.th = d.th; o.imp = d.imp; dirty = true; } }
+  if (LEM?.merge && had < LEM.v){
+    if (had) store.set('nors.events.avant', EV);
+    for (const [md, y, hy, fr, imp, c, fix] of LEM.list){
+      const o = at.get(evKey(md, hy)) || at.get(evKey(md, fr));
+      if (o){
+        if (evKey('', o.t) === evKey('', hy)) o.t = fr;
+        if (o.c === suggestCat(hy)) o.c = c;
+        if (o.y !== y && o.dt === (o.y ? String(o.y) : '')){ o.y = y; o.dt = y ? String(y) : ''; }
+        o.th = fix || hy; o.imp ||= imp; o.src = 'lem';
+      } else if (!had){ EV.push({id:uidEv(), md, y, c, t:fr, th:fix || hy, imp, p:'', x:'', dt:y ? String(y) : '', s:'', rec:true, src:'lem'}); n++; }
+    }
+    at = index(); const out = new Set(), RANK = {todo:0, doing:1, done:2};
+    for (const [md, hy, tm, tt] of LEM.merge){
+      const o = at.get(evKey(md, hy)), k = at.get(evKey(tm, tt));
+      if (k){ if (k.src !== 'lem') k.lem = true; if (tm !== md) k.alt = md; }
+      if (o && k && o !== k){ if (RANK[stOf(o)] > RANK[stOf(k)]) k.st = {v:stOf(o), y:occYear(k)}; out.add(o); gone++; }
+      else if (o && !k){ o.t = tt; o.th = hy; }
+    }
+    if (out.size) EV = EV.filter(e => !out.has(e));
+    if (store.set('nors.events', EV)) store.set('nors.lem', LEM.v);
+    setTimeout(() => toast(had ? `Calendrier traduit : ${gone} doublon(s) fusionné(s), dates classées par importance` : `Agenda ԼԵՄ ajouté au calendrier : ${n} dates`), 800);
+  } else if (dirty) saveEv();
+}
 /* ---------- boot ---------- */
 (async () => {
   const L = store.get('nors.logos') || {}, P = PRESET?.logos || {};
@@ -4101,14 +4161,7 @@ $('resetAll').addEventListener('click', () => {
     setTimeout(() => toast('Calendrier éditorial validé chargé : ' + EV.length + ' dates'), 800);
   }
   store.set('nors.calv', CAL_V);
-  /* agenda ԼԵՄ (agenda-lem-data.js): added once per version, so a date deleted here stays deleted */
-  const LEM = window.AGENDA_LEM;
-  if (LEM && (store.get('nors.lem') || 0) < LEM.v){
-    const key = (md, t) => md + '|' + norm(t).replace(/\s+/g, ' '), at = new Map(EV.map(e => [key(e.md, e.t), e])); let n = 0;
-    for (const [md, y, t] of LEM.list){ const o = at.get(key(md, t)); if (o){ o.src = 'lem'; continue; } EV.push({id:uidEv(), md, y, c:suggestCat(t), t, p:'', x:'', dt:y ? String(y) : '', s:'', rec:true, src:'lem'}); n++; }
-    if (store.set('nors.events', EV)) store.set('nors.lem', LEM.v);
-    if (n) setTimeout(() => toast('Agenda ԼԵՄ ajouté au calendrier : ' + n + ' dates'), 800);
-  }
+  mergeLem();
   paintCal();
   paintFx(); paintTone();
   $('safeChk').checked = S.safe; $('gridChk').checked = !!S.grid; setFmt(S.fmt); paintDrafts(); paintType(); paintExt();
