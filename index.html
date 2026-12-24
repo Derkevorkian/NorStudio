@@ -356,6 +356,13 @@ body[data-mode=manual] .slotsWrap{display:none}
   <button type="button" id="clearLogos" style="margin-top:10px">Retirer les logos</button>
  </details>
 
+ <section class="card manual-only" id="vidBox">
+  <h2>Monter une vidéo</h2>
+  <p class="hint">Envoyez une vidéo où quelqu’un parle. NorStudio Vidéo la monte tout seul : personne détourée, mots forts calés sur la voix, fonds noir, papier et rouge.</p>
+  <label class="drop photo" id="dz-video" style="min-height:96px;cursor:pointer"><input type="file" accept="video/*,audio/*" id="videoAMonter" aria-label="Vidéo à monter"><span>Choisissez la vidéo · MP4 ou MOV</span></label>
+  <p class="hint" id="vidMsg" role="status">Elle s’ouvre dans un nouvel onglet et reste sur votre appareil.</p>
+ </section>
+
  <section class="card">
   <div class="row" style="gap:10px;flex-wrap:nowrap"><span class="step" style="flex:none">2</span><h2 style="flex:1" id="postTitle">Le post</h2><button type="button" id="resetPost" class="mini" title="Remet les textes d’exemple et efface les retouches du post en cours (photos, calendrier et brouillons gardés)">Réinitialiser</button></div>
   <label>Style du post</label>
@@ -5178,6 +5185,13 @@ function mergeLem(){
   setPos(S.pos); setCat(S.cat); setLayout(S.layout); setMode(S.mode); paintSlots();
 })();
 }
+</script>
+<script>
+/* ---------- mode Manuel : une vidéo part vers NorStudio Vidéo, sans passer par un serveur ---------- */
+{ const $ = i => document.getElementById(i), URLV = (location.protocol === 'file:' ? '../Video/index.html' : 'https://derkevorkian.github.io/NorStudio-Video/') + '#discours', dit = $('vidMsg');
+  $('videoAMonter').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const w = window.open(URLV, '_blank');
+    if (!w){ dit.replaceChildren('La fenêtre est bloquée ici. ', Object.assign(document.createElement('a'), {href: URLV, target: '_blank', rel: 'noopener noreferrer', textContent: 'Ouvrez NorStudio Vidéo'}), ' et mettez-y la vidéo.'); return; }
+    dit.textContent = 'Envoi vers NorStudio Vidéo…'; const recu = m => { if (m.source !== w || m.data !== 'norstudio-video-pret') return; removeEventListener('message', recu); w.postMessage({norstudioVideo: f}, location.protocol === 'file:' ? '*' : new URL(URLV).origin); dit.textContent = 'Vidéo envoyée. Continuez dans l’autre onglet.'; }; addEventListener('message', recu); }; }
 </script>
 <script data-own type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
