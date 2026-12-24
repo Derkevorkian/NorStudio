@@ -179,9 +179,6 @@ body[data-mode=manual][data-cat=perso] .slotsWrap{display:block}
 body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none!important}
 .gencard{margin-top:18px}
 .gencard h2{font-size:30px}
-#toneSeg{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-#toneSeg small{display:block;font-weight:400;font-size:12px;opacity:.8}
-#toneSeg button{min-height:52px}
 .tglist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 @media(max-width:900px){.tglist{grid-template-columns:minmax(0,1fr)}}
 .tg{border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;background:var(--field)}
@@ -564,16 +561,10 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 
  <section class="card gencard" id="capGen">
   <h2>Générateur de description Instagram</h2>
-  <p class="hint">Légende prête à copier : accroche, paragraphes aérés, appel à la mémoire ou à l'action, hashtags ciblés. Elle reprend le sujet ci-dessus et les textes du post.</p>
-  <label>Ton</label>
-  <div class="seg" id="toneSeg">
-   <button type="button" data-tone="301">Factuel &amp; direct <small>(style 301)</small></button>
-   <button type="button" data-tone="zartonk">Dynamique &amp; actuel <small>(style Zartonk)</small></button>
-   <button type="button" data-tone="nors">Engagé &amp; militant <small>(style Nor Seround)</small></button>
-  </div>
+  <p class="hint">Légende dans le ton engagé et militant du Nor Seround, selon la charte de texte : accroche, faits, sens politique, appel concret, signature. Elle reprend le sujet ci-dessus et les textes du post. Ce qui est entre [crochets] reste à compléter ou à faire valider.</p>
   <textarea id="capText" rows="14" style="margin-top:12px" aria-label="Description Instagram"></textarea>
   <div class="row" style="margin-top:8px">
-   <button type="button" id="capRegen">Régénérer / Changer de ton</button>
+   <button type="button" id="capRegen">Autre version</button>
    <button type="button" id="capAI" hidden>Rédiger avec Claude</button>
    <button type="button" id="capGuide" title="Copie la consigne de style de la FRA Nor Seround (référentiel version 3) avec le sujet de ce post : collez-la dans ChatGPT, Claude ou une autre IA">Copier la consigne de style (IA)</button>
    <button type="button" id="capCopy" class="primary">Copier la description</button>
@@ -772,7 +763,7 @@ const store = {
 /* ---------- state ---------- */
 /* slots[i] = {img, credit, key} : photo of proposal i ; thumb = 2nd photo (citation) */
 /* mode 'auto' : 3 proposals, each its own photo ; mode 'manual' : one layout (S.layout) with the user's own photo (S.manual) */
-const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null}, fx:new Set(), slide:0, tone:'nors', edits:{}, pages:1, lang:'', fmt:'post', safe:false, pt:[null, {}, {}], tr:{en:[{}, {}, {}], hy:[{}, {}, {}]} };
+const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null}, fx:new Set(), slide:0, edits:{}, pages:1, lang:'', fmt:'post', safe:false, pt:[null, {}, {}], tr:{en:[{}, {}, {}], hy:[{}, {}, {}]} };
 let CUR = null; // photo being drawn
 S.slidePics = {};
 const slidePic = i => SL.k > 0 ? (S.slidePics[SL.k + '|' + i] || S.slidePics[SL.k] || null) : null;
@@ -788,12 +779,11 @@ let editsT = 0, editsLast = '';
 function saveEdits(){ clearTimeout(editsT); editsT = setTimeout(() => { const s = JSON.stringify(S.edits || {}); if (s !== editsLast){ editsLast = s; store.set('nors.edits', S.edits || {}); } }, 500); }
 if (prefs.layout != null) S.layout = prefs.layout;
 if (Array.isArray(prefs.fx)) S.fx = new Set(prefs.fx);
-if (prefs.tone) S.tone = prefs.tone;
 if ([1, 2, 3].includes(prefs.pages)) S.pages = prefs.pages;
 if (prefs.lang in {en:1, hy:1}) S.lang = prefs.lang;
 /* the 4:5 feed post is the main format: the app always opens on it */
 S.safe = !!prefs.safe;
-const savePrefs = () => store.set('nors.prefs', {pos:S.pos, cat:S.cat, mode:S.mode, layout:S.layout, fx:[...S.fx], tone:S.tone, pages:S.pages, lang:S.lang, fmt:S.fmt, safe:S.safe, grid:!!S.grid});
+const savePrefs = () => store.set('nors.prefs', {pos:S.pos, cat:S.cat, mode:S.mode, layout:S.layout, fx:[...S.fx], pages:S.pages, lang:S.lang, fmt:S.fmt, safe:S.safe, grid:!!S.grid});
 const TAGS = { sport:'SPORTS', info:'INFORMATION', perso:'PORTRAIT', breaking:'URGENT' };
 const SAMPLE = {
   title:"Titre de l'actualité sur deux ou trois lignes serrées",
@@ -3779,7 +3769,7 @@ $('shareHtml').addEventListener('click', async () => {
   /* scripts placed after this one were not parsed yet when PAGE was copied */
   document.querySelectorAll('body > script[data-own]').forEach(s => { if (![...doc.querySelectorAll('script')].some(x => x.textContent === s.textContent)) doc.querySelector('body').append(s.cloneNode(true)); });
   for (const k of ['color', 'black', 'white']) if (S.logos[k]?.src?.startsWith('data:')) logos[k] = S.logos[k].src;
-  doc.querySelector('#nors-preset').textContent = JSON.stringify({logos, events:EV, calv:CAL_V, prefs:{pos:S.pos, cat:S.cat, mode:'auto', layout:0, fx:[...S.fx], tone:S.tone}}).replace(/</g, '\\u003c');
+  doc.querySelector('#nors-preset').textContent = JSON.stringify({logos, events:EV, calv:CAL_V, prefs:{pos:S.pos, cat:S.cat, mode:'auto', layout:0, fx:[...S.fx]}}).replace(/</g, '\\u003c');
   if (!Object.keys(logos).length) toast('Attention : aucun logo chargé, la copie n\u2019en contiendra pas');
   await saveFile('NorStudio.html', '<!DOCTYPE html>\n' + doc.outerHTML, 'text/html');
 });
@@ -3834,7 +3824,7 @@ async function gatherFacts(subject, ev){
   FACTS = f; setTimeout(render); return f;
 }
 const PERSONISH = f => !!(f.ev && /naissance|mort|martyre|hommage/i.test(f.ev.t)) || /\b(né|née|mort|morte)\b/i.test(f.extract) || (/^\p{Lu}\p{Ll}+(\s\p{Lu}[\p{L}’'-]+)+$/u.test(f.subject) && !!f.desc);
-const THEME = s => { const n = norm(s); return /victoire|match|champion|medaille|sport|but\b|qualif/.test(n) ? 'sport' : /commemor|genocide|memoire|souvenir|hommage|martyr|deuil/.test(n) ? 'commem' : null; };
+const THEME = s => { const n = norm(s); return /victoire|match|champion|medaille|sport|\bbuts?\b|qualif/.test(n) && !/bataille|combat|guerre|victoires? de |liberation/.test(n) ? 'sport' : /commemor|genocide|memoire|souvenir|hommage|martyr|deuil/.test(n) ? 'commem' : null; };
 const capWords = s => s.charAt(0).toLocaleUpperCase('fr') + s.slice(1);
 function pickN(list, n, seed){ const r = mulberry(seed * 977 + 13), a = [...list]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
 function templateTexts(f, cat, seed){
@@ -3844,18 +3834,18 @@ function templateTexts(f, cat, seed){
   const theme = THEME(f.subject), person = PERSONISH(f), k = cat === 'commem' || theme === 'commem' ? 'commem' : cat === 'sport' || theme === 'sport' ? 'sport' : cat;
   let T, P;
   if (person){
-    if (k === 'commem'){ T = [`Hommage à ${N}`, `${N}, nous nous souvenons`, `${N}${D ? ' · ' + D : ''}`, `Gloire à ${N}`]; P = ['Sa mémoire nous oblige', 'Ne jamais oublier', 'Un nom, une histoire, un héritage', 'Transmettre, toujours']; }
+    if (k === 'commem'){ T = [`Hommage à ${N}`, `${N}, nous nous souvenons`, `${N}${D ? ' · ' + D : ''}`, `Gloire à ${N}`]; P = ['Sa mémoire nous oblige', 'Un nom à transmettre', 'Une vie au service de son peuple', 'Son combat nous engage']; }
     else if (k === 'sport'){ T = [`${N}, fierté arménienne`, `${N} entre dans l’histoire`, `Bravo ${N} !`, `${N}, l’Arménie au sommet`]; P = ['Tout un peuple est derrière', 'Le tricolore à l’honneur', 'Une victoire qui nous rassemble', 'La relève est là']; }
     else if (k === 'citation'){ T = [N, `Les mots de ${N}`, `${N} nous parle encore`]; P = [`[Collez ici une citation vérifiée de ${N}]`]; }
-    else if (k === 'declaration'){ T = [`Ce que ${N} nous a transmis`, `${N} : un héritage à porter`, `Pourquoi ${N} compte encore`]; P = ['Comprendre d’où l’on vient pour savoir où l’on va.', 'Un parcours qui éclaire notre combat d’aujourd’hui.', 'Son exemple reste une boussole pour la jeunesse arménienne.']; }
-    else { T = [N, dead ? `Qui était ${N} ?` : `Qui est ${N} ?`, desc && desc.length <= 40 ? `${N}, ${desc.charAt(0).toLocaleLowerCase('fr') + desc.slice(1)}` : `${N}, une figure à connaître`]; P = ['Un parcours qui inspire', 'Une figure à connaître', dead ? 'Son nom résonne encore' : 'Un nom qui fait la fierté de la diaspora']; }
+    else if (k === 'declaration'){ T = [`Ce que ${N} nous a transmis`, `${N} : un héritage à porter`, `Pourquoi ${N} compte encore`]; P = ['Un parcours qui éclaire notre combat d’aujourd’hui.', 'Cet héritage engage la jeunesse arménienne.', 'Connaître, transmettre, agir.']; }
+    else { T = [N, dead ? `Qui était ${N} ?` : `Qui est ${N} ?`, desc && desc.length <= 40 ? `${N}, ${desc.charAt(0).toLocaleLowerCase('fr') + desc.slice(1)}` : `${N}, un nom à transmettre`]; P = ['Un parcours qui nous engage', 'Connaître pour transmettre', dead ? 'Son héritage nous oblige' : 'Une voix de notre peuple']; }
   } else {
     const Sx = capWords(f.subject);
-    if (k === 'commem'){ T = ['Nous n’oublions pas', 'Mémoire et justice', `${Sx} : nous nous souvenons`, 'Se souvenir et exiger']; P = ['La mémoire est un combat', 'Ni oubli, ni négation', 'Transmettre aux générations futures']; }
+    if (k === 'commem'){ T = ['Nous n’oublions pas', 'Mémoire et justice', `${Sx} : nous nous souvenons`, 'Se souvenir et exiger justice']; P = ['La mémoire est un combat', 'Ni oubli, ni négation', 'Transmettre et exiger justice']; }
     else if (k === 'sport'){ T = ['Ils l’ont fait !', `${Sx} : la fierté arménienne`, 'Une victoire pour tout un peuple', 'Le tricolore à l’honneur']; P = ['Tout un peuple derrière ses champions', 'Une page de plus dans l’histoire', 'Merci pour ces émotions']; }
-    else if (k === 'breaking'){ T = [`Urgent : ${Sx}`, `${Sx} : ce qu’il faut savoir`, `Dernière minute : ${Sx}`]; P = ['Restez informés', 'La situation évolue', 'Les faits, rien que les faits']; }
-    else if (k === 'declaration'){ T = [`${Sx} : notre position`, `${Sx}, pourquoi c’est important`, `Ce que ${Sx} change pour nous`]; P = ['Nous ne resterons pas silencieux.', 'La jeunesse arménienne doit se mobiliser.', 'Comprendre, informer, agir.']; }
-    else { T = [`${Sx} : ce qu’il faut savoir`, `${Sx}, l’essentiel`, `Focus : ${Sx}`, `${Sx} en 3 points`]; P = ['L’essentiel en un coup d’œil', 'On vous explique', 'Les faits, rien que les faits']; }
+    else if (k === 'breaking'){ T = [`Urgent : ${Sx}`, `${Sx} : nous alertons`, `${Sx} : ce qui se joue`]; P = ['Le silence n’est pas une option', 'Informer, alerter, agir', 'Notre vigilance est entière']; }
+    else if (k === 'declaration'){ T = [`${Sx} : notre position`, `${Sx}, pourquoi c’est important`, `Ce que ${Sx} change pour nous`]; P = ['Nous ne resterons pas silencieux.', 'La jeunesse arménienne prend la parole.', 'Comprendre, revendiquer, agir.']; }
+    else { T = [Sx, `${Sx} : ce que nous devons retenir`, `${Sx} : une histoire à transmettre`]; P = ['Connaître pour agir', 'Notre histoire nous engage', 'Transmettre est un acte de résistance']; }
   }
   const ts = pickN(T, 3, seed), ps = pickN(P, 3, seed + 1);
   return ts.map((t, i) => ({title:t, punch:ps[i % ps.length], ctx}));
@@ -3902,11 +3892,81 @@ $('tgForm').addEventListener('submit', e => { e.preventDefault(); genTexts($('tg
 $('tgList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyText(TG[+b.dataset.i]); });
 
 /* caption */
-const TONES = {
-  '301':{hook:['📌 {T}', '🔎 {T}', '{T}'], close:['Restez informés : suivez la page.', 'Partagez pour informer autour de vous.', 'Les faits, rien que les faits.'], memo:['Nous n’oublions pas.', 'Se souvenir, c’est aussi informer.']},
-  zartonk:{hook:['⚡ {T}', '🔥 {T}', '👀 {T}'], close:['Et vous, qu’en retenez-vous ? Dites-le en commentaire 👇', 'Partagez ce post en story 🔁', 'Enregistrez ce post pour ne pas l’oublier 📌'], memo:['On n’oublie pas. On transmet. 🕯️', 'La mémoire, c’est maintenant.']},
-  nors:{hook:['✊ {T}', '{T}', '🇦🇲 {T}', '{T}'], close:['Le combat continue. Rejoignez la FRA Nor Seround.', 'Mobilisons-nous : la jeunesse arménienne ne lâchera rien.', 'Passons des paroles aux actes : partagez, informez, rejoignez-nous.', 'Justice pour le peuple arménien. Le combat continue.'], memo:['Nous n’oublions pas. Nous exigeons justice.', 'Leur combat est le nôtre.', 'La mémoire est un combat : transmettons-la.'], mid:['La jeunesse arménienne se souvient, s’informe et agit.', 'Notre histoire nous engage.', 'Pour une Arménie libre, indépendante et réunifiée.']}
+/* ---------- description: one single tone, the militant tone of the F.R.A. Nor Seround ----------
+   everything here follows the text guide (STYLE_NORS below): fact, political meaning, demand, concrete call; at most one
+   slogan; "nous"; states and regimes are named, never peoples; no position that is not in the guide.
+   The theme of the post chooses the paragraphs. {N} = the subject */
+const VOIX = {
+  sensible:{sens:['[À valider par le bureau : position officielle sur ce sujet]'], appel:['[À compléter : appel validé par le bureau]'], tags:[]},
+  nemesis:{sens:['Les principaux responsables du génocide des Arméniens, condamnés par contumace à Constantinople en 1919, n’ont jamais été livrés à la justice. L’opération Némésis est née de cette impunité.', 'Un État qui protège les coupables et nie le crime laisse la plaie ouverte. Plus d’un siècle après, l’État turc nie toujours, et notre exigence n’a pas changé : reconnaissance, justice et réparations.', 'Se souvenir de Némésis, c’est poser la question que l’État turc refuse d’entendre : que vaut la mémoire d’un crime quand ses responsables n’ont pas à en répondre ?'],
+    appel:['Faites connaître cette page d’histoire : le négationnisme prospère là où elle est ignorée.', 'Lisez, vérifiez, transmettez : face au négationnisme, notre première arme est la connaissance.'], tags:['#Nemesis', '#JusticePourLesArmeniens']},
+  prisonniers:{sens:['Le régime de Bakou détient des Arméniens à l’issue de procès politiques fabriqués. Ce sont des otages, et aucune paix ne peut se construire sur leur silence.', 'Leur détention est un moyen de pression sur tout un peuple. Nous demandons leur libération immédiate et sans condition.'],
+    appel:['Interpellez vos élus : la France doit exiger leur libération.', 'Parlez d’eux autour de vous : l’oubli est la seule chose que leurs geôliers attendent.'], tags:['#FreeArmenianHostages', '#Artsakh']},
+  artsakh:{sens:['L’Artsakh n’est pas un dossier clos. Son peuple, chassé de sa terre en septembre 2023 par le nettoyage ethnique mené par le régime de Bakou, garde son droit au retour et son droit à l’autodétermination.', 'On ne tourne pas la page d’un peuple déraciné. Défendre l’Artsakh, c’est défendre le droit des Artsakhiotes à rentrer chez eux, en sécurité et libres de décider de leur avenir.', 'Une paix qui efface l’Artsakh serait une paix factice. Nous défendons le droit au retour de son peuple et la protection de son patrimoine.'],
+    appel:['Interpellez vos élus : le Sénat et l’Assemblée nationale ont demandé en 2020 la reconnaissance de l’Artsakh, ces votes doivent être suivis d’actes.', 'Continuez à dire son nom, à raconter son histoire et à soutenir ses réfugiés.', 'Partagez ce texte : tant que nous en parlons, l’Artsakh n’est pas effacé.'], tags:['#Artsakh', '#DroitAuRetour']},
+  genocide:{sens:['La reconnaissance du génocide des Arméniens n’est pas une fin : elle est une étape vers la justice et les réparations que l’État turc refuse encore.', 'Commémorer ne suffit pas. Nous demandons la fin du négationnisme de l’État turc, la justice et la réparation des préjudices humains, matériels, territoriaux et culturels.', 'La France a reconnu le génocide des Arméniens par la loi du 29 janvier 2001. Il reste à faire reculer le négationnisme et à obtenir réparation.'],
+    appel:['Transmettez cette histoire à quelqu’un qui ne la connaît pas : c’est ainsi que le négationnisme recule.', 'Soyez à nos côtés lors des commémorations, et venez avec quelqu’un dont ce sera la première fois.', 'Racontez l’histoire de votre famille : chaque récit transmis est une réponse au négationnisme.'], tags:['#GenocideArmenien', '#Justice']},
+  hommage:{sens:['Un nom, une date, une vie : la mémoire commence par là. La transmettre est la responsabilité de notre génération.', 'Celles et ceux qui nous ont précédés nous laissent plus qu’un souvenir : une exigence de fidélité et d’engagement.', 'Rendre hommage, ce n’est pas regarder en arrière. C’est mesurer ce que nous avons reçu, et ce qu’il nous reste à faire.'],
+    appel:['Partagez cette histoire avec celles et ceux qui ne la connaissent pas encore.', 'Prenez un instant pour lire, puis pour transmettre.'], tags:['#Memoire', '#Transmission']},
+  massacres:{sens:['Nommer les victimes, dater les faits, désigner les responsables : c’est ce que nous devons à celles et ceux que l’on a voulu effacer.', 'Ces violences ne sont pas une page isolée. Elles montrent ce que produit l’impunité, quand un crime contre les Arméniens reste sans justice.', 'Refuser l’oubli, c’est refuser que l’impunité devienne une habitude. Nous demandons vérité et justice pour les victimes.'],
+    appel:['Partagez leur histoire : le silence profite toujours aux responsables.', 'Prenez une minute pour lire, puis transmettez à quelqu’un qui ne savait pas.'], tags:['#Memoire', '#Justice']},
+  soldats:{sens:['Tombés pour défendre leur terre, ils nous laissent une responsabilité : faire vivre leur nom et rester aux côtés de leurs familles.', 'Derrière chaque nom, il y a une famille, un village, une vie interrompue. Notre devoir est de ne laisser aucun de ces noms devenir un simple chiffre.', 'La liberté et la souveraineté de notre peuple ont eu un prix. Nous n’avons pas le droit de l’oublier.'],
+    appel:['Dites leur nom, partagez leur histoire, soutenez leurs familles.', 'Prenez un instant aujourd’hui pour penser à eux, et pour parler d’eux.'], tags:['#Heros', '#Memoire']},
+  independance:{sens:['L’indépendance n’a jamais été offerte aux Arméniens : elle a été conquise. La défendre aujourd’hui, c’est refuser tout recul sur la souveraineté et l’intégrité territoriale de l’Arménie.', 'Quand tout semblait perdu, un peuple a choisi de tenir. Cet héritage nous oblige à défendre une Arménie libre, unie et indépendante.', 'Un État souverain ne se négocie pas sous la menace. C’est la leçon de cette histoire, et c’est notre ligne aujourd’hui.'],
+    appel:['Partagez cette date : la connaître, c’est déjà comprendre ce que nous défendons.', 'Jeunes de la diaspora, cette histoire est la vôtre : venez la porter avec nous.'], tags:['#Independance', '#Hayastan']},
+  fra:{sens:['Ces femmes et ces hommes ont organisé leur peuple quand personne ne le défendait. Militer aujourd’hui à la FRA Nor Seround, c’est reprendre ce fil : s’organiser plutôt que subir.', 'S’organiser, se former, défendre son peuple : l’époque et les moyens ont changé, l’exigence demeure, au service d’une Arménie libre, unie et indépendante.', 'Cet engagement n’appartient pas aux livres. Il pose à notre génération une question simple : que faisons-nous, nous, pour la cause arménienne ?'],
+    appel:['Rejoignez la FRA Nor Seround : cette histoire continue avec celles et ceux qui s’engagent.', 'Partagez cette histoire, puis venez la prolonger à nos côtés.', 'Vous voulez agir ? Écrivez-nous : votre place est parmi nous.'], tags:['#Dachnaktsoutioun', '#ARF']},
+  culture:{sens:['Une langue que l’on parle, un poème que l’on récite, un chant que l’on apprend : voilà ce que l’on a voulu détruire, et que nous faisons vivre.', 'Notre culture n’est pas un souvenir sous vitrine. La transmettre, en France comme en Arménie, est un acte de résistance.', 'Défendre la cause arménienne, c’est aussi lire, écrire, chanter et créer en arménien.'],
+    appel:['Faites découvrir cette œuvre à quelqu’un de votre entourage.', 'Et chez vous, qu’est-ce qui se transmet ? Racontez-le en commentaire.', 'Lisez, écoutez, partagez : une culture vit par celles et ceux qui s’en servent.'], tags:['#CultureArmenienne', '#Transmission']},
+  sport:{sens:['À chaque fois que le tricolore se lève, c’est tout un peuple, d’Arménie et de diaspora, qui se reconnaît.', 'Un petit pays, une immense volonté : cette fierté se partage bien au-delà des frontières de l’Arménie.'],
+    appel:['Partagez votre fierté et dites-nous d’où vous avez suivi ce moment.', 'Envoyez vos félicitations en commentaire : la diaspora est là.'], tags:['#SportArmenien', '#Fierte']},
+  solidarite:{sens:['Dans l’épreuve, l’Arménie et sa diaspora ont tenu ensemble. Cette solidarité reste un engagement concret, pas un souvenir.', 'Être solidaire, c’est être présent après l’émotion : aider, reconstruire, revenir.'],
+    appel:['Engagez-vous à nos côtés : la solidarité se construit toute l’année.', 'Partagez, et demandez-nous comment aider concrètement.'], tags:['#Solidarite', '#Diaspora']},
+  droits:{sens:['Les droits du peuple arménien ne sont pas une faveur : ils se fondent sur l’histoire, sur le droit et sur la justice.', 'Ce qui a été reconnu puis abandonné reste dû. Nous défendons la justice et les réparations pour le peuple arménien.', 'Les puissances ont signé, puis elles ont renoncé. Nous en tirons une leçon : aucun droit ne tient sans un peuple organisé pour le défendre.'],
+    appel:['Partagez cette page d’histoire : elle éclaire ce que nous revendiquons aujourd’hui.', 'Lisez, discutez, transmettez : une revendication solide commence par une histoire connue.'], tags:['#HaiTad', '#Justice']},
+  general:{sens:['Connaître notre histoire nous donne les moyens d’agir. C’est ce que la jeunesse arménienne de France porte, avec exigence et sans renoncer.', 'La cause arménienne est une question de justice et de souveraineté. Elle avance quand notre génération s’en saisit.', 'Nous ne transmettons pas seulement une mémoire : nous transmettons une responsabilité.'],
+    appel:['Partagez, parlez-en, et rejoignez-nous pour agir.', 'Jeunes de la diaspora, prenez votre place : la FRA Nor Seround vous est ouverte.', 'Envoyez cette publication à une personne qui devrait connaître cette histoire.'], tags:['#HaiTad', '#Diaspora']}
 };
+/* theme of the post: what the calendar and the texts of the post say first; the encyclopedia only to recognise a militant or a writer */
+function themeOf(){
+  const {T, sub} = postTexts(), a = norm([S.ev && FACTS.ev === S.ev ? S.ev.t + ' ' + (S.ev.x || '') : FACTS.ev?.t, FACTS.subject, T, sub, FACTS.desc].filter(Boolean).join(' ')), b = norm(firstSentences(FACTS.extract, 400) || '');
+  const recent = (FACTS.ev?.y || 0) >= 1988;
+  const R = [
+    ['sensible', /\bcjga\b|asala|armee revolutionnaire|armee secrete|cinq de lisbonne|commando armenien|ambassade de turquie|\bconsul\b|\babat\b|\babattu|khoiski|torlakian|djivanchir|djevanchir/],
+    ['hommage', /participant a l/],
+    ['general', /sultan hamid|yildiz|banque ottomane|liban\b(?!.*martyr)/],
+    ['culture', /werfel|universite/],
+    ['nemesis', /nemesis|tehlirian|talaat|djemal pacha|chiragian/],
+    ['prisonniers', /prisonnier|otage|detenu|proces de bakou/],
+    ['solidarite', /spitak|seisme|tremblement de terre|solidarite|humanitaire|yerguir/],
+    ['soldats', recent ? /martyr|guerre de 44|guerre des quatre|quatre jours|tavush|soldat|monte melkonian/ : /guerre de 44|guerre des quatre|tavush|monte melkonian/],
+    ['hommage', /martyr|antidachnak|parlement armenien|enlevement|disparition/],
+    ['massacres', /pogrom|massacre|soumgait|maragha|koltso|adana|hrant dink|margarian|attentat|pendaison|nettoyage ethnique|ecrivains assassines/],
+    ['hommage', /assassinat/],
+    ['fra', /resistance|autodefense|insurrection/],
+    ['genocide', /genocide|24 avril|1915/],
+    ['artsakh', /artsakh|karabagh|karabakh|chouchi|latchine|stepanakert|miatsoum|berdzor/],
+    ['fra', /\bfra\b|dachnak|feda|federation revolutionnaire|droshak|khanassor|christapor|rostom|zavarian|njdeh|andranik|kevork chavush|duman|armen garo|aram manoukian|nor seround|insurrection|resistance|autodefense|combat d|soulevement/],
+    ['independance', /independan|sardarapat|bach-?aparan|karakilissa|premiere republique|armee armenienne|constitution|syunik|montagneuse|souverain|vazgen sargs|sparapet/],
+    ['droits', /sevres|wilson|san stefano|lausanne|memorandum|conference de pa/],
+    ['culture', /poet|poesie|ecrivain|litterat|compositeur|musi|chant|peintre|cineaste|langue|alphabet|traducteur|roman|theatre|acteur|culture|universite|komitas|aznavour|patrimoine|khatchkar|tigrane|noel|diarnentaratch/]
+  ];
+  if (S.cat === 'sport' || THEME(FACTS.subject) === 'sport') return 'sport';
+  const birth = /^(naissance|mort) d/.test(norm(FACTS.ev?.t || ''));
+  /* the birth or the death of a writer killed in 1915 is first about the writer */
+  if (birth && R[R.length - 1][1].test(a) && !/martyr|guerre/.test(a)) return 'culture';
+  for (const [k, re] of R) if (re.test(a)) return k;
+  for (const k of ['fra', 'culture']) if (R.findLast(x => x[0] === k)[1].test(b)) return k;
+  return S.cat === 'commem' || /^mort d/.test(norm(FACTS.ev?.t || '')) ? 'hommage' : 'general';
+}
+/* words of the guide in the facts taken from the encyclopedia; a sentence that carries the opposite narrative is left out */
+const HORS_CHARTE = /séparatis|sécession|territoires? (azerbaïdjanais|occupé)|occupation arménienne|terroris|prétendu|présumé génocide|soi-disant/i;
+function charte(s){
+  s = String(s || ''); if (HORS_CHARTE.test(s)) return '';
+  s = s.replace(/génocide arménien/g, 'génocide des Arméniens').replace(/événements de 1915/gi, 'génocide des Arméniens de 1915').replace(/Karabakh/g, 'Karabagh');
+  if (!/Artsakh/.test(s)) s = s.replace(/\bau Haut-Karabagh/, 'en Artsakh (Haut-Karabagh)').replace(/\bdu Haut-Karabagh/, 'de l’Artsakh (Haut-Karabagh)').replace(/\ble Haut-Karabagh/, 'l’Artsakh (Haut-Karabagh)');
+  return s.trim();
+}
 const hashOf = s => '#' + String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('').slice(0, 40);
 function postTexts(){
   const o = postTexts0(), ex = Object.values(SAMPLE).map(s => s.trim());
@@ -3921,46 +3981,44 @@ function postTexts0(){
   return {T:$('title').value, sub:$('sub').value};
 }
 function hashtags(){
-  const all = [FACTS.subject, FACTS.extract, FACTS.desc, ...Object.values(postTexts())].join(' '), n = norm(all), t = S.tone === 'nors' ? ['#FRANorSeround', '#NorSeround', '#HaiTad', '#FRA', '#ARF'] : ['#NorSeround', '#FRA', '#ARF'];
+  const all = [FACTS.subject, FACTS.extract, FACTS.desc, ...Object.values(postTexts())].join(' '), n = norm(all), t = ['#FRANorSeround', '#NorSeround'];
   const subj = FACTS.subject && FACTS.subject.length < 40 ? hashOf(FACTS.name || FACTS.subject) : '';
   if (subj && subj.length > 3) t.push(subj);
-  ({commem:['#NousNoublionsPas', '#Memoire'], sport:['#SportArmenien', '#FierteArmenienne'], info:['#ActuArmenie'], breaking:['#Urgent', '#ActuArmenie'], perso:['#Portrait', '#FiguresArmeniennes'], citation:['#Citation'], declaration:['#Analyse']})[S.cat]?.forEach(h => t.push(h));
-  if (/genocide/.test(n)) t.push('#ArmenianGenocide', '#GenocideArmenien');
+  VOIX[themeOf()].tags.forEach(h => t.push(h));
+  if (/genocide/.test(n)) t.push('#GenocideArmenien');
   if (/artsakh|karabagh|karabakh|chouchi|stepanakert/.test(n)) t.push('#Artsakh');
   if (/diaspora|france|paris|marseille|lyon/.test(n)) t.push('#Diaspora');
-  t.push('#Armenie', '#Armenia', '#Hayastan');
-  return [...new Set(t)].slice(0, 14).join(' ');
+  t.push('#HaiTad', '#Armenie');
+  return [...new Set(t)].slice(0, 9).join(' ');
 }
 function buildCaption(){
-  const tone = TONES[S.tone] || TONES.nors, r = mulberry(++capSeed * 131 + 7), one = a => a[Math.floor(r() * a.length)];
-  const {T, sub} = postTexts(), title = (T || FACTS.name || FACTS.subject || '').trim();
-  const fact = firstSentences(FACTS.extract) || FACTS.ev?.x || '';
-  const memo = S.cat === 'commem' || THEME(FACTS.subject) === 'commem';
-  const L = [];
-  if (title) L.push(one(tone.hook).replace('{T}', title.replace(/\s*\n+\s*/g, ' ')));
-  if (sub && !title.includes(sub.trim())) L.push(sub);
-  if (fact && !(sub || '').includes(fact) && !title.includes(fact)) L.push(fact);
-  if (FACTS.dates && !fact.includes(FACTS.dates) && !title.includes(FACTS.dates) && !(sub || '').includes(FACTS.dates)) L.push((S.tone === '301' ? 'Dates : ' : '🗓️ ') + FACTS.dates);
-  if (S.tone === '301' && FACTS.desc && !fact.includes(FACTS.desc)) L.push('À retenir : ' + FACTS.desc + '.');
-  if (S.tone === 'nors') L.push(memo ? one(tone.memo) : one(tone.mid));
-  else if (memo) L.push(one(tone.memo));
-  L.push(one(tone.close));
+  const n = capSeed++, th = themeOf(), V = VOIX[th];
+  const {T, sub} = postTexts(), title = (T || FACTS.name || FACTS.subject || '').replace(/\s*\n+\s*/g, ' ').trim();
+  const memo = S.cat === 'commem' || ['genocide', 'massacres', 'soldats', 'hommage'].includes(th), quiet = th === 'sensible';
+  /* one line, under 125 characters; a long text goes on in the next paragraph */
+  let hook = title, rest = '';
+  if (hook.length > 118){ const m = hook.match(/^.{20,118}?[.!?…](?=\s)/), cut = m ? m[0].length : hook.lastIndexOf(' ', 116); rest = hook.slice(cut).trim(); hook = hook.slice(0, cut).trim() + (m ? '' : '…'); if (!m) rest = '…' + rest; }
+  const has = (a, b) => norm(a).includes(norm(b)), L = [];
+  L.push(hook ? (quiet ? '' : memo ? '🕯️ ' : ['✊ ', '🇦🇲 '][n % 2]) + hook : '[À compléter : une accroche d’une ligne]');
+  if (rest) L.push(rest);
+  const fact = charte(firstSentences(FACTS.extract)), ctx = charte(FACTS.ev?.x), lines = [];
+  if (sub && !has(title, sub.trim())) lines.push(sub.replace(/\s*\n+\s*/g, ' ').trim());
+  if (ctx && !has(lines.join(' ') + title, ctx)) lines.push(ctx);
+  if (FACTS.dates && !has(title + lines.join(' ') + fact, FACTS.dates)) lines.push(!lines.length && /^\d{4}$/.test(FACTS.dates) ? "En " + FACTS.dates : FACTS.dates);
+  if (lines.length) L.push(lines.join(' · ').replace(/([^.!?…])$/, '$1.'));
+  if (fact && !has(L.join(' '), fact)) L.push(fact);
+  if (!lines.length && !fact && !rest) L.push('[À compléter : les faits, avec leur date et leur source]');
+  L.push(V.sens[n % V.sens.length], V.appel[(n + Math.floor(n / V.sens.length)) % V.appel.length]);
+  L.push('— FRA Nor Seround');
   const cr = [0,1,2].map(i => $('cr' + i)?.textContent).find(Boolean);
-  if (cr) L.push('📷 ' + cr.replace(/^Photo : /, 'Photo : '));
-  if (S.tone === 'nors') L.push('— FRA Nor Seround');
+  if (cr) L.push(cr);
   L.push(hashtags());
   $('capText').value = L.filter(Boolean).join('\n\n');
   capCount();
 }
 const capCount = () => { $('capCount').textContent = $('capText').value.length + ' / 2 200 caractères'; };
 $('capText').addEventListener('input', capCount);
-function paintTone(){ document.querySelectorAll('#toneSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tone === S.tone)); }
-$('toneSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tone = b.dataset.tone; paintTone(); savePrefs(); buildCaption(); });
-$('capRegen').addEventListener('click', () => {
-  const order = ['nors', '301', 'zartonk'];
-  if (capSeed % 2 === 0){ S.tone = order[(order.indexOf(S.tone) + 1) % 3]; paintTone(); savePrefs(); }
-  buildCaption(); toast('Description régénérée · ton : ' + document.querySelector(`#toneSeg [data-tone="${S.tone}"]`).textContent.replace(/\s*\(.*\)/, ''));
-});
+$('capRegen').addEventListener('click', () => { buildCaption(); toast('Autre version de la description'); });
 /* the militant style guide + this post's subject, ready to paste into any AI */
 $('capGuide').addEventListener('click', async () => {
   const {T, sub} = postTexts(), facts = factsText();
@@ -3978,7 +4036,6 @@ $('capCopy').addEventListener('click', async () => {
 });
 
 /* in the Claude artifact only: let Claude write (no invented quotes or facts) */
-const TONE_DESC = {'301':'factuel et direct, phrases courtes, informations vérifiables, peu d’émojis', zartonk:'dynamique et actuel, accroches fortes, interpelle la communauté, quelques émojis', nors:'engagé et militant, ton de la jeunesse de la Fédération révolutionnaire arménienne (Nor Seround) : nous collectif, verbes d’action, mémoire, justice et appel à se mobiliser'};
 /* style guide of the F.R.A. Nor Seround (referentiel-editorial-FRA-Nor-Seround-v3.md, part 27): pasted to any AI, and used for "Rédiger avec Claude" */
 const STYLE_NORS = `Tu écris pour la FRA Nor Seround, organisation de jeunesse de la Fédération révolutionnaire arménienne (FRA Dachnaktsoutioun) en France, fondée en 1945 à Paris, dont le journal est Haïastan (depuis 1939). Elle se définit comme la principale organisation de jeunesse militante de la communauté, avec une action militante, républicaine, communautaire, culturelle et humanitaire (dont le Projet Yerguir, créé en 2001). Tu n'écris pas pour un média neutre : tu écris au nom d'une organisation de jeunesse militante, politique et engagée dans la défense de la cause arménienne. Écris en français.
 
@@ -4028,14 +4085,14 @@ $('tgAI').addEventListener('click', () => askAI($('tgAI'), async () => {
   const s = $('tgSubject').value.trim() || FACTS.subject; if (!s){ toast('Tapez un sujet ou un nom'); return; }
   if (norm(s) !== norm(FACTS.subject)) await gatherFacts(s);
   const cat = {citation:'citation', sport:'sport', info:'actualité', commem:'commémoration', perso:'portrait d’une personnalité', declaration:'déclaration / analyse en carrousel', breaking:'actualité urgente'}[S.cat];
-  const j = await SAMPLE_AI.json(RULES + `Tu écris le texte posé sur un visuel Instagram (police Anton condensée, interligne très serré) pour la F.R.A. Nor Seround, organisation de jeunesse arménienne. Catégorie : ${cat}.\n${factsText()}\nPropose 3 versions différentes. Chaque version : "title" (titre accrocheur, 7 mots maximum), "punch" (phrase forte, 12 mots maximum, pas une citation), "ctx" (contexte court, 12 mots maximum, avec les dates si connues). Réponds uniquement en JSON : {"texts":[{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""}]}`, {modelTier:'default'});
+  const j = await SAMPLE_AI.json(RULES + `Tu écris le texte posé sur un visuel Instagram (police Anton condensée, interligne très serré) pour la F.R.A. Nor Seround, organisation de jeunesse arménienne. Suis strictement cette consigne de style (sauf le format, donné plus bas) :\n${STYLE_NORS}\nCatégorie : ${cat}.\n${factsText()}\nPropose 3 versions différentes. Chaque version : "title" (titre accrocheur, 7 mots maximum), "punch" (phrase forte, 12 mots maximum, pas une citation), "ctx" (contexte court, 12 mots maximum, avec les dates si connues). Réponds uniquement en JSON : {"texts":[{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""}]}`, {modelTier:'default'});
   const list = (j?.texts || []).filter(x => x && x.title).slice(0, 3).map(x => ({title:String(x.title), punch:String(x.punch || ''), ctx:String(x.ctx || '')}));
   if (!list.length) throw new Error('empty');
   TG = list; paintTG(); showMsg($('tgMsg'), 'Textes rédigés par Claude : relisez les faits avant de publier.');
 }));
 $('capAI').addEventListener('click', () => askAI($('capAI'), async () => {
   const {T, sub} = postTexts();
-  const r = await SAMPLE_AI(RULES + `Écris la légende Instagram d’un post de la F.R.A. Nor Seround (organisation de jeunesse arménienne). Ton : ${S.tone === 'nors' ? '\n' + STYLE_NORS + '\n' : TONE_DESC[S.tone]}. Structure : une accroche, 2 ou 3 paragraphes courts et aérés séparés par une ligne vide, un appel à la mémoire ou à l’action si pertinent, puis cette ligne de hashtags telle quelle : ${hashtags()}\nTexte du visuel : ${T || ''}\n${sub ? 'Sous-titre : ' + sub + '\n' : ''}${factsText()}\nMaximum 1 200 caractères. Réponds uniquement avec la légende.`, {modelTier:'default'});
+  const r = await SAMPLE_AI(RULES + `Écris la légende Instagram d’un post de la F.R.A. Nor Seround (organisation de jeunesse arménienne). Suis strictement cette consigne :\n${STYLE_NORS}\nAucune position officielle n’est fournie : reste dans la ligne politique ci-dessus, et si le sujet exige une prise de position qui n’y figure pas, écris [À valider par le bureau]. Structure : une accroche, 2 ou 3 paragraphes courts séparés par une ligne vide (les faits, puis leur sens politique), un appel concret, la signature, puis cette ligne de hashtags telle quelle : ${hashtags()}\nTexte du visuel : ${T || ''}\n${sub ? 'Sous-titre : ' + sub + '\n' : ''}${factsText()}\nMaximum 1 200 caractères. Réponds uniquement avec la légende.`, {modelTier:'default'});
   if (!r?.text) throw new Error('empty');
   $('capText').value = r.text.trim(); capCount(); toast('Description rédigée par Claude : relisez-la');
 }));
@@ -4292,7 +4349,7 @@ function mergeLem(){
   store.set('nors.calv', CAL_V);
   mergeLem();
   paintCal();
-  paintFx(); paintTone();
+  paintFx();
   $('safeChk').checked = S.safe; $('gridChk').checked = !!S.grid; setFmt(S.fmt); paintDrafts(); paintType(); paintExt();
   setPos(S.pos); setCat(S.cat); setLayout(S.layout); setMode(S.mode); paintSlots();
 })();
