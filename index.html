@@ -65,6 +65,13 @@ input[type=range]{width:100%;accent-color:#000;height:28px}
 :root[data-theme=dark] input[type=range],:root[data-theme=dark] .check input{accent-color:var(--y)}
 .sl{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;font-size:14px;margin-top:6px}
 [data-only]{display:none}
+.vers{margin-bottom:18px}.vers h4{margin:14px 0 8px;font-size:14px}.gths{display:grid;grid-template-columns:repeat(auto-fill,minmax(114px,1fr));gap:12px 10px;align-items:start;margin-top:12px}
+.gth{position:relative;display:block;padding:0;border:0;background:none;text-align:left;min-height:0;color:inherit;font-weight:600;font-size:13px;line-height:1.25;border-radius:6px}
+.gth canvas{display:block;width:100%;height:auto;aspect-ratio:var(--ar);background:#222;border-radius:6px}.gth span{display:block;padding:6px 2px 2px}
+.gth:hover canvas{outline:3px solid var(--line)}.gth[aria-pressed=true]{background:none;color:inherit;box-shadow:none}.gth[aria-pressed=true] canvas{outline:4px solid var(--y);box-shadow:0 0 0 5px #000}
+.gth i{position:absolute;top:8px;left:8px;background:#000;color:var(--y);font:700 14px/1 Archivo,sans-serif;padding:5px 8px;border-radius:3px}.gth i:empty{display:none}
+.prop.seen{outline:4px solid var(--y);outline-offset:2px}.prop{scroll-margin-top:12px}
+@media(max-width:700px){.gths{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gth{font-size:12px}}
 .results-head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .results-head h2{font-size:40px;flex:1}
 .results-head p{margin:0;color:var(--mute);font-size:14px;flex-basis:100%}
@@ -175,8 +182,6 @@ body[data-mode=manual] .prop .chg,body[data-mode=manual] .prop .nxt{display:none
 .fxseg{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 .slots button .sn{font-weight:600}
 body[data-mode=manual] .slotsWrap{display:none}
-body[data-mode=manual][data-cat=perso] .slotsWrap{display:block}
-body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none!important}
 .gencard{margin-top:18px}
 .gencard h2{font-size:30px}
 .tglist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
@@ -359,11 +364,9 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <button type="button" data-cat="info" title="Actualité, information">Actualité</button>
    <button type="button" data-cat="sport" title="Résultat, exploit sportif">Sport</button>
    <button type="button" data-cat="commem" title="Événement, anniversaire, commémoration (logo noir)">Commémoration</button>
-   <button type="button" data-cat="perso" title="Collage de 2 ou 3 photos d'une même personne">Portrait 2-3 photos</button>
    <button type="button" data-cat="breaking" title="Actualité chaude, touche de rouge">Breaking news</button>
    <button type="button" data-cat="declaration" title="Texte long ou analyse, grand texte sur fond uni">Déclaration forte</button>
-   <button type="button" data-cat="esth" title="Affiches plus osées : titre géant, papier froissé, sujet détouré">Esthétique</button>
-   <button type="button" data-cat="esth2" title="Affiches plus poussées, d’après ce qui marche sur les comptes AYF : héros, dégradé, portail, monochrome, ruban, magazine, archive, tapis arménien, sérigraphie">Esthétique 2</button>
+   <button type="button" data-cat="esth" title="Quinze affiches osées : héros, dégradé, portail, monochrome, ruban, magazine, tapis, papier froissé…">Esthétique</button>
   </div>
   <div class="pagerow">
    <div>
@@ -416,7 +419,6 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <button type="button" data-slot="2"><span></span><b class="sn">Prop. 3</b></button>
    <button type="button" data-slot="3" data-only="citation"><span></span>Vignette</button>
   </div>
-  <p class="hint" data-only="perso">Portrait : mettez 2 ou 3 photos de la même personne (portrait, statue, scène historique). Chaque proposition les assemble autrement.</p>
   </div>
 
   <label><span class="auto-only">Ou depuis l'ordinateur</span><span class="manual-only">Votre photo</span></label>
@@ -437,12 +439,12 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <button type="button" id="clearThumb" style="margin-top:6px">Retirer la vignette</button>
   </div>
 
-  <div data-only="sport info perso breaking esth esth2">
-   <label for="title"><span data-only="perso">Nom de la personne</span><span data-only="sport info breaking">Titre de l'actualité</span><span data-only="esth esth2">Titre de l’affiche</span> <small style="color:var(--mute)"><span data-only="sport info perso breaking">(blanc)</span><span data-only="esth esth2">(1 à 6 mots : plus c’est court, plus c’est fort)</span></small></label>
+  <div data-only="sport info breaking esth">
+   <label for="title"><span data-only="sport info breaking">Titre de l'actualité</span><span data-only="esth">Titre de l’affiche</span> <small style="color:var(--mute)"><span data-only="sport info breaking">(blanc)</span><span data-only="esth">(1 à 6 mots : plus c’est court, plus c’est fort)</span></small></label>
    <textarea id="title" rows="3"></textarea>
    <label for="sub">Sous-titre de contexte <small style="color:var(--mute)">(jaune)</small></label>
    <input type="text" id="sub">
-   <label for="tag"><span data-only="sport info perso breaking">Texte de l'encadré jaune</span><span data-only="esth esth2">Petite ligne du haut <small style="color:var(--mute)">(date, lieu ; vide = date de l’événement)</small></span></label>
+   <label for="tag"><span data-only="sport info breaking">Texte de l'encadré jaune</span><span data-only="esth">Petite ligne du haut <small style="color:var(--mute)">(date, lieu ; vide = date de l’événement)</small></span></label>
    <input type="text" id="tag">
   </div>
 
@@ -516,6 +518,11 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   <label class="check" style="margin:0"><input type="checkbox" id="gridChk"> Afficher le carré 1:1 de la grille du profil <small style="color:var(--mute);font-weight:400">(Post 4:5, aperçu seulement)</small></label>
   <label class="check" style="margin:0"><input type="checkbox" id="safeChk"> Afficher les zones de sécurité Instagram <small style="color:var(--mute);font-weight:400">(aperçu seulement)</small></label>
  </div>
+ <details class="card vers" id="gal" open>
+  <summary><h2 id="galT">Toutes les versions</h2></summary>
+  <p class="hint" style="margin-top:0">Cliquez sur une version pour la voir en grand et la modifier. Le numéro indique où elle est ouverte dessous.</p>
+  <div id="galList"></div>
+ </details>
  <div class="results-head">
   <h2 id="resTitle">3 propositions</h2>
   <button type="button" id="reroll">Autres variations</button>
@@ -768,13 +775,19 @@ const store = {
 /* mode 'auto' : 3 proposals, each its own photo ; mode 'manual' : one layout (S.layout) with the user's own photo (S.manual) */
 const S = { mode:'auto', layout:0, manual:null, cat:'sport', pos:'right', slots:[null,null,null], thumb:null, results:[], active:0, seed:0, logos:{color:null,black:null,white:null}, fx:new Set(), slide:0, edits:{}, pages:1, lang:'', fmt:'post', safe:false, pt:[null, {}, {}], tr:{en:[{}, {}, {}], hy:[{}, {}, {}]} };
 let CUR = null; // photo being drawn
+/* S.sv[i]: variation picked in the gallery for proposal i (null = the current page of variations) ; GAL: version being drawn for the gallery */
+S.sv = [null, null, null];
+let GAL = null;
+const seedOf = i => GAL ? GAL.seed : S.sv[i] ?? (S.mode === 'manual' ? 0 : S.seed);
 S.slidePics = {};
 const slidePic = i => SL.k > 0 ? (S.slidePics[SL.k + '|' + i] || S.slidePics[SL.k] || null) : null;
-const hasPhoto = () => S.mode === 'manual' && S.cat !== 'perso' ? !!S.manual : S.slots.some(Boolean);
+const hasPhoto = () => S.mode === 'manual' ? !!S.manual : S.slots.some(Boolean);
 const PRESET = (() => { try { return JSON.parse($('nors-preset').textContent); } catch { return null; } })();
 const prefs = store.get('nors.prefs') || PRESET?.prefs || {};
 if (prefs.pos) S.pos = prefs.pos;
-if (prefs.cat) S.cat = prefs.cat;
+/* styles that no longer exist: "Portrait 2-3 photos" and "Esthétique 2" open in Esthétique */
+const liveCat = c => c === 'perso' || c === 'esth2' ? 'esth' : c;
+if (prefs.cat) S.cat = liveCat(prefs.cat);
 if (prefs.mode) S.mode = prefs.mode;
 if (prefs.grid) S.grid = true;
 { const E = store.get('nors.edits'); if (E && typeof E === 'object' && !Array.isArray(E)) S.edits = E; }
@@ -1284,18 +1297,12 @@ const VARS = {
     {n:'Passe-partout', d:'Photo encadrée de blanc, logo noir au-dessus, texte centré dessous.', ts:92, con:1.12},
     {n:'Bandeau blanc', d:'Photo plein cadre éclaircie, bandeau blanc plein sous le texte, logo noir sur la zone calme.', ts:112, con:.9, bri:1.12, adapt:true}
   ],
-  perso:[
-    {n:'Split vertical', d:'Deux photos côte à côte séparées d’un filet jaune, nom en blanc en bas.', lay:'split', ts:118, con:1.06},
-    {n:'Grande + 2 vignettes', d:'Une grande photo et deux vignettes encadrées de blanc à droite.', lay:'grid', ts:112, con:1.04, grad:.9, reach:520},
-    {n:'Portrait + scène', d:'Scène en noir et blanc en fond, portrait encadré de jaune au premier plan.', lay:'scene', ts:108, con:1.08, adapt:true}
-  ],
   declaration:[
     {n:'Fond noir', d:'Grand texte blanc sur noir, photo en bandeau haut, signature jaune.', ts:124, con:1.05},
     {n:'Accent jaune', d:'Fond noir, filet et numéro jaunes, texte blanc, petite photo encadrée.', lay:'yellow', ts:118, con:1.05},
     {n:'Photo assombrie', d:'Photo noir et blanc assombrie, texte centré, filet jaune, logo sur la zone calme.', lay:'dark', ts:116, con:1.1}
   ],
   esth:[{n:'Esthétique 1', d:'', ts:110}, {n:'Esthétique 2', d:'', ts:110}, {n:'Esthétique 3', d:'', ts:110}],
-  esth2:[{n:'Esthétique 2 · 1', d:'', ts:110}, {n:'Esthétique 2 · 2', d:'', ts:110}, {n:'Esthétique 2 · 3', d:'', ts:110}],
   breaking:[
     {n:'Alerte rouge', d:'Filet rouge en haut, encadré rouge « URGENT », dégradé noir.', ts:120, con:1.08, grad:.88, reach:500},
     {n:'Écran partagé', d:'Photo en haut, ligne rouge de séparation, texte sur fond noir.', lay:'screen', ts:110, con:1.12, dy:-.08},
@@ -1306,12 +1313,15 @@ const famOf = c => c === 'sport' || c === 'info' ? 'news' : c;
 /* photo treatments: user choices + (auto mode) a different preset per proposal */
 let FX = {};
 const FX_NAMES = {bw:'N&B contrasté', grain:'grain', vig:'vignette sombre', tight:'serré visage', frameW:'contour blanc', frameY:'contour jaune'};
-const VARY = {esth:[{}, {}, {}], esth2:[{}, {}, {}], commem:[{}, {grain:1}, {tight:1}], declaration:[{}, {grain:1}, {}], perso:[{}, {grain:1}, {frameW:1}], _:[{}, {grain:1, vig:1}, {bw:1, frameY:1}]};
+const VARY = {esth:[{}, {}, {}], commem:[{}, {grain:1}, {tight:1}], declaration:[{}, {grain:1}, {}], _:[{}, {grain:1, vig:1}, {bw:1, frameY:1}]};
+/* a variation changes the treatment of the photo as well as the crop, so that it can be told apart at a glance */
+const VARY2 = {commem:[{tight:1}, {grain:1, vig:1}, {tight:1, grain:1}], _:[{bw:1, vig:1}, {tight:1}, {frameW:1, grain:1}]};
+const varFx = i => (VARY2[S.cat] || VARY2._)[(seedOf(i) - 1 + i) % 3];
 let LOGO_POS = 'right';
 
 function jitter(v, i){
-  if (!S.seed) return v;
-  const r = mulberry(S.seed * 31 + i * 7), j = (a) => (r() * 2 - 1) * a;
+  const n = seedOf(i); if (!n) return v;
+  const r = mulberry(n * 31 + i * 7), j = (a) => (r() * 2 - 1) * a;
   return {...v, zoom:(v.zoom||1) + Math.abs(j(.1)), dy:(v.dy||0) + j(.1), dx:(v.dx||0) + j(.06), grad:v.grad != null ? clamp(v.grad + j(.08), .2, 1) : v.grad,
     reach:v.reach ? v.reach + j(120) : v.reach, ts:Math.round(v.ts + j(18)), con:(v.con||1) + j(.08)};
 }
@@ -1456,32 +1466,6 @@ function textBlock(ctx, v, o = {}){
   return tagTop;
 }
 
-/* Portrait 2-3 photos of the same person */
-let PHOTOS = [];
-function renderPerso(ctx, v){
-  const a = PHOTOS[0] || null, b = PHOTOS[1] || null, c = PHOTOS[2] || null;
-  const draw = (img, box, o = {}) => img ? photoOf(ctx, img, {...v, ...o}, box) : drawPhoto(ctx, {...v, ...o}, box);
-  ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
-  if (v.lay === 'split'){
-    draw(a, {x:0, y:0, w:W/2 - 5, h:H}, b ? {} : {fx0:.3});
-    draw(b || a, {x:W/2 + 5, y:0, w:W/2 - 5, h:H}, b ? {fx0:.5, fy0:.3} : {fx0:.72});
-    ctx.fillStyle = Y; ctx.fillRect(W/2 - 5, 0, 10, H);
-    textBlock(ctx, v, {maxH:420});
-  } else if (v.lay === 'grid'){
-    draw(a, {x:0, y:0, w:W, h:H});
-    const tw = 250, th = 312, tx = W - 72 - tw;
-    textBlock(ctx, v, {maxH:300});
-    [b, c].filter(Boolean).forEach((img, k) => { const bx = {x:tx, y:236 + k * (th + 30), w:tw, h:th}; frameBox(ctx, bx, WHITE, 10); photoOf(ctx, img, {...v, fx0:.5, fy0:.3, zoom:1}, bx); });
-  } else {
-    draw(b || a, {x:0, y:0, w:W, h:H}, {bw:true, bri:.55, fx0:.5, fy0:.4, zoom:1});
-    const fb = {x:72, y:220, w:560, h:680};
-    frameBox(ctx, fb, Y, 12); draw(a, fb, {zoom:1});
-    if (c){ const sb = {x:W - 72 - 300, y:520, w:300, h:300}; frameBox(ctx, sb, WHITE, 10); photoOf(ctx, c, {...v, fx0:.5, fy0:.3, zoom:1}, sb); }
-    textBlock(ctx, v, {maxH:260});
-  }
-  drawLogo(ctx, 'color', undefined, v.adapt);
-}
-
 /* Breaking news: red touches */
 const RED = '#ff0000';
 function renderBreaking(ctx, v){
@@ -1527,12 +1511,22 @@ const ESTH2 = {
   tapis:{n:'Tapis arménien', d:'Bordure tissée d’étoiles à huit branches, sujet détouré et titre dans le champ du tapis.', pal:'rouge', cols:['rouge', 'bleu', 'jaune']},
   riso:{n:'Sérigraphie décalée', d:'Photo imprimée en deux encres volontairement décalées, titre en surimpression.', pal:'corail', cols:['corail', 'jaune', 'bleu']}
 };
-const isEsth = c => c === 'esth' || c === 'esth2';
-const compsOf = () => S.cat === 'esth2' ? ESTH2 : ESTH, optKey = i => (S.cat === 'esth2' ? 'esth2opt|' : 'esthopt|') + i;
+/* all the posters in one tab, in the order of the gallery */
+const ESTH_ALL = {...ESTH2, derriere:ESTH.derriere, rubans:ESTH.rubans, echo:ESTH.echo, papier:ESTH.papier, affiche:ESTH.affiche, vertical:ESTH.vertical};
+const isEsth = c => c === 'esth';
+const compsOf = () => ESTH_ALL, optKey = i => 'esthopt|' + i;
+/* posters saved when there were two tabs: same poster, same colours, same moves, under the keys of the single tab */
+function oneEsth(ed, cat, seed, all){
+  const from = cat === 'esth' ? 'esth' : cat === 'esth2' || Object.keys(ed).some(k => /^(story\|)?esth2/.test(k)) ? 'esth2' : 'esth', K = Object.keys(from === 'esth2' ? ESTH2 : ESTH), o = {};
+  for (const k in ed){ const m = k.match(/^(story\|)?(esth2?)(opt)?(\|.*)$/); if (!m) o[k] = ed[k]; else if (m[2] === from) o[(m[1] || '') + 'esth' + (m[3] || '') + m[4]] = ed[k]; }
+  for (const i of [0, 1, 2]) if (!o['esthopt|' + i]?.comp && (all || Object.keys(o).some(k => k.replace('story|', '').startsWith('esth|' + i)))) o['esthopt|' + i] = {...o['esthopt|' + i], comp:K[(i + 3 * (seed || 0)) % K.length]};
+  return o;
+}
+if (!store.get('nors.esth1')){ S.edits = oneEsth(S.edits, prefs.cat, 0, false); store.set('nors.esth1', 1); }
 const PALS = {rouge:{n:'Rouge brique', c:'#ad2e25', on:'#f1ede2'}, corail:{n:'Corail', c:'#f0523a', on:'#121110'}, grenat:{n:'Grenat', c:'#7a1a1f', on:'#f1ede2'}, jaune:{n:'Jaune Nor Seround', c:'#fffa00', on:'#121110'}, abricot:{n:'Abricot', c:'#e8891c', on:'#121110'}, bleu:{n:'Bleu nuit', c:'#1d3a6b', on:'#f1ede2'}, encre:{n:'Encre noire', c:'#262422', on:'#f1ede2'}, creme:{n:'Crème', c:'#f1ede2', on:'#121110'}};
 const CREAM = '#ebe7dc', INK = '#262422', NIGHT = '#131211';
 const esthOpt = i => S.edits[optKey(i)] || {};
-const compOf = i => { const E = compsOf(), o = esthOpt(i).comp; return E[o] ? o : Object.keys(E)[(i + 3 * S.seed) % Object.keys(E).length]; };
+const compOf = i => { if (GAL?.comp) return GAL.comp; const E = compsOf(), o = esthOpt(i).comp; return E[o] ? o : Object.keys(E)[(i + 3 * S.seed) % Object.keys(E).length]; };
 const palOf = i => esthOpt(i).pal === 'own' && esthOpt(i).own ? ownPal(esthOpt(i)) : PALS[esthOpt(i).pal] || PALS[compsOf()[compOf(i)].pal];
 
 /* ---- cut-out: a transparent PNG as is; people with a small recognition model that runs in this browser (the photo is never sent anywhere);
@@ -2251,11 +2245,11 @@ function pageParts(){
 const LAY2 = {auto:'Auto', photo:'Grande photo + texte', portrait:'Portrait + texte', frise:'Frise des dates', points:'Points clés', plein:'Photo plein cadre', citation:'Citation', conclusion:'Conclusion',
   suite:'Comme la slide 1', fondu:'Photo fondue', bandeau:'Bandeau plein', cadre:'Carte encadrée', passe:'Photo encadrée', duo:'Deux photos', vignette:'Photo + vignette', surligne:'Titre surligné', couleur:'Fond de couleur', texte:'Texte seul', papier:'Papier froissé', echo:'Titre en écho', tapis:'Tapis arménien', degrade:'Dégradé vif', lettre:'Lettre d’archive'};
 /* the slide-2 style that continues the look of each proposal of slide 1, and the styles that go well with each kind of post */
-const SUITE = {news:['fondu', 'bandeau', 'cadre'], citation:['fondu', 'surligne', 'bandeau'], commem:['fondu', 'passe', 'bandeau'], perso:['duo', 'vignette', 'passe'], breaking:['fondu', 'bandeau', 'cadre']};
+const SUITE = {news:['fondu', 'bandeau', 'cadre'], citation:['fondu', 'surligne', 'bandeau'], commem:['fondu', 'passe', 'bandeau'], breaking:['fondu', 'bandeau', 'cadre']};
 /* Esthétique: the slides that follow each composition */
 const SUITE_ESTH = {echo:'echo', papier:'papier', derriere:'fondu', affiche:'couleur', rubans:'bandeau', vertical:'papier', heros:'bandeau', degrade:'degrade', archive:'lettre', tapis:'tapis', riso:'papier', portail:'degrade', mono:'couleur', ruban:'degrade', une:'papier'};
 const suiteOf = i => isEsth(S.cat) ? SUITE_ESTH[compOf(i)] : (SUITE[famOf(S.cat)] || SUITE.news)[i];
-const LAY_FIT = {esth2:['suite', 'tapis', 'degrade', 'lettre', 'papier', 'couleur', 'bandeau'], esth:['suite', 'papier', 'echo', 'couleur', 'fondu', 'texte'], news:['suite', 'fondu', 'bandeau', 'cadre', 'frise', 'photo'], citation:['suite', 'surligne', 'citation', 'bandeau', 'texte'], commem:['suite', 'passe', 'fondu', 'bandeau', 'frise'], perso:['suite', 'duo', 'vignette', 'portrait', 'passe'], declaration:['suite', 'texte', 'couleur', 'citation', 'bandeau'], breaking:['suite', 'bandeau', 'cadre', 'fondu', 'couleur']};
+const LAY_FIT = {esth:['suite', 'tapis', 'degrade', 'lettre', 'papier', 'echo', 'couleur', 'bandeau', 'fondu', 'texte'], news:['suite', 'fondu', 'bandeau', 'cadre', 'frise', 'photo'], citation:['suite', 'surligne', 'citation', 'bandeau', 'texte'], commem:['suite', 'passe', 'fondu', 'bandeau', 'frise'], declaration:['suite', 'texte', 'couleur', 'citation', 'bandeau'], breaking:['suite', 'bandeau', 'cadre', 'fondu', 'couleur']};
 const layGroups = () => { const a = LAY_FIT[famOf(S.cat)] || LAY_FIT.news; return [a, Object.keys(LAY2).filter(l => l !== 'auto' && !a.includes(l) && (l !== 'suite'))]; };
 const layOptions = auto => { const [a, b] = layGroups(), o = l => `<option value="${l}">${LAY2[l]}</option>`; return `<option value="auto">${auto}</option><optgroup label="Assortis à ce style de post">${a.map(o).join('')}</optgroup><optgroup label="Autres styles">${b.map(o).join('')}</optgroup>`; };
 /* the style chosen by hand for page k of proposal i ('' = automatic) */
@@ -2626,13 +2620,12 @@ function renderDeclaration(ctx, v){
 const SAFE = {top:250, bottom:420, right:150};
 const STORY_N = {
   _:[['Plein écran · dégradé', 'Photo plein écran 1080 × 1920, dégradé noir sur le tiers bas.'], ['Plein écran · flou', 'Photo plein écran, flou et dégradé sous le texte.'], ['Plein écran · bandeau', 'Photo plein écran, bandeau noir sous le texte.']],
-  perso:[['Grande photo + 2 vignettes', 'Une grande photo en haut, deux côte à côte en dessous.'], ['3 bandes', 'Trois photos superposées qui remplissent l’écran.'], ['Plein écran + vignettes', 'Photo plein écran et vignettes encadrées.']],
   commem:[['Fondu blanc', 'Grande photo (deux tiers de l’écran) fondue dans le blanc, texte noir, logo noir.'], ['Photo encadrée', 'Grand cadre photo vertical sur fond blanc, texte noir dessous.'], ['Bandeau blanc', 'Photo plein cadre éclaircie, bandeau blanc sous le texte.']],
   declaration:[['Photo plein écran', 'Photo plein écran assombrie, grand texte blanc.'], ['Noir et blanc', 'Photo plein écran noir et blanc, grand texte blanc.'], ['Très sombre', 'Photo plein écran très assombrie, grand texte blanc.']]
 };
 function renderStory(ctx, v, i){
   /* a real 9:16 composition per style; every photo is an editable frame, the text block is drawn last (above the photos) */
-  const c = S.cat, commem = c === 'commem', decl = c === 'declaration', cit = c === 'citation', perso = c === 'perso', pad = 72;
+  const c = S.cat, commem = c === 'commem', decl = c === 'declaration', cit = c === 'citation', pad = 72;
   const maxW = W - pad - (SAFE.right + 10);
   let blockBottom = H - SAFE.bottom - 30, under = null, limit = H;
   const main = cit ? quoteText() : decl ? declText() : up(pageTx(commem ? 'phrase' : 'title'));
@@ -2640,7 +2633,6 @@ function renderStory(ctx, v, i){
   const tag = commem || cit || decl ? '' : (pageTx('tag') || TAGS[c] || '').trim().toLocaleUpperCase('fr');
   const ink = commem ? BLACK : WHITE, subInk = commem ? BLACK : Y;
   const ph = (img, box, o = {}, light = false) => img ? photoOf(ctx, img, {...v, ...o}, box, light) : drawPhoto(ctx, {...v, ...o}, box, light);
-  if (perso && i === 0){ blockBottom = 1040; limit = 1080; }
   /* text block: badge, title (white), subtitle (yellow), in the comfortable area above the Story interface */
   const subR = fit(ctx, subTxt, {role:'sub', maxW, maxH:220, start:commem ? 56 : 48, min:30, maxLines:3});
   const tagH = tag ? 40 * .73 + 24 : 0;
@@ -2655,22 +2647,6 @@ function renderStory(ctx, v, i){
     if (i === 0){ drawPhoto(ctx, pv, {x:0, y:0, w:W, h:Math.max(760, tTop + 40)}, true); const pb = BOXES.photo; vGrad(ctx, pb.y + pb.h - 300, pb.y + pb.h, WHITE, 0, 1); }
     else if (i === 1) drawPhoto(ctx, pv, {x:40, y:40, w:W - 80, h:Math.max(700, tTop - 50 - 40)}, true);
     else { drawPhoto(ctx, pv, undefined, true); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, 0, W, H); under = 'white'; }
-  } else if (perso){
-    /* collage stacked vertically, each photo its own frame */
-    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H);
-    const a = PHOTOS[0] || null, b = PHOTOS[1] || a, d = PHOTOS[2] || PHOTOS[1] || a, side = {fx0:.5, fy0:.3, zoom:1};
-    if (i === 0){
-      ph(a, {x:0, y:0, w:W, h:1080}); ph(b, {x:0, y:1090, w:535, h:830}, side); ph(d, {x:545, y:1090, w:535, h:830}, side);
-      under = 'grad';
-    } else if (i === 1){
-      ph(a, {x:0, y:0, w:W, h:630}); ph(b, {x:0, y:640, w:W, h:630}, side); ph(d, {x:0, y:1280, w:W, h:640}, side);
-      under = 'grad';
-    } else {
-      ph(a, {x:0, y:0, w:W, h:H});
-      const t1 = {x:pad, y:SAFE.top + 60, w:300, h:375}, t2 = {x:pad, y:SAFE.top + 60 + 405, w:300, h:375};
-      frameBox(ctx, t1, WHITE, 10); ph(b, t1, side); if (PHOTOS[2]){ frameBox(ctx, t2, WHITE, 10); ph(d, t2, side); }
-      under = 'grad';
-    }
   } else if (decl){
     /* full-screen photo, darkened, long text in the lower part */
     if (CUR || i !== 1) drawPhoto(ctx, {...v, bw:i === 1 || v.bw, bri:.6}); else { ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, H); }
@@ -2752,24 +2728,19 @@ function edFor(i, k){
   if (pg) Object.assign(o, pg);
   return o;
 }
+/* the moves made by hand belong to one composition: another composition keeps the font and the colour only */
+const MOVED = ['main', 'sub', 'tag', 'block', 'photo', 'logo', 'grad'], MOVES = ['dx', 'dy', 'scale', 'width', 'gap', 'align', 'bx', 'by', 'bw', 'bh', 'h', 'o'];
+const noMoves = (r, q) => { if (!MOVED.includes(r) || !q) return q; const o = {...q}; for (const k of MOVES) delete o[k]; return o; };
+const dropMoves = i => { for (const f of ['', 'story|']){ const e = S.edits[f + S.cat + '|' + i]; if (e) for (const r in e) e[r] = noMoves(r, e[r]); } };
 const edStore = (i, r) => (S.edits[isPageRole(r) ? pageKey(i, slideInfo(S.slide).k) : editKey(i)] ||= {});
 function drawCard(i, ctx, slide){
   SL = slideInfo(clamp(slide ?? S.slide, 0, totalSlides() - 1));
   if (SL.lang === 'hy') ensureArmenianFont();
-  ED = edFor(i, SL.k); BOXES = {}; PHOTO_N = 0; EXTRA = [];
+  ED = edFor(i, SL.k); if (GAL?.fresh && ED) ED = Object.fromEntries(Object.entries(ED).map(([k, q]) => [k, noMoves(k, q)])); BOXES = {}; PHOTO_N = 0; EXTRA = [];
   const fam = famOf(S.cat), v0 = VARS[fam][i], manual = S.mode === 'manual';
-  const v = manual || isEsth(fam) ? v0 : jitter(v0, i);
+  const v = isEsth(fam) ? v0 : jitter(v0, i);
   let slots;
-  if (S.cat === 'perso'){
-    const order = manual ? [0, 1, 2] : [i, (i + 1) % 3, (i + 2) % 3], seen = new Set();
-    slots = order.map(k => S.slots[k]).filter(s => s && !seen.has(s.key) && seen.add(s.key));
-    PHOTOS = slots.map(s => s.img); SAME = false;
-    if (SL.k > 0){
-      const pp = slidePic(i) || (S.pagePics || [])[(i + SL.k - 1) % Math.max(1, (S.pagePics || []).length)];
-      if (pp){ slots = [pp, ...slots]; PHOTOS = slots.map(s => s.img); }
-      else { const s2 = slots[SL.k]; SAME = !s2; if (s2) slots = [s2, ...slots.filter(x => x !== s2)]; }
-    }
-  } else {
+  {
     const base = manual ? S.manual : slotOf(i);
     slots = [base]; SAME = false;
     if (SL.k > 0){
@@ -2780,7 +2751,7 @@ function drawCard(i, ctx, slide){
     }
   }
   CUR = slots[0] ? slots[0].img : null;
-  FX = {...((!manual && $('fxVary').checked) ? (VARY[S.cat] || VARY._)[i] : {})};
+  FX = {...((manual ? seedOf(i) : $('fxVary').checked) ? seedOf(i) ? varFx(i) : (VARY[S.cat] || VARY._)[i] : {})};
   S.fx.forEach(k => FX[k] = 1);
   if (FX.frameY) delete FX.frameW;
   if (S.cat === 'breaking' && v0.lay === 'frame'){ delete FX.frameW; delete FX.frameY; }
@@ -2789,16 +2760,16 @@ function drawCard(i, ctx, slide){
     /* slides 2 and 3: a style chosen by hand always wins, in the Post and in the Story, whatever the kind of post */
     const own = SL.k > 0 ? ownLay(i, SL.k) : '', like1 = own === 'suite' && fam === 'declaration';
     if (SL.k > 0) LAY_AT[i + '|' + SL.k] = '';
-    if (isEsth(fam) && !SL.k) (fam === 'esth2' ? renderEsth2 : renderEsth)(ctx, v, i);
+    if (isEsth(fam) && !SL.k) (ESTH2[compOf(i)] ? renderEsth2 : renderEsth)(ctx, v, i);
     else if (S.fmt === 'story' && !isEsth(fam) && (!own || like1)) renderStory(ctx, v, i);
     else if (SL.k > 0 && (fam !== 'declaration' || (own && !like1))) renderPage(ctx, v, i);
     else if (fam === 'news') renderNews(ctx, v); else if (fam === 'citation') renderCitation(ctx, v);
-    else if (fam === 'perso') renderPerso(ctx, v); else if (fam === 'declaration') renderDeclaration(ctx, v);
+    else if (fam === 'declaration') renderDeclaration(ctx, v);
     else if (fam === 'breaking') renderBreaking(ctx, v); else renderCommem(ctx, v, i);
     if (fam !== 'breaking' || v.lay !== 'frame') drawFrame(ctx);
     drawXT(ctx);
   } catch (e) { console.error(e); }
-  CUR = null; PHOTOS = []; ED = null; SL = {s:0, k:0, lang:'fr'};
+  CUR = null; ED = null; SL = {s:0, k:0, lang:'fr'};
   return {v0, slots:[...slots, ...EXTRA], boxes:BOXES};
 }
 /* main text field of the current style, and the fields of one page */
@@ -2859,18 +2830,18 @@ function render(){
     $('vn' + i).textContent = sn ? sn[0] : v0.n;
     const posName = {left:'haut gauche', center:'haut centre', right:'haut droite'}[LOGO_POS];
     const fxs = Object.keys(FX).filter(k => FX[k]).map(k => FX_NAMES[k]);
-    $('vd' + i).textContent = (es ? sn[1] : sn ? 'Story / Reel 9:16 · ' + sn[1] : v0.d) + (!sn && v0.adapt ? ' (logo : ' + posName + ')' : '') + (fxs.length ? ' Traitement : ' + fxs.join(', ') + '.' : '') + (S.seed && !es ? ' Variation n° ' + S.seed + '.' : '') + (S.edits[editKey(i)] ? ' Mise en page retouchée à la main.' : '');
+    $('vd' + i).textContent = (es ? sn[1] : sn ? 'Story / Reel 9:16 · ' + sn[1] : v0.d) + (!sn && v0.adapt ? ' (logo : ' + posName + ')' : '') + (fxs.length ? ' Traitement : ' + fxs.join(', ') + '.' : '') + (seedOf(i) && !es ? ' Variation n° ' + seedOf(i) + '.' : '') + (S.edits[editKey(i)] ? ' Mise en page retouchée à la main.' : '');
     const credits = [...new Set([...slots.map(s => s?.credit), v0.thumb && S.thumb?.credit ? 'vignette : ' + S.thumb.credit : ''].filter(Boolean))].join(' — ');
     $('crw' + i).hidden = !credits; $('cr' + i).textContent = credits ? 'Photo : ' + credits : ''; $('cr' + i).title = credits;
     card.querySelector('.dlall').hidden = !multi;
     card.querySelector('.twin').textContent = S.fmt === 'story' ? 'Voir le Post associé (4:5)' : 'Générer la Story associée (9:16)';
   });
-  paintPages();
+  paintPages(); paintGal();
   if (EDI != null) paintEditor();
   $('logoWarn').hidden = !!(S.logos.color || S.logos.black || S.logos.white);
-  const names = {citation:'Citation', sport:'Sport', info:'Actualité', commem:'Commémoration', perso:'Portrait 2-3 photos', declaration:'Déclaration forte', breaking:'Breaking news', esth:'Esthétique', esth2:'Esthétique 2'};
+  const names = {citation:'Citation', sport:'Sport', info:'Actualité', commem:'Commémoration', declaration:'Déclaration forte', breaking:'Breaking news', esth:'Esthétique'};
   $('resTitle').textContent = (manual ? 'Aperçu · ' : '3 propositions · ') + names[S.cat] + (multi ? ' · ' + nSl + ' slides' : '');
-  $('reroll').hidden = manual;
+  $('reroll').hidden = manual; $('reroll').textContent = isEsth(S.cat) ? '3 affiches suivantes' : 'Autres variations';
   $('resHint').textContent = manual
     ? (S.manual ? 'Aperçu en direct, charte appliquée automatiquement. Téléchargez quand le rendu vous convient.' : 'Importez votre photo (glisser-déposer, fichier, URL ou Ctrl+V) : l’aperçu se met à jour en direct.')
     : (hasPhoto() ? 'Chaque proposition a sa photo et sa mise en page. Les aperçus se mettent à jour pendant la saisie.' : 'Choisissez un événement du calendrier ou tapez un sujet dans « Affiner la recherche d’image », puis Générer.');
@@ -2924,14 +2895,15 @@ function carryText(to){
   TXT_FRESH.add(to); saveTexts();
 }
 function setCat(c){
+  c = liveCat(c);
   const prev = S.cat; S.cat = c;
   if (prev !== c) carryText(grpOf(c));
   document.body.dataset.cat = c;
   document.querySelectorAll('#catSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === c));
   document.querySelectorAll('[data-only]').forEach(el => el.style.display = el.dataset.only.split(' ').includes(c) ? (el.tagName === 'BUTTON' ? 'flex' : el.tagName === 'SPAN' ? 'inline' : 'block') : 'none');
   if (c !== 'citation' && S.active === 3) { S.active = 0; paintSlots(); }
-  $('slotsLabel').textContent = c === 'perso' ? 'Les 2 ou 3 photos de la personne' : 'Photo de chaque proposition';
-  document.querySelectorAll('#slots .sn').forEach((b, k) => b.textContent = (c === 'perso' ? 'Photo ' : 'Prop. ') + (k + 1));
+  $('slotsLabel').textContent = 'Photo de chaque proposition';
+  document.querySelectorAll('#slots .sn').forEach((b, k) => b.textContent = 'Prop. ' + (k + 1));
   if (TAGS[c] && (!$('tag').value || $('tag').value === TAGS[prev] || prev !== c && Object.values(TAGS).includes($('tag').value))) $('tag').value = TAGS[c];
   if (c === 'declaration' && prev !== c) S.slide = 0;
   paintLayouts(); savePrefs();
@@ -3023,8 +2995,7 @@ function paintSlots(){
 }
 function setSlot(i, o, fillEmpty){
   if (typeof i === 'string'){ if (o) S.slidePics[i] = o; else delete S.slidePics[i]; render(); if (EDI != null) paintEditor(); return; }
-  if (S.mode === 'manual' && i !== 3 && S.cat !== 'perso'){ S.manual = o; preview($('dz-photo'), o?.prev); render(); return; }
-  if (S.cat === 'perso') fillEmpty = false;
+  if (S.mode === 'manual' && i !== 3){ S.manual = o; preview($('dz-photo'), o?.prev); render(); return; }
   if (i === 3) S.thumb = o;
   else { S.slots[i] = o; if (fillEmpty) for (let j = 0; j < 3; j++) if (!S.slots[j]) S.slots[j] = o; }
   paintSlots(); render();
@@ -3265,14 +3236,64 @@ grid.addEventListener('click', async e => {
 });
 
 $('go').addEventListener('click', async () => {
-  S.seed = 0;
+  S.seed = 0; S.sv = [null, null, null];
   const q = $('q').value.trim();
   if (q && q !== S.query) await runSearch(q);
   render();
   if (innerWidth < 961) grid.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   if (!hasPhoto()) toast('Ajoutez une photo (recherche, ordinateur ou Ctrl+V) pour un rendu final');
 });
-$('reroll').addEventListener('click', () => { S.seed++; render(); });
+$('reroll').addEventListener('click', () => {
+  S.seed++; S.sv = [null, null, null];
+  if (isEsth(S.cat)) for (const i of [0, 1, 2]){ delete S.edits[optKey(i)]?.comp; dropMoves(i); }
+  render();
+});
+
+/* ---------- gallery ----------
+   Esthétique: every poster. Other styles: the 3 plain versions, then their variations. Each one is drawn with the texts, the photo
+   and the colours of the proposal it opens in; a click shows it large in that proposal. */
+function galCards(){
+  if (isEsth(S.cat)) return Object.entries(ESTH_ALL).map(([comp, e], k) => ({i:k % 3, comp, seed:0, n:e.n, d:e.d}));
+  const p = Math.max(1, Math.floor((S.seed - 1) / 3) * 3 + 1), st = S.fmt === 'story' ? STORY_N[S.cat] || STORY_N._ : null, V = VARS[famOf(S.cat)];
+  return [0, p, p + 1, p + 2].flatMap(seed => [0, 1, 2].map(i => ({i, seed, n:st ? st[i][0] : V[i].n, d:st ? st[i][1] : V[i].d})));
+}
+/* proposals that show this version now */
+const galAt = c => (S.mode === 'manual' ? [S.layout] : [0, 1, 2]).filter(i => c.comp ? compOf(i) === c.comp : i === c.i && seedOf(i) === c.seed);
+let galT = 0, galN = 0, galL = [];
+function paintGal(){
+  const L = galCards(), sig = S.cat + S.fmt + L.map(c => c.comp || c.seed).join();
+  galL = L; const box = $('galList');
+  if (box.dataset.sig !== sig){
+    box.dataset.sig = sig;
+    const one = (c, k) => `<button type="button" class="gth" data-n="${k}" title="${c.d}"><canvas width="324" height="${Math.round(324 * H / W)}"></canvas><span>${c.n}${c.seed ? ' · ' + c.seed : ''}</span><i></i></button>`, grp = (t, a, k0) => (t ? `<h4>${t}</h4>` : '') + `<div class="gths">${a.map((c, k) => one(c, k + k0)).join('')}</div>`;
+    box.innerHTML = isEsth(S.cat) ? grp('', L, 0) : grp('Versions simples', L.slice(0, 3), 0) + grp('Autres variations', L.slice(3), 3);
+    $('galT').textContent = isEsth(S.cat) ? 'Toutes les affiches' : 'Toutes les versions';
+  }
+  box.querySelectorAll('.gth').forEach((b, k) => { const at = galAt(L[k]); b.setAttribute('aria-pressed', at.length > 0); b.lastChild.textContent = S.mode === 'manual' ? (at.length ? '✓' : '') : at.map(i => i + 1).join(' '); });
+  clearTimeout(galT); galN++; galT = setTimeout(drawGal, 350);
+}
+/* one version at a time, so that typing stays smooth; a newer change stops the current pass */
+function drawGal(){
+  const run = ++galN, box = $('galList'), L = galL, C = box.querySelectorAll('canvas'); if (!$('gal').open || !box.offsetParent) return;
+  const off = mk(W, H); let k = 0;
+  const step = () => {
+    if (run !== galN || k >= L.length || edOpen()) return;
+    const c = L[k], at = galAt(c)[0], x = C[k].getContext('2d');
+    try { GAL = {comp:c.comp, seed:c.seed, fresh:!!c.comp && at == null}; drawCard(at ?? c.i, off.getContext('2d'), 0); } finally { GAL = null; }
+    x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, C[k].width, C[k].height); x.drawImage(off, 0, 0, C[k].width, C[k].height);
+    k++; setTimeout(step, 0);
+  };
+  step();
+}
+$('gal').addEventListener('toggle', () => { if ($('gal').open) drawGal(); });
+$('galList').addEventListener('click', e => {
+  const b = e.target.closest('.gth'); if (!b) return;
+  const c = galL[+b.dataset.n], at = galAt(c)[0], i = at ?? c.i;
+  S.slide = 0;
+  if (at == null){ if (S.mode === 'manual') setLayout(i); if (c.comp) setEsth(i, 'comp', c.comp); else { S.sv[i] = c.seed; render(); } } else render();
+  const card = $('cv' + i).closest('.prop');
+  requestAnimationFrame(() => requestAnimationFrame(() => { card.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); card.classList.add('seen'); setTimeout(() => card.classList.remove('seen'), 1600); }));
+});
 
 /* ---------- toast & downloads ---------- */
 let tt;
@@ -3348,7 +3369,7 @@ grid.addEventListener('input', e => { const el = e.target.closest('.estb .own in
 function setEsth(i, k, v){
   const o = (S.edits[optKey(i)] ||= {}); if (v) o[k] = v; else delete o[k];
   /* another composition: the moves made by hand for the previous one are forgotten (font and colour are kept) */
-  if (k === 'comp') for (const f of ['', 'story|']){ const e = S.edits[f + S.cat + '|' + i]; if (e) for (const r of ['main', 'sub', 'tag', 'block', 'photo', 'logo', 'grad']) if (e[r]) for (const q of ['dx', 'dy', 'scale', 'width', 'gap', 'align', 'bx', 'by', 'bw', 'bh', 'h', 'o']) delete e[r][q]; }
+  if (k === 'comp') dropMoves(i);
   render();
 }
 grid.addEventListener('change', e => { const el = e.target.closest('.estb select'); if (!el) return; const i = +el.closest('.estb').dataset.i; el.dataset.o === 'pal' ? pickPal(i, el.value) : setEsth(i, el.dataset.o, el.value); });
@@ -4314,12 +4335,14 @@ async function generateFromEvent(ev){
   if (ev.c !== 'citation' && ev.c !== 'declaration'){ $('quote').value = text; $('bio').value = [ev.x, ev.dt].filter(Boolean).join(', ') || ev.t; }
   if (!['info', 'sport', 'perso', 'breaking'].includes(ev.c)){ $('title').value = text.replace(/^[«"“\s]+|[»"”\s]+$/g, ''); $('sub').value = [ev.x, ev.dt].filter(Boolean).join(' · '); }
   if (ev.c === 'citation' && !ev.p){ $('title').value = ev.t; $('phrase').value = ev.t; }
+  /* a birthday: the poster carries the name alone, the date is in the small line */
+  if (ev.c === 'perso'){ const m = text.match(/^Il y a .*? naissait (?:le |la )?(.+)$/); if (m) $('title').value = m[1][0].toLocaleUpperCase('fr') + m[1].slice(1); }
   TXT_FRESH = new Set(['title', 'quote', 'commem']);
   const q = ev.s || cleanQ(ev.t);
   S.ev = ev; S.evQ = q;
   $('q').value = q;
   S.pt = [null, {}, {}]; S.tr = {en:[{}, {}, {}], hy:[ev.th ? {title:ev.th, phrase:ev.th, ...(ev.c === 'citation' ? {} : {quote:ev.th})} : {}, {}, {}]}; S.slide = 0; S.edits = {}; draftId = null; saveTexts();
-  S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.query = null; S.results = []; S.pagePics = []; S.slidePics = {}; S.active = 0;
+  S.slots = [null, null, null]; S.thumb = null; S.seed = 0; S.sv = [null, null, null]; S.query = null; S.results = []; S.pagePics = []; S.slidePics = {}; S.active = 0;
   paintSlots(); render();
   scrollTo({top:0, behavior:'auto'});
   toast(ev.c === 'citation' && !ev.p ? 'Ajoutez le texte de la citation dans « Le post »' : 'Recherche de photos : ' + q);
@@ -4823,7 +4846,7 @@ $('capRegen').addEventListener('click', () => { buildCaption(); toast('Autre ver
 /* the militant style guide + this post's subject, ready to paste into any AI */
 $('capGuide').addEventListener('click', async () => {
   const {T, sub} = postTexts(), facts = factsText();
-  const type = {citation:'citation', sport:'publication sur le sport', info:'publication informative', commem:'commémoration', perso:'portrait', declaration:'prise de position, en carrousel', breaking:'actualité urgente', esth:'affiche engagée, titre très court', esth2:'affiche engagée, titre très court'}[S.cat] || 'publication Instagram';
+  const type = {citation:'citation', sport:'publication sur le sport', info:'publication informative', commem:'commémoration', perso:'portrait', declaration:'prise de position, en carrousel', breaking:'actualité urgente', esth:'affiche engagée, titre très court'}[S.cat] || 'publication Instagram';
   const txt = STYLE_NORS + '\nTYPE DE PUBLICATION ET PUBLIC VISÉ :\n' + type + ', pour [public visé : jeunesse arménienne, diaspora, opinion française, élus…]'
     + '\n\nPOSITION OFFICIELLE À RESPECTER (si le sujet en demande une) :\n[collez ici la position validée par le bureau, ou écrivez « aucune »]'
     + '\n\nSUJET ET FAITS VÉRIFIÉS :\n' + ([facts, T && 'Texte du visuel : ' + T.replace(/\s*\n+\s*/g, ' '), sub && 'Sous-texte : ' + sub].filter(Boolean).join('\n') || '[collez ici le sujet, les dates, les chiffres et les sources]')
@@ -4885,7 +4908,7 @@ async function askAI(btn, fn){
 $('tgAI').addEventListener('click', () => askAI($('tgAI'), async () => {
   const s = $('tgSubject').value.trim() || FACTS.subject; if (!s){ toast('Tapez un sujet ou un nom'); return; }
   if (norm(s) !== norm(FACTS.subject)) await gatherFacts(s);
-  const cat = {citation:'citation', sport:'sport', info:'actualité', commem:'commémoration', perso:'portrait d’une personnalité', declaration:'déclaration / analyse en carrousel', breaking:'actualité urgente', esth:'affiche engagée, titre très court', esth2:'affiche engagée, titre très court'}[S.cat];
+  const cat = {citation:'citation', sport:'sport', info:'actualité', commem:'commémoration', perso:'portrait d’une personnalité', declaration:'déclaration / analyse en carrousel', breaking:'actualité urgente', esth:'affiche engagée, titre très court'}[S.cat];
   const j = await SAMPLE_AI.json(RULES + `Tu écris le texte posé sur un visuel Instagram (police Anton condensée, interligne très serré) pour la F.R.A. Nor Seround, organisation de jeunesse arménienne. Suis strictement cette consigne de style (sauf le format, donné plus bas) :\n${STYLE_NORS}\nCatégorie : ${cat}.\n${factsText()}\nPropose 3 versions différentes. Chaque version : "title" (titre accrocheur, 7 mots maximum), "punch" (phrase forte, 12 mots maximum, pas une citation), "ctx" (contexte court, 12 mots maximum, avec les dates si connues). Réponds uniquement en JSON : {"texts":[{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""},{"title":"","punch":"","ctx":""}]}`, {modelTier:'default'});
   const list = (j?.texts || []).filter(x => x && x.title).slice(0, 3).map(x => ({title:String(x.title), punch:String(x.punch || ''), ctx:String(x.ctx || '')}));
   if (!list.length) throw new Error('empty');
@@ -5028,7 +5051,7 @@ function photoRef(o){
 }
 function saveDraft(auto){
   const photos = {}, add = o => { if (!o?.img) return null; try { photos[o.key] ||= photoRef(o); } catch { return null; } return o.key; };
-  const st = {mode:S.mode, layout:S.layout, cat:S.cat, pos:S.pos, fx:[...S.fx], seed:S.seed, pages:S.pages, lang:S.lang, fmt:S.fmt, edits:S.edits, pt:S.pt, tr:S.tr,
+  const st = {mode:S.mode, layout:S.layout, cat:S.cat, pos:S.pos, fx:[...S.fx], seed:S.seed, sv:S.sv, ev:1, pages:S.pages, lang:S.lang, fmt:S.fmt, edits:S.edits, pt:S.pt, tr:S.tr,
     f:Object.fromEntries(TXT_IDS.map(k => [k, $(k).value])), keepColor:$('keepColor').checked, upper:$('upper').checked, logoMode:$('logoMode').value,
     slots:S.slots.map(add), manual:add(S.manual), thumb:add(S.thumb), photos, query:S.query || $('q').value, caption:$('capText').value};
   const off = mk(W, H), c = mk(180, Math.round(180 * H / W));
@@ -5062,7 +5085,7 @@ async function openDraft(id){
   const d = (store.get('nors.drafts') || []).find(x => x.id === id); if (!d) return;
   const st = d.st, imgs = {};
   await Promise.all(Object.entries(st.photos || {}).map(async ([k, r]) => { try { imgs[k] = {img:/^https?:/.test(r.src) ? await loadRemote(r.src) : await loadImg(r.src), prev:r.prev, credit:r.credit, key:k}; } catch {} }));
-  S.pt = st.pt || [null, {}, {}]; S.tr = st.tr || {en:[{}, {}, {}], hy:[{}, {}, {}]}; S.edits = st.edits || {};
+  S.pt = st.pt || [null, {}, {}]; S.tr = st.tr || {en:[{}, {}, {}], hy:[{}, {}, {}]}; S.edits = st.ev ? st.edits || {} : oneEsth(st.edits || {}, st.cat, st.seed, isEsth(liveCat(st.cat)) && st.cat !== 'perso'); S.sv = st.sv || [null, null, null];
   S.fx = new Set(st.fx || []); S.seed = st.seed || 0; S.pages = st.pages || 1; S.lang = st.lang || ''; S.slide = 0;
   S.slots = [0, 1, 2].map(i => st.slots?.[i] && imgs[st.slots[i]] || null); S.manual = st.manual && imgs[st.manual] || null; S.thumb = st.thumb && imgs[st.thumb] || null;
   draftId = d.id;
