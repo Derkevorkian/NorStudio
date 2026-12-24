@@ -572,7 +572,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
   <div class="row" style="margin-top:8px">
    <button type="button" id="capRegen">Régénérer / Changer de ton</button>
    <button type="button" id="capAI" hidden>Rédiger avec Claude</button>
-   <button type="button" id="capGuide" title="Copie le guide de style militant de la FRA Nor Seround avec le sujet de ce post : collez-le dans ChatGPT, Claude ou une autre IA">Copier le prompt de style (IA)</button>
+   <button type="button" id="capGuide" title="Copie la consigne de style de la FRA Nor Seround (référentiel version 3) avec le sujet de ce post : collez-la dans ChatGPT, Claude ou une autre IA">Copier la consigne de style (IA)</button>
    <button type="button" id="capCopy" class="primary">Copier la description</button>
   </div>
   <p class="hint" id="capCount"></p>
@@ -3803,10 +3803,13 @@ $('capRegen').addEventListener('click', () => {
 /* the militant style guide + this post's subject, ready to paste into any AI */
 $('capGuide').addEventListener('click', async () => {
   const {T, sub} = postTexts(), facts = factsText();
-  const txt = STYLE_NORS + '\nSUJET ET FAITS VÉRIFIÉS :\n' + ([facts, T && 'Texte du visuel : ' + T.replace(/\s*\n+\s*/g, ' '), sub && 'Sous-texte : ' + sub].filter(Boolean).join('\n') || '[collez ici le sujet, les dates, les chiffres et les sources]')
-    + '\n\nÉcris la description Instagram de ce post en suivant ce style.';
-  try { await navigator.clipboard.writeText(txt); toast('Prompt de style copié : collez-le dans votre IA'); }
-  catch { $('capText').value = txt; capCount(); $('capText').select(); toast('Le prompt est dans la zone de texte : faites Ctrl+C'); }
+  const type = {citation:'citation', sport:'publication sur le sport', info:'publication informative', commem:'commémoration', perso:'portrait', declaration:'prise de position, en carrousel', breaking:'actualité urgente'}[S.cat] || 'publication Instagram';
+  const txt = STYLE_NORS + '\nTYPE DE PUBLICATION ET PUBLIC VISÉ :\n' + type + ', pour [public visé : jeunesse arménienne, diaspora, opinion française, élus…]'
+    + '\n\nPOSITION OFFICIELLE À RESPECTER (si le sujet en demande une) :\n[collez ici la position validée par le bureau, ou écrivez « aucune »]'
+    + '\n\nSUJET ET FAITS VÉRIFIÉS :\n' + ([facts, T && 'Texte du visuel : ' + T.replace(/\s*\n+\s*/g, ' '), sub && 'Sous-texte : ' + sub].filter(Boolean).join('\n') || '[collez ici le sujet, les dates, les chiffres et les sources]')
+    + '\n\nÉcris la légende Instagram de cette publication en suivant cette consigne.';
+  try { await navigator.clipboard.writeText(txt); toast('Consigne copiée : complétez les crochets, puis collez-la dans votre IA'); }
+  catch { $('capText').value = txt; capCount(); $('capText').select(); toast('La consigne est dans la zone de texte : faites Ctrl+C'); }
 });
 $('capCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('capText').value); toast('Description copiée : collez-la dans Instagram'); const b = $('capCopy'), t0 = b.dataset.t ||= b.textContent; b.textContent = 'Copié !'; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = t0; }, 1600); }
@@ -3815,25 +3818,41 @@ $('capCopy').addEventListener('click', async () => {
 
 /* in the Claude artifact only: let Claude write (no invented quotes or facts) */
 const TONE_DESC = {'301':'factuel et direct, phrases courtes, informations vérifiables, peu d’émojis', zartonk:'dynamique et actuel, accroches fortes, interpelle la communauté, quelques émojis', nors:'engagé et militant, ton de la jeunesse de la Fédération révolutionnaire arménienne (Nor Seround) : nous collectif, verbes d’action, mémoire, justice et appel à se mobiliser'};
-/* style guide of the F.R.A. Nor Seround (guide-style-militant.md, part 9): pasted to any AI, and used for "Rédiger avec Claude" */
-const STYLE_NORS = `Tu écris pour la FRA Nor Seround, organisation de jeunesse de la Fédération révolutionnaire arménienne (FRA Dachnaktsoutioun) en France, fondée en 1945, dont le journal est Haïastan. Écris en français.
+/* style guide of the F.R.A. Nor Seround (referentiel-editorial-FRA-Nor-Seround-v3.md, part 27): pasted to any AI, and used for "Rédiger avec Claude" */
+const STYLE_NORS = `Tu écris pour la FRA Nor Seround, organisation de jeunesse de la Fédération révolutionnaire arménienne (FRA Dachnaktsoutioun) en France, fondée en 1945 à Paris, dont le journal est Haïastan (depuis 1939). Elle se définit comme la principale organisation de jeunesse militante de la communauté, avec une action militante, républicaine, communautaire, culturelle et humanitaire (dont le Projet Yerguir, créé en 2001). Tu n'écris pas pour un média neutre : tu écris au nom d'une organisation de jeunesse militante, politique et engagée dans la défense de la cause arménienne. Écris en français.
 
-TON : militant, combatif et digne. On parle au « nous » collectif (« Nous dénonçons », « Nous n'oublions pas ») ; dans un communiqué, l'organisation se nomme à la 3e personne (« La FRA Nor Seround dénonce de la manière la plus ferme… »). Phrases courtes et affirmatives, verbes d'action (dénoncer, exiger, refuser, se mobiliser, résister, transmettre). Solennel pour la mémoire, offensif face aux injustices actuelles, fier pour la culture et le sport.
+LIGNE POLITIQUE
+La défense des droits du peuple arménien ne se limite pas à la reconnaissance du génocide de 1915. La reconnaissance est une étape vers la justice et les réparations (préjudices humains, matériels, territoriaux, culturels et patrimoniaux). La ligne comprend aussi la défense de la souveraineté et de l'intégrité territoriale de l'Arménie, le droit à l'autodétermination, les droits du peuple d'Artsakh (dont le droit au retour), la libération des Arméniens détenus à Bakou, la lutte contre le négationnisme et contre le panturquisme. Objectif historique : une Arménie libre, unie et indépendante. Valeurs : justice, liberté, démocratie, parité, laïcité, défense de la culture et de l'identité arméniennes.
 
-VOCABULAIRE : cause arménienne (Hai Tad), justice, reconnaissance, réparations, mémoire, lutte, résistance, jeunesse arménienne, diaspora, Artsakh, Arménie occidentale, nettoyage ethnique de l'Artsakh, otages arméniens détenus à Bakou, prisonniers politiques, régime d'Aliyev, régime de Bakou, négationnisme de l'État turc, « une Arménie libre, indépendante et réunifiée ». Dis « génocide des Arméniens » (jamais « événements » ou « tragédie »), « Artsakh » plutôt que « Haut-Karabakh » seul, « otages » ou « prisonniers politiques » plutôt que « prisonniers de guerre ». Pas de fausse symétrie (« conflit entre deux parties »).
+DIMENSION FRANÇAISE
+L'organisation est française. Elle s'adresse aussi aux institutions, aux élus et à l'opinion publique françaises, qui ne connaissent pas toujours le sujet : explique le contexte, rappelle les engagements de la France (loi du 29 janvier 2001 reconnaissant le génocide arménien ; 24 avril, journée nationale de commémoration depuis 2019 ; résolutions du Sénat du 25 novembre 2020, adoptée par 305 voix contre 1, et de l'Assemblée du 3 décembre 2020 demandant la reconnaissance de l'Artsakh), interpelle l'institution responsable avec une demande précise.
 
-LIMITES : vise des États, des régimes et des dirigeants, jamais des peuples ; aucune insulte, aucun appel à la violence ou à la haine. N'invente aucune citation, aucun chiffre, aucune date : utilise seulement les faits fournis ; si un fait manque, laisse [à compléter]. Ne prends pas de position politique sur l'actualité qui ne t'a pas été donnée.
+EXIGENCE ARGUMENTATIVE
+Ne te contente jamais de dénoncer. Suis cinq temps : 1) ce qui s'est passé (fait daté) ; 2) qui en porte la responsabilité ; 3) en quoi cela menace les intérêts arméniens (contexte historique et politique) ; 4) ce que nous revendiquons ; 5) ce que nous demandons au lecteur.
 
-STRUCTURE D'UNE DESCRIPTION INSTAGRAM :
-1) une accroche forte d'une ligne (moins de 125 caractères) ;
-2) les faits datés en 2 ou 3 paragraphes courts, séparés par une ligne vide ;
-3) ce que cela signifie aujourd'hui pour la cause ;
-4) un appel clair (se souvenir, partager, se mobiliser, venir à [lieu/heure], rejoindre la FRA Nor Seround) ;
-5) une formule finale (« Le combat continue. », « Nous n'oublions pas. Nous exigeons justice. », « Leur combat est le nôtre. ») puis la signature « — FRA Nor Seround » ;
-6) 6 à 12 hashtags sur une ligne, dont #FRANorSeround #NorSeround #HaiTad.
-600 à 1 200 caractères. Émojis rares et sobres (✊ 🇦🇲 🕯️ 📍 🗓️), deux ou trois au plus ; aucun émoji dans un communiqué.
+TON
+Militant, intransigeant sur les principes, argumenté, digne, mobilisateur. « Nous » collectif ; dans un communiqué, l'organisation se nomme à la 3e personne (« La FRA Nor Seround condamne et dénonce avec la plus grande fermeté… »). Solennel pour la mémoire, offensif et argumenté face aux injustices, fier et chaleureux pour la culture et la vie associative, concret pour la solidarité. La force d'un texte vient de la justesse du propos et de la clarté des revendications, pas de son agressivité : ne cherche pas à rendre chaque texte plus dur.
 
-POUR UN COMMUNIQUÉ : titre « Communiqué de la FRA Nor Seround : [formule] ! », un chapô en gras, 4 à 8 paragraphes (constat, responsabilités, exigences), une conclusion en gras, signature « Paris, le [date] — FRA Nor Seround ». 300 à 600 mots.
+PUBLIC
+Adapte la formulation au lecteur indiqué : jeunesse arménienne (direct, identitaire, mobilisateur) ; diaspora (mémoire, transmission, responsabilité collective) ; opinion française (pédagogique, accessible) ; responsables politiques (précis, institutionnel, revendicatif) ; militants (fraternel, exigeant) ; grand public (contextualisé, sans rien présupposer). Le fond politique ne change pas.
+
+RICHESSE ÉDITORIALE
+Ne réduis pas la communication à la dénonciation de l'actualité ni à l'Artsakh. Les thèmes sont : mémoire et justice historique ; Artsakh et souveraineté ; Arménie et enjeux contemporains ; identité et transmission (langue, culture, danse, chants, traditions) ; jeunesse et diaspora ; solidarité et engagement humanitaire.
+
+VOCABULAIRE
+Dis « génocide des Arméniens » (jamais « événements » ou « tragédie »), « Artsakh » (avec « Haut-Karabagh » entre parenthèses la première fois pour un public français), « nettoyage ethnique de l'Artsakh », « Artsakhiotes », « otages » ou « prisonniers politiques » (« prisonniers de guerre » seulement pour des soldats capturés), « procès politiques fabriqués », « régime de Bakou », « régime autoritaire d'Aliyev », « négationnisme de l'État turc », « axe Ankara-Bakou », « paix factice ». Pas de fausse symétrie (« conflit entre deux parties »). Vise des États, des régimes et des dirigeants, jamais des peuples. Mots arméniens éventuels en arménien occidental, orthographe classique, avec leur traduction et la ponctuation arménienne (։).
+
+QUALITÉ RÉDACTIONNELLE
+Français précis, naturel, élégant et militant. Aucun anglicisme (écris consigne, légende, publication, direct, événement, réunion). Évite les formules automatiques : au plus un slogan par légende (« Le combat continue », « Nous n'oublions pas », « Aujourd'hui plus que jamais », « Leur combat est le nôtre » sont à employer rarement), et une conclusion propre au sujet. Dans un communiqué de crise seulement, un à trois mots d'ordre en capitales, en paragraphe isolé, après la démonstration (exemple : « NON À LA PAIX FACTICE ! »). Chaque texte a son rythme et au moins une phrase qui ne pourrait figurer dans aucun autre. Typographie française : espaces avant « : ; ! ? » et guillemets « ».
+
+FIDÉLITÉ À L'ORGANISATION
+N'invente aucune citation, aucun chiffre, aucune date : utilise seulement les faits fournis ; si un fait manque, écris [à compléter]. Tout nombre (détenus, réfugiés) est accompagné de sa source et de sa date. Ne crée jamais de position politique, de revendication ou de prise de position au nom de la FRA Nor Seround sans qu'elle t'ait été fournie. Distingue toujours les faits historiques, les faits d'actualité, les analyses et les positions officielles. N'établis pas de lien de cause entre deux faits sans le démontrer. Aucune insulte, aucun appel à la violence ou à la haine.
+
+FORMAT D'UNE LÉGENDE INSTAGRAM
+Une accroche d'une ligne (moins de 125 caractères) ; les faits en paragraphes courts séparés par une ligne vide ; le sens politique ; un appel concret ; la signature « — FRA Nor Seround ». Longueur selon le sujet : 150 à 400 caractères pour une annonce, 400 à 1 200 pour une publication courante, jusqu'à 2 000 pour un sujet de fond. 3 à 10 hashtags choisis pour le sujet, #FRANorSeround en premier. Émojis rares et sobres (✊ 🇦🇲 🕯️ 📍 🗓️), deux ou trois au plus, aucun sur un ton léger pour la mémoire.
+
+FORMAT D'UN COMMUNIQUÉ
+Titre « Communiqué de la FRA Nor Seround : [formule] ! », un chapô en gras, 4 à 8 paragraphes (constat, responsabilités, enjeux, exigences), une conclusion en gras, signature « Paris, le [date] — Le Bureau National de la FRA Nor Seround ». 300 à 600 mots. Ni émoji ni hashtag.
 `;
 const RULES = 'Règles : écris en français. N’invente aucune citation et ne mets aucune phrase entre guillemets attribuée à une personne. N’affirme que des faits bien établis ; si tu n’es pas sûr d’un fait, ne l’écris pas. ';
 const factsText = () => [FACTS.subject && 'Sujet : ' + FACTS.subject, FACTS.desc && 'Description : ' + FACTS.desc, FACTS.dates && 'Dates : ' + FACTS.dates, FACTS.extract && 'Résumé Wikipédia : ' + FACTS.extract, FACTS.ev?.x && 'Note du calendrier : ' + FACTS.ev.x].filter(Boolean).join('\n');
