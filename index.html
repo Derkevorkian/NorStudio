@@ -201,7 +201,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
 .carnav button{min-width:52px;font-size:26px;line-height:1;padding:0 10px}
 .strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}
 .lays{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}.lays:empty{display:none}.lays label{margin:0;font-size:13px}.lays span{display:flex;gap:4px;margin-top:4px}.lays select{flex:1;min-width:0;min-height:40px;font-size:14px;padding:0 8px}.lays button{flex:none;min-height:40px;width:40px;padding:0;font-size:20px}
-.estb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0 0;padding:0 2px}.estb:empty{display:none}.estb label:first-child{grid-column:1/-1}.estb label{margin:0;font-size:13px}.estb span{display:flex;gap:4px;margin-top:4px}.estb select{flex:1;min-width:0;min-height:40px;font-size:14px;padding:0 8px}.estb button{flex:none;min-height:40px;width:40px;padding:0;font-size:20px}
+.estb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0 0;padding:0 2px}.estb:empty{display:none}.estb label:first-child{grid-column:1/-1}.estb label{margin:0;font-size:13px}.estb span{display:flex;gap:4px;margin-top:4px}.estb select{flex:1;min-width:0;min-height:40px;font-size:14px;padding:0 8px}.estb .sw{grid-column:1/-1;font-size:13px;font-weight:700}.estb .sw div{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px;align-items:center}.estb .sw button{width:auto;min-width:0;min-height:40px;padding:3px;border-radius:999px;border:2px solid var(--line,#d9d9d4);background:#fff;display:flex;line-height:0}.estb .sw button i{display:block;width:30px;height:30px;border-radius:50%}.estb .sw button.on{border-color:#000;box-shadow:0 0 0 2px var(--y,#fffa00)}.estb .sw button.mine{padding:3px 12px;font-size:13px;font-weight:700;line-height:1;align-items:center;gap:7px}.estb .sw button.mine i{width:20px;height:20px}.estb .own{grid-column:1/-1;display:flex;gap:8px}.estb .own[hidden]{display:none}.estb .own label{flex:1;font-weight:400;font-size:12px;grid-column:auto!important}.estb .own input{width:100%;height:40px;padding:2px;margin-top:4px;cursor:pointer}.estb button{flex:none;min-height:40px;width:40px;padding:0;font-size:20px}
 .sth{padding:2px;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;border:2px solid transparent;background:transparent;font-size:12px;border-radius:6px}
 .sth canvas{display:block;width:100%;height:auto;aspect-ratio:var(--ar);border-radius:3px}
 .sth[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--y)}
@@ -363,7 +363,7 @@ body[data-mode=manual][data-cat=perso] .slots button[data-slot="3"]{display:none
    <button type="button" data-cat="breaking" title="Actualité chaude, touche de rouge">Breaking news</button>
    <button type="button" data-cat="declaration" title="Texte long ou analyse, grand texte sur fond uni">Déclaration forte</button>
    <button type="button" data-cat="esth" title="Affiches plus osées : titre géant, papier froissé, sujet détouré">Esthétique</button>
-   <button type="button" data-cat="esth2" title="Affiches plus poussées, d’après ce qui marche sur les comptes AYF : héros, dégradé, archive, tapis arménien, sérigraphie, photo dans les lettres">Esthétique 2</button>
+   <button type="button" data-cat="esth2" title="Affiches plus poussées, d’après ce qui marche sur les comptes AYF : héros, dégradé, portail, monochrome, ruban, magazine, archive, tapis arménien, sérigraphie">Esthétique 2</button>
   </div>
   <div class="pagerow">
    <div>
@@ -1508,29 +1508,32 @@ function renderBreaking(ctx, v){
    giant lettering stretched to the width, crumpled or torn paper, two-colour print, subject cut out in front of the title.
    6 compositions; each proposal can change composition, colour and cut-out (S.edits['esthopt|' + i]) */
 const ESTH = {
-  echo:{n:'Titre répété', d:'Titre géant répété sur toute l’affiche, sujet détouré en noir et blanc, une ligne en couleur devant.', pal:'rouge'},
-  papier:{n:'Papier froissé', d:'Titre à empattements sur papier froissé, photo posée en bas de l’affiche.', pal:'encre'},
-  derriere:{n:'Titre derrière le sujet', d:'Photo plein cadre, titre géant glissé derrière la personne ou le monument.', pal:'creme'},
-  affiche:{n:'Affiche deux couleurs', d:'Photo tramée comme une sérigraphie, aplat de couleur et titre en biais.', pal:'rouge'},
-  dechire:{n:'Papier déchiré', d:'Photo noir et blanc, feuille déchirée et bande de couleur.', pal:'jaune'},
-  vertical:{n:'Titre vertical', d:'Titre géant à la verticale, sujet détouré par-dessus.', pal:'rouge'}
+  echo:{n:'Titre répété', d:'Titre géant répété sur toute l’affiche, sujet détouré en noir et blanc, une ligne en couleur devant.', pal:'rouge', cols:['rouge', 'jaune', 'bleu']},
+  papier:{n:'Papier froissé', d:'Titre à empattements sur papier froissé, photo posée en bas de l’affiche.', pal:'encre', cols:['encre', 'rouge', 'bleu']},
+  derriere:{n:'Titre derrière le sujet', d:'Photo plein cadre, titre géant glissé derrière la personne ou le monument.', pal:'creme', cols:['creme', 'corail', 'jaune']},
+  affiche:{n:'Affiche deux couleurs', d:'Photo tramée comme une sérigraphie, aplat de couleur et titre en biais.', pal:'rouge', cols:['rouge', 'bleu', 'abricot']},
+  rubans:{n:'Rubans', d:'Bandes imprimées au titre qui traversent la photo et passent derrière le sujet.', pal:'rouge', cols:['rouge', 'jaune', 'bleu']},
+  vertical:{n:'Titre vertical', d:'Titre géant à la verticale, sujet détouré par-dessus.', pal:'rouge', cols:['rouge', 'grenat', 'bleu']}
 };
 /* second set, drawn from the most liked posters of the AYF accounts (December 2026) */
 const ESTH2 = {
-  heros:{n:'Portrait de héros', d:'Photo floutée, bloc de couleur, personne détourée devant et nom en grand sur la poitrine.', pal:'rouge'},
-  degrade:{n:'Dégradé vif', d:'Dégradé granuleux, titre géant et sujet en noir et blanc suivi de ses échos de couleur.', pal:'corail'},
-  archive:{n:'Lettre d’archive', d:'Papier ancien bordé aux couleurs du drapeau, photo en timbre-poste et cachet de la date.', pal:'rouge'},
-  tapis:{n:'Tapis arménien', d:'Bordure tissée d’étoiles à huit branches, sujet détouré et titre dans le champ du tapis.', pal:'rouge'},
-  riso:{n:'Sérigraphie décalée', d:'Photo imprimée en deux encres volontairement décalées, titre en surimpression.', pal:'corail'},
-  lettres:{n:'Photo dans les lettres', d:'Titre immense rempli par la photo, le sujet sort des lettres.', pal:'grenat'}
+  heros:{n:'Portrait de héros', d:'Photo floutée, bloc de couleur, personne détourée devant et nom en grand sur la poitrine.', pal:'rouge', cols:['rouge', 'bleu', 'abricot']},
+  degrade:{n:'Dégradé vif', d:'Dégradé granuleux, titre géant et sujet en noir et blanc suivi de ses échos de couleur.', pal:'corail', cols:['corail', 'bleu', 'abricot']},
+  portail:{n:'Portail', d:'Portes d’église emboîtées, de l’ombre vers la lumière, sujet debout sur le seuil et titre sur la marche.', pal:'rouge', cols:['rouge', 'abricot', 'bleu']},
+  mono:{n:'Monochrome', d:'Une seule couleur du bord au bord, titre derrière le sujet et contour des lettres devant.', pal:'corail', cols:['corail', 'grenat', 'bleu']},
+  ruban:{n:'Ruban étiré', d:'Une colonne de la photo étirée en long ruban de couleur qui s’envole hors de l’affiche.', pal:'rouge', cols:['rouge', 'bleu', 'abricot']},
+  une:{n:'La Une', d:'Couverture de magazine : « Nor Seround » derrière la tête, cadre de couleur et titre à empattements.', pal:'rouge', cols:['rouge', 'bleu', 'abricot']},
+  archive:{n:'Lettre d’archive', d:'Papier ancien bordé aux couleurs du drapeau, photo en timbre-poste et cachet de la date.', pal:'rouge', cols:['rouge', 'bleu', 'grenat']},
+  tapis:{n:'Tapis arménien', d:'Bordure tissée d’étoiles à huit branches, sujet détouré et titre dans le champ du tapis.', pal:'rouge', cols:['rouge', 'bleu', 'jaune']},
+  riso:{n:'Sérigraphie décalée', d:'Photo imprimée en deux encres volontairement décalées, titre en surimpression.', pal:'corail', cols:['corail', 'jaune', 'bleu']}
 };
 const isEsth = c => c === 'esth' || c === 'esth2';
 const compsOf = () => S.cat === 'esth2' ? ESTH2 : ESTH, optKey = i => (S.cat === 'esth2' ? 'esth2opt|' : 'esthopt|') + i;
 const PALS = {rouge:{n:'Rouge brique', c:'#ad2e25', on:'#f1ede2'}, corail:{n:'Corail', c:'#f0523a', on:'#121110'}, grenat:{n:'Grenat', c:'#7a1a1f', on:'#f1ede2'}, jaune:{n:'Jaune Nor Seround', c:'#fffa00', on:'#121110'}, abricot:{n:'Abricot', c:'#e8891c', on:'#121110'}, bleu:{n:'Bleu nuit', c:'#1d3a6b', on:'#f1ede2'}, encre:{n:'Encre noire', c:'#262422', on:'#f1ede2'}, creme:{n:'Crème', c:'#f1ede2', on:'#121110'}};
 const CREAM = '#ebe7dc', INK = '#262422', NIGHT = '#131211';
 const esthOpt = i => S.edits[optKey(i)] || {};
-const compOf = i => { const E = compsOf(), o = esthOpt(i).comp; return E[o] ? o : Object.keys(E)[(i + 3 * S.seed) % 6]; };
-const palOf = i => PALS[esthOpt(i).pal] || PALS[compsOf()[compOf(i)].pal];
+const compOf = i => { const E = compsOf(), o = esthOpt(i).comp; return E[o] ? o : Object.keys(E)[(i + 3 * S.seed) % Object.keys(E).length]; };
+const palOf = i => esthOpt(i).pal === 'own' && esthOpt(i).own ? ownPal(esthOpt(i)) : PALS[esthOpt(i).pal] || PALS[compsOf()[compOf(i)].pal];
 
 /* ---- cut-out: a transparent PNG as is; people with a small recognition model that runs in this browser (the photo is never sent anywhere);
    a plain background or a sky by colour. Nothing reliable found: null, and each composition has a version without cut-out ---- */
@@ -1859,17 +1862,28 @@ function renderEsth(ctx, v, i){
     if (sub){ const r = fit(ctx, sub, {role:'sub', maxW:W - pad - sx, maxH:62, start:30, min:18, maxLines:2, gap:.45, body:true, ff:{font:'archivo'}}); drawText(ctx, r, sx, B0 - 48 - r.h / 2, {color:paper}); }
     inkGrain(ctx, .1); drawLogo(ctx, 'black', 130); return;
   }
-  if (comp === 'dechire'){
-    /* photo, coloured strip, torn sheet with the title */
-    const n = title.length, th = n < 14 ? 250 : n < 30 ? 330 : 420, sr = sub ? fit(ctx, sub, {role:'sub', maxW:W - pad * 2 - 20, maxH:120, start:36, min:24, maxLines:3, gap:.5, body:true, ff:{font:'archivo'}}) : null;
-    const t = poster(title, {x:pad, y:0, w:W - pad * 2, h:th, F:null, color:INK, k:1.25, kMax:1.8, gap:.022, maxLines:4}), sh = (t?.h || 0) + (sr ? sr.h + 44 : 0) + 74 + 74, ty = B0 - sh;
-    drawPhoto(ctx, {...v, ...BW}, {x:0, y:0, w:W, h:Math.min(H, ty + 90)});
-    if (BOXES.photo.y + BOXES.photo.h < H){ ctx.fillStyle = CREAM; ctx.fillRect(0, BOXES.photo.y + BOXES.photo.h, W, H); }
-    inkGrain(ctx, .16);
-    tornSheet(ctx, 11, ty - 96, -.035, acc, null); tornSheet(ctx, 41, ty + 14, .012, CREAM, paperTex());
-    if (tag){ const r = fit(ctx, tag, {maxW:W - pad * 2, start:44, min:24, maxLines:1}); esthTag(ctx, r, pad, ty - 62 - r.h / 2, 'left', pal.on); }
-    if (t){ const y = ty + 78; t.y += y; putPoster(ctx, t); if (sr) drawText(ctx, sr, pad, y + t.h + 44, {color:INK}); }
-    drawLogo(ctx, 'black', 140); return;
+  if (comp === 'rubans'){
+    /* strips of printed tape across the photo: some pass behind the subject, the widest one carries the title */
+    const full = {x:0, y:0, w:W, h:H}, dk = '#121110', c2 = acc === INK ? '#f1ede2' : acc, on2 = acc === INK ? dk : pal.on, word = title.replace(/[*\n]/g, ' ').replace(/\s+/g, ' ').trim(), n = title.length;
+    ctx.fillStyle = '#1b1917'; ctx.fillRect(0, 0, W, H); if (CUR) drawPhoto(ctx, {...v, ...BW, bri:cut ? .62 : .92}, full); vGrad(ctx, H * .55, H, BLACK, 0, .9, [.5, .55]); vGrad(ctx, 0, 300 + T0, BLACK, .55, 0, null, true); inkGrain(ctx, .2);
+    const tape = (y, ang, h, bgc, ink, seed) => {
+      ctx.save(); ctx.translate(W / 2, y); ctx.rotate(ang); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 12; ctx.fillStyle = bgc; ctx.fillRect(-W * .75, -h / 2, W * 1.5, h); ctx.shadowColor = 'transparent';
+      const fs = h * .66; ctx.font = font(fs); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink; const mw = ctx.measureText(word), up1 = mw.actualBoundingBoxAscent, st = mw.width + h * .9; let X = -W * .75 - (seed * 137) % st;
+      for (; X < W * .75; X += st){ ctx.fillText(word, X, up1 / 2); ctx.save(); ctx.translate(X + mw.width + h * .45, 0); for (let k = 0; k < 2; k++){ ctx.rotate(k * Math.PI / 4); ctx.fillRect(-h * .11, -h * .11, h * .22, h * .22); } ctx.restore(); }
+      /* the two shiny edges of a tape */
+      ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-W * .75, -h / 2, W * 1.5, 3); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(-W * .75, h / 2 - 3, W * 1.5, 3); ctx.restore();
+    };
+    const th = n < 14 ? 210 : n < 30 ? 300 : 380, t = poster(title, {x:80, y:B0 - 170 - th, w:W - 160, h:th, va:1, color:on2, k:1.2, kMax:1.75, gap:.022, maxLines:4}), my = t ? t.y + t.h / 2 : B0 - 300;
+    tape(T0 + 330, .13, 86, '#efe9da', dk, 1); tape(T0 + 470, -.17, 104, c2, on2, 2); if (cut) tape(T0 + 640, .06, 78, dk, '#efe9da', 3);
+    if (cut){ const g = coverGeo(v, full), look = {sat:0, con:1.2, bri:1.12}, m = maskedPhoto(CUR, cut, look); ctx.save(); ctx.globalAlpha = .55; ctx.filter = 'blur(20px)'; ctx.drawImage(tinted(m, '#000'), g.x + 8, g.y + 14, g.w, g.h); ctx.restore(); layer(ctx, m, g.x, g.y, g.w, g.h, 'Sujet détouré'); }
+    if (t){
+      tape(my - t.h / 2 - 100, .05, 74, dk, '#efe9da', 5);
+      const c = mk(W, H), x = c.getContext('2d'); x.translate(W / 2, my); x.rotate(-.06); x.translate(-W / 2, -my); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 34; x.shadowOffsetY = 14; x.fillStyle = c2; x.fillRect(-80, t.y - 34, W + 160, t.h + 68); x.shadowColor = 'transparent';
+      x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(-80, t.y - 34, W + 160, 4); x.drawImage(t.c, t.x - t.P, t.y - t.P); layer(ctx, c, 0, 0, W, H, 'Titre'); BOXES.main = {x:t.x, y:t.y, w:t.w, h:t.h, gap:t.gap, align:'left', size:t.size};
+    }
+    let sx = pad; const by = B0 - 58; if (tag){ const r = fit(ctx, tag, {maxW:430, start:34, min:20, maxLines:1, body:true, ff:{font:'archivo', b:true}}); esthTag(ctx, r, pad, by - r.h / 2, 'left', lighter(c2)); sx += r.w + 30; }
+    if (sub){ const r = fit(ctx, sub, {role:'sub', maxW:W - pad - sx, maxH:70, start:32, min:18, maxLines:2, gap:.45, body:true, ff:{font:'archivo'}}); drawText(ctx, r, sx, by - r.h / 2, {color:CREAM}); }
+    inkGrain(ctx, .1); drawLogo(ctx, 'black', 140); return;
   }
   /* vertical title */
   ctx.drawImage(paperTex(acc === PALS.creme.c ? CREAM : '#e9e4d6'), 0, 0);
@@ -1887,19 +1901,19 @@ function renderEsth(ctx, v, i){
   inkGrain(ctx, .08); drawLogo(ctx, 'black', 130);
 }
 /* a brighter accent for small text on black */
-function lighter(c){ return {'#ad2e25':'#f0584a', '#7a1a1f':'#ee6a5c', '#f0523a':'#ff7a63', '#1d3a6b':'#8fb4f2', '#262422':'#f1ede2'}[c] || c; }
+function lighter(c){ return {'#ad2e25':'#f0584a', '#7a1a1f':'#ee6a5c', '#f0523a':'#ff7a63', '#1d3a6b':'#8fb4f2', '#262422':'#f1ede2'}[c] || (lumC(c) < .42 ? mixC(c, '#ffffff', .5) : c); }
 /* the small top line keeps the editor moves of the "tag" role */
 function esthTag(ctx, r, x, y, al, color){ const e = ED?.tag, b = ED?.block; const X = x + (e?.dx || 0) + (b?.dx || 0), Yt = y + (e?.dy || 0) + (b?.dy || 0); if (e?.scale) r = {...fit0(ctx, r.lines.join(' '), {maxW:W - 80, start:Math.round(r.size * e.scale), min:12, maxLines:2, gap:.4, body:true, ff:r.ff})}; drawText(ctx, {...r, role:''}, X, Yt, {align:al, color:e?.color || color}); BOXES.tag = {x:al === 'center' ? X - r.w / 2 : al === 'right' ? X - r.w : X, y:Yt, w:r.w, h:r.h}; }
 /* logo at the bottom of the paper poster, on the calmest of three places, unless the user chose one */
 function esthLogo(ctx, bottom, inset = 64, only){
   if (ED?.logo?.pos){ drawLogo(ctx, 'black', 130); return; }
-  const b = logoBox(130); if (!b) return; const keep = ED, sd = (only === 'left' ? [inset + b.w / 2] : [W / 2, W - inset - b.w / 2, inset + b.w / 2]).map((x, n) => [x, busy(ctx, {...b, x:x - b.w / 2, y:bottom - b.h}).sd + n * 2]).sort((p, q) => p[1] - q[1]), at = {x:sd[0][0], y:bottom}; ED = {...(ED || {}), logo:{...(ED?.logo || {}), dx:(ED?.logo?.dx || 0) + at.x - b.w / 2 - b.x, dy:(ED?.logo?.dy || 0) + at.y - b.h - b.y}};
+  const b = logoBox(130); if (!b) return; const keep = ED, sd = (only ? [only === 'left' ? inset + b.w / 2 : W - inset - b.w / 2] : [W / 2, W - inset - b.w / 2, inset + b.w / 2]).map((x, n) => [x, busy(ctx, {...b, x:x - b.w / 2, y:bottom - b.h}).sd + n * 2]).sort((p, q) => p[1] - q[1]), at = {x:sd[0][0], y:bottom}; ED = {...(ED || {}), logo:{...(ED?.logo || {}), dx:(ED?.logo?.dx || 0) + at.x - b.w / 2 - b.x, dy:(ED?.logo?.dy || 0) + at.y - b.h - b.y}};
   try { drawLogo(ctx, 'black', 130); } finally { ED = keep; }
 }
 
 /* ---------- "Esthétique 2": posters drawn from what works on the AYF accounts (kind of post: esth2) ----------
    hero portrait on a flat block, grainy gradient with a black and white subject, archive letter with a stamp,
-   Armenian rug, two inks out of register, photo inside the letters */
+   Armenian rug, two inks out of register */
 /* plain silhouette of a cut-out, in one colour */
 function tinted(src, color){ const c = mk(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; }
 /* average brightness of the opaque part of a picture (0 to 1) */
@@ -1909,14 +1923,138 @@ function photoSheet(v, box){ const p = mk(W, H); drawPhoto(p.getContext('2d'), v
 
 /* ---- grainy gradient ---- */
 const GRADS = {rouge:['#b81d18', '#ff6b3d', '#ffb489', '#5e0a14'], corail:['#f4553d', '#ff9a7d', '#ffd3a6', '#b3123a'], grenat:['#6d141a', '#b8322c', '#f08a5a', '#2c070d'], jaune:['#ffd200', '#ffef5e', '#fff7b8', '#ff8a00'], abricot:['#e8861a', '#ff5f38', '#ffd28c', '#a8330f'], bleu:['#17336f', '#3f7fe6', '#a9caff', '#0a1534'], encre:['#1d1c1a', '#4d4944', '#8d867b', '#0b0b0b'], creme:['#ece1c8', '#f6c79c', '#fffaf0', '#d99a62']};
-const palKey = i => Object.keys(PALS).find(k => PALS[k] === palOf(i));
+const palKey = i => palOf(i).key || Object.keys(PALS).find(k => PALS[k] === palOf(i));
 function gradTex(k){
   const key = 'g' + k + H; if (paperCache.has(key)) return paperCache.get(key);
-  const [a, b, l, d] = GRADS[k] || GRADS.rouge, c = mk(W, H), x = c.getContext('2d'); x.fillStyle = a; x.fillRect(0, 0, W, H);
+  const [a, b, l, d] = gradOf(k), c = mk(W, H), x = c.getContext('2d'); x.fillStyle = a; x.fillRect(0, 0, W, H);
   const blob = (cx, cy, r, col, o) => { const g = x.createRadialGradient(cx * W, cy * H, 0, cx * W, cy * H, r * H); for (let i = 0; i <= 6; i++){ const t = i / 6; g.addColorStop(t, hexA(col, o * (1 - t * t * (3 - 2 * t)))); } x.fillStyle = g; x.fillRect(0, 0, W, H); };
   blob(.95, .05, .62, d, .9); blob(.08, .3, .55, b, .95); blob(.85, .55, .5, b, .8); blob(.4, .52, .36, l, .85); blob(.05, .98, .6, d, .95); blob(.95, 1, .4, a, .8);
   x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = .55; x.fillStyle = x.createPattern(noise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = .5; x.translate(37, 61); x.scale(1.7, 1.7); x.fillRect(-40, -40, W, H); x.restore();
   if (paperCache.size > 8) paperCache.clear(); paperCache.set(key, c); return c;
+}
+/* ---- the user's own three colours: main, second, dark ---- */
+const rgbOf = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const mixC = (a, b, t) => { const p = rgbOf(a), q = rgbOf(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const lumC = h => { const [r, g, b] = rgbOf(h); return (.299 * r + .587 * g + .114 * b) / 255; };
+const ownPal = o => { const [a, b, d] = o.own; return {n:'Mes couleurs', c:a, on:lumC(a) > .5 ? '#121110' : '#f1ede2', own:o.own, key:'own' + o.own.join('')}; };
+const ownOf = k => k.startsWith('own') ? k.slice(3).match(/#.{6}/g) : null;
+const gradOf = k => { const o = ownOf(k); return o ? [o[0], o[1], mixC(o[1], '#ffffff', .55), o[2]] : GRADS[k] || GRADS.rouge; };
+const rugOf = k => { const o = ownOf(k); return o ? [o[0], o[2], '#eadfc6', o[1]] : RUGS[k] || RUGS.rouge; };
+/* light colours carry dark text */
+const lightPal = k => { const o = ownOf(k); return o ? lumC(o[0]) > .56 : k === 'jaune' || k === 'creme'; };
+/* photo printed in a range of colours, from its darkest to its lightest tone (levels stretched first) */
+function duo(src, cols){
+  const key = (src._ht ||= ++uid) + 'duo' + cols.join(''); if (toneCache.has(key)) return toneCache.get(key);
+  const c = mk(src.width, src.height), x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, c.width, c.height), d = im.data, hist = new Int32Array(256); let n = 0;
+  const L = i => (.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]) | 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 128){ hist[L(i)]++; n++; }
+  let lo = 0, hi = 255, s = 0; while (lo < 200 && (s += hist[lo]) < n * .02) lo++; s = 0; while (hi > lo + 40 && (s += hist[hi]) < n * .02) hi--;
+  const R = cols.map(rgbOf), lut = new Uint8Array(768); for (let v = 0; v < 256; v++){ const t = clamp((v - lo) / (hi - lo), 0, 1) * (R.length - 1), k = Math.min(R.length - 2, t | 0); for (let q = 0; q < 3; q++) lut[v * 3 + q] = R[k][q] + (R[k + 1][q] - R[k][q]) * (t - k); }
+  for (let i = 0; i < d.length; i += 4){ if (!d[i + 3]) continue; const v = L(i) * 3; d[i] = lut[v]; d[i + 1] = lut[v + 1]; d[i + 2] = lut[v + 2]; }
+  x.putImageData(im, 0, 0); if (toneCache.size > 8) toneCache.clear(); toneCache.set(key, c); return c;
+}
+/* outline of a lettering, drawn over the subject so that the word stays readable */
+function outlineOf(c0, color, r){ const c = mk(c0.width, c0.height), x = c.getContext('2d'), t = tinted(c0, color); for (let a = 0; a < 24; a++) x.drawImage(t, Math.cos(a * .2618) * r, Math.sin(a * .2618) * r); x.globalCompositeOperation = 'destination-out'; x.drawImage(c0, 0, 0); return c; }
+/* pointed arch of an Armenian church door: half-width r, its top at y, down to b */
+function archPath(ctx, cx, y, r, b){ const e = r * .16, R0 = r + e, sp = y + Math.sqrt(R0 * R0 - e * e), f = Math.acos(e / R0); ctx.beginPath(); ctx.moveTo(cx - r, b); ctx.lineTo(cx - r, sp); ctx.arc(cx + e, sp, R0, Math.PI, Math.PI + f); ctx.arc(cx - e, sp, R0, Math.PI * 2 - f, Math.PI * 2); ctx.lineTo(cx + r, b); ctx.closePath(); }
+
+/* the four posters added in December 2026 */
+function renderEsth3(ctx, v, i, E){
+  const {comp, pk, story, cut, tag, sub, title, n, T0, B0, BW, bold, lightC, tx, tal, pad} = E, [C, B, L, D] = gradOf(pk), light = lightPal(pk), deep = mixC(D, '#000000', pk === 'creme' || pk === 'jaune' ? .72 : .35), pale = mixC(L, '#ffffff', .45);
+  const tint = (y0, y1, o) => { const g = ctx.createLinearGradient(0, y0, 0, y1); for (let k = 0; k <= 6; k++){ const t = k / 6; g.addColorStop(t, hexA(deep, o * t * t * (3 - 2 * t))); } ctx.fillStyle = g; ctx.fillRect(0, y0, W, H - y0); };
+  /* the subject is raised until the face is clear of the title */
+  const liftFace = (sb, look, ty) => { if (cut.kind !== 'perso' || ED?.photo?.bw) return; const q = placeCut(ctx, cut, sb, look, {dry:true}), up1 = Math.min(q.top + q.bh * .56 - ty, q.top - T0 - 120); if (up1 > 0) sb.h -= up1; };
+  if (comp === 'portail'){
+    /* nested church doors, darker outside, glowing inside; the subject stands on the threshold */
+    const th = n < 14 ? 200 : n < 26 ? 290 : 370, foot = sub ? 100 : 30, py = B0 - 60 - foot - th - 44, cx = W / 2, N = 6;
+    ctx.fillStyle = deep; ctx.fillRect(0, 0, W, H);
+    const ramp = t => t < .4 ? mixC(deep, C, t / .4) : t < .75 ? mixC(C, B, (t - .4) / .35) : mixC(B, L, (t - .75) / .25), y1 = T0 + (story ? 90 : 60);
+    let last;
+    for (let k = 0; k < N; k++){
+      const t = (k + 1) / N, r = 560 - k * 58, y = y1 + k * 50 - (k ? 0 : 30), col = ramp(t * .96);
+      ctx.save(); archPath(ctx, cx, y, r, py + 4); ctx.clip(); const g = ctx.createLinearGradient(0, y, 0, py); g.addColorStop(0, mixC(col, '#000000', .3)); g.addColorStop(.55, col); g.addColorStop(1, mixC(col, L, .22)); ctx.fillStyle = g; ctx.fillRect(0, y - 10, W, py - y + 20);
+      /* shadow thrown by the arch in front */
+      ctx.shadowColor = 'rgba(0,0,0,.62)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 16; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 10; archPath(ctx, cx, y - 6, r + 6, py + 60); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.strokeStyle = hexA(pale, .34); ctx.lineWidth = 2.5; archPath(ctx, cx, y, r, py + 40); ctx.stroke(); ctx.restore(); last = {y, r};
+    }
+    { const g = ctx.createRadialGradient(cx, py - 220, 0, cx, py - 220, 520); g.addColorStop(0, hexA(pale, .85)); g.addColorStop(1, hexA(L, 0)); ctx.save(); archPath(ctx, cx, last.y, last.r, py); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    inkGrain(ctx, .3);
+    if (cut){
+      const pw = cut.kind === 'perso' ? 1040 : 1060, top = cut.kind === 'perso' ? y1 + 120 : last.y + 50, sb = {x:cx - pw / 2, y:top, w:pw, h:(py - top) * (cut.kind === 'perso' ? 1.3 : 1) + 4}, look = {sat:0, con:1.2, bri:1.06}, m = maskedPhoto(CUR, cut, look), g = placeCut(ctx, cut, sb, look, {dry:true});
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ED?.photo ? H : py + 2); ctx.clip();
+      ctx.save(); ctx.globalAlpha = .55; ctx.filter = 'blur(30px)'; ctx.drawImage(tinted(m, deep), g.x + 10, g.y + 20, g.w, g.h); ctx.restore(); placeCut(ctx, cut, sb, look); ctx.restore();
+    } else if (CUR){ ctx.save(); archPath(ctx, cx, last.y - 56, last.r + 62, py + 2); ctx.clip(); drawPhoto(ctx, {...v, ...BW}, {x:cx - last.r - 62, y:last.y - 56, w:last.r * 2 + 124, h:py - last.y + 58}); ctx.restore(); }
+    /* the step: a plain band that carries the title */
+    ctx.fillStyle = deep; ctx.fillRect(0, py, W, H - py); ctx.fillStyle = B; ctx.fillRect(0, py, W, 7);
+    const t = poster(title, {x:56, y:py + 44, w:W - 112, h:th, al:.5, color:lightC, k:1.4, kMax:2, gap:.02, maxLines:3}); putPoster(ctx, t);
+    if (sub) small(ctx, 'sub', sub, W / 2, py + 44 + (t?.h || 0) + 28, {w:W - 200, h:80, size:34, lines:2, color:mixC(L, '#ffffff', .3), al:'center'});
+    if (tag){ const r = fit(ctx, tag, {maxW:W - 330, start:38, min:22, maxLines:1, body:true, ff:bold}); esthTag(ctx, r, tx, T0 + 70, tal, pale); }
+    inkGrain(ctx, .08); drawLogo(ctx, 'black', 130); return;
+  }
+  if (comp === 'mono'){
+    /* one colour from edge to edge; the title goes behind the subject and its outline passes in front */
+    const base = light ? C : mixC(C, D, .12); ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+    { const g = ctx.createRadialGradient(W * .5, H * .36, 60, W * .5, H * .4, H * .72); g.addColorStop(0, hexA(mixC(C, B, .45), .9)); g.addColorStop(1, hexA(light ? D : mixC(C, D, .85), .92)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    const tones = [deep, mixC(D, C, .55), mixC(C, L, .45), pale], ink = light ? '#141210' : pale, th = n < 9 ? 420 : n < 16 ? 520 : n < 30 ? 560 : 600, foot = sub ? 150 : 84, ty = B0 - foot - th;
+    let hid = 0; const t = poster(title, {x:36, y:ty, w:W - 72, h:th, va:1, color:ink, k:1.7, kMax:n < 9 ? 3 : 2.3, gap:.02, maxLines:4});
+    if (cut){
+      const sb = {x:-20, y:T0 + (cut.kind === 'perso' ? 120 : 200), w:W + 40, h:H - T0 - (cut.kind === 'perso' ? 120 : 200)}, map = s => duo(s, tones);
+      if (cut.kind !== 'perso'){ const q = placeCut(ctx, cut, sb, BW, {dry:true}); sb.h = Math.min(sb.h, Math.max(q.bh, (t ? t.y + t.h * .72 : H) - sb.y)); } else liftFace(sb, BW, t ? t.y : H);
+      inkGrain(ctx, .22); putPoster(ctx, t); const g = placeCut(ctx, cut, sb, BW, {dry:true}), m = maskedPhoto(CUR, cut, BW); hid = t ? hiddenPart(cut, g, t) : 0;
+      ctx.save(); ctx.globalAlpha = .5; ctx.filter = 'blur(36px)'; ctx.drawImage(tinted(m, light ? D : pale), g.x, g.y, g.w, g.h); ctx.restore();
+      layer(ctx, duo(g.bw < sb.w * .97 && (cut.box.x < .02 || cut.box.x + cut.box.w > .98) ? softSides(m, cut.box) : m, tones), g.x, g.y, g.w, g.h, 'Sujet détouré'); PHOTO_N++; BOXES.photo = {x:sb.x, y:sb.y, w:sb.w, h:sb.h, ir:m.width / m.height};
+      if (g.y + g.h < H - 4){ const e = g.y + g.h; tint(e - Math.min(420, g.bh * .5), e, 1); ctx.fillStyle = deep; ctx.fillRect(0, e - 1, W, H - e + 1); if (t) putPoster(ctx, light ? {...t, c:tinted(t.c, L)} : t); }
+      else tint(B0 - foot - 90, H, .92);
+    } else if (CUR){ const p = photoSheet({...v, ...BW}, {x:0, y:0, w:W, h:H}); ctx.drawImage(duo(p, tones), 0, 0); tint(ty - 160, B0, .85); inkGrain(ctx, .2); if (t) putPoster(ctx, light ? {...t, c:tinted(t.c, L)} : t); }
+    else { inkGrain(ctx, .22); putPoster(ctx, t); }
+    if (t && cut){
+      /* the more the subject hides the word, the more ink its front layer gets */
+      const c = mk(t.c.width, t.c.height), x = c.getContext('2d'), col = light ? mixC(L, '#ffffff', .4) : pale; x.globalAlpha = hid > .14 ? clamp(.25 + hid * .9, 0, .74) : 0; x.drawImage(tinted(t.c, col), 0, 0); x.globalAlpha = 1; x.drawImage(outlineOf(t.c, col, 5), 0, 0); layer(ctx, c, t.x - t.P, t.y - t.P, c.width, c.height, 'Contour du titre');
+    }
+    const on = CUR ? '#ffffff' : ink; if (sub){ const r = fit(ctx, sub, {role:'sub', maxW:W - pad * 2, maxH:92, start:36, min:24, maxLines:2, gap:.5, body:true, ff:bold}); drawText(ctx, r, pad - 20, B0 - 46 - r.h, {color:on}); }
+    if (tag){ const r = fit(ctx, tag, {maxW:W - 330, start:40, min:22, maxLines:1, body:true, ff:bold}); esthTag(ctx, r, tx, T0 + 74, tal, light && !(CUR && !cut) ? '#141210' : '#ffffff'); }
+    inkGrain(ctx, .1); drawLogo(ctx, 'black', 130); return;
+  }
+  if (comp === 'ruban'){
+    /* a column of the photo pulled into a long ribbon that flies out of the page */
+    ctx.drawImage(gradTex(pk), 0, 0); ctx.fillStyle = hexA(light ? C : D, .5); ctx.fillRect(0, 0, W, H);
+    const th = n < 14 ? 230 : n < 26 ? 320 : 400, foot = sub ? 130 : 66, ty = B0 - foot - th, tones = [deep, D, C, B, L, pale]; let src = null, g = null, sb;
+    if (cut){ sb = {x:cut.kind === 'perso' ? -60 : -20, y:T0 + 190, w:cut.kind === 'perso' ? W * .84 : W + 40, h:H - T0 - 190}; if (cut.kind !== 'perso') sb.h = Math.min(sb.h, ty + 140 - sb.y); liftFace(sb, BW, ty); g = placeCut(ctx, cut, sb, BW, {dry:true}); src = maskedPhoto(CUR, cut, BW); }
+    else if (CUR){ const bx = {x:64, y:T0 + 230, w:W * .56, h:ty - T0 - 250}, p = photoSheet({...v, ...BW}, bx), b = BOXES.photo; src = mk(b.w, b.h); src.getContext('2d').drawImage(p, -b.x, -b.y); g = {x:b.x, y:b.y, w:b.w, h:b.h, flat:true}; }
+    if (src){
+      const col = g.flat ? .985 : clamp(cut.box.x + cut.box.w * .6, 0, .985), x0 = g.x + col * g.w, s = mk(1, src.height), z = s.getContext('2d'), a = Math.round(col * (src.width - 8)); z.imageSmoothingQuality = 'high'; z.drawImage(src, a, 0, 8, src.height, 0, 0, 1, src.height);
+      const strip = duo(s, tones), rise = H * (story ? .3 : .38), RB = mk(W, H), q = RB.getContext('2d'); q.imageSmoothingQuality = 'high';
+      for (let X = Math.floor(x0); X < W; X++){ const t = (X - x0) / Math.max(1, W - x0), e = t * t * (3 - 2 * t), k = 1 + .12 * e, dy = -rise * e + Math.sin(t * Math.PI * 1.5) * 46; q.drawImage(strip, 0, 0, 1, strip.height, X, g.y + dy - g.h * (k - 1), 1, g.h * k); }
+      /* folds of light along the ribbon */
+      q.globalCompositeOperation = 'source-atop'; const f = q.createLinearGradient(x0, 0, W, 0); [[0, 'rgba(0,0,0,.45)'], [.16, 'rgba(0,0,0,0)'], [.42, 'rgba(255,255,255,.2)'], [.66, 'rgba(0,0,0,.26)'], [1, 'rgba(255,255,255,.1)']].forEach(([o, c]) => f.addColorStop(o, c)); q.fillStyle = f; q.fillRect(0, 0, W, H);
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14; layer(ctx, RB, 0, 0, W, H, 'Ruban'); ctx.restore();
+      if (cut) placeCut(ctx, cut, sb, BW, {vig:story}); else ctx.drawImage(src, g.x, g.y);
+    }
+    vGrad(ctx, ty - 240, H, deep, 0, .96, [.52, .74], true);
+    const t = poster(title, {x:52, y:ty, w:W - 104, h:th, va:1, color:'#fbf6ea', k:1.4, kMax:2, gap:.02, maxLines:3}); putPoster(ctx, t);
+    if (sub){ const r = fit(ctx, sub, {role:'sub', maxW:W - pad * 2, maxH:86, start:36, min:22, maxLines:2, gap:.5, body:true, ff:bold}); drawText(ctx, r, 54, B0 - 44 - r.h, {color:L}); }
+    if (tag){ const r = fit(ctx, tag, {maxW:W - 330, start:40, min:22, maxLines:1, body:true, ff:bold}); esthTag(ctx, r, tx, T0 + 74, tal, '#ffffff'); }
+    inkGrain(ctx, .14); drawLogo(ctx, 'black', 130); return;
+  }
+  /* front page of a magazine: name of the magazine behind the head, coloured border, serif headline */
+  const e = 30, frame = pk === 'creme' ? '#d8cbb0' : C, hy = SL.lang === 'hy', mast = hy ? 'ՆՈՐ ՍԵՐՈՒՆԴ' : 'NOR SEROUND', th = n < 14 ? 190 : n < 30 ? 270 : 350, foot = 158 + e, ty = B0 - foot - th - 20, look = {sat:.86, con:1.08, bri:1.03};
+  { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#efeae0'); g.addColorStop(1, mixC('#cfc6b6', C, .18)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  const M = c => poster(mast, {x:e + 34, y:T0 + e + 78, w:W - (e + 34) * 2, h:210, free:true, F:flare, color:c, k:1.5, kMax:2.4, gap:.02, maxLines:1}), rowY = T0 + e + 28;
+  if (cut){
+    const m = M(light && !ownOf(pk) ? '#1a1714' : frame), top = T0 + e + 78 + (m ? m.h * .5 : 100), sb = {x:0, y:top, w:W, h:H - top}; if (cut.kind !== 'perso') sb.h = Math.min(sb.h, ty + 150 - top); liftFace(sb, look, ty);
+    inkGrain(ctx, .12); if (m) layer(ctx, m.c, m.x - m.P, m.y - m.P, m.c.width, m.c.height, 'Nom du magazine');
+    const g = placeCut(ctx, cut, sb, look, {dry:true}); ctx.save(); ctx.globalAlpha = .3; ctx.filter = 'blur(26px)'; ctx.drawImage(tinted(maskedPhoto(CUR, cut, look), '#2a1f16'), g.x + 14, g.y + 16, g.w, g.h); ctx.restore(); placeCut(ctx, cut, sb, look, {vig:story});
+  } else {
+    if (CUR){ drawPhoto(ctx, {...v, ...look}, {x:0, y:0, w:W, h:H}); vGrad(ctx, 0, T0 + 420, '#0d0b0a', .5, 0, null, true); } else { ctx.drawImage(gradTex(pk), 0, 0); }
+    const m = M('#fbf6ea'); if (m) layer(ctx, m.c, m.x - m.P, m.y - m.P, m.c.width, m.c.height, 'Nom du magazine');
+  }
+  vGrad(ctx, ty - 220, H, '#0d0b0a', 0, .92, [.55, .72], true);
+  const t = poster(title, {x:e + 36, y:ty, w:W - (e + 36) * 2, h:th, va:1, F:flare, color:'#fbf6ea', k:1.25, kMax:1.75, gap:.018, maxLines:3}); putPoster(ctx, t);
+  if (sub){ const r = fit(ctx, sub, {role:'sub', maxW:W - (e + 44) * 2 - 150, maxH:84, start:34, min:22, maxLines:2, gap:.5, body:true, ff:{font:'archivo'}}); ctx.fillStyle = frame; ctx.fillRect(e + 40, ty + th + 26, 6, r.h + 8); drawText(ctx, r, e + 62, ty + th + 30, {color:'#fbf6ea'}); }
+  const small2 = cut ? '#1a1714' : '#fbf6ea'; ctx.fillStyle = small2; ctx.fillRect(e + 36, rowY + 36, W - (e + 36) * 2, 2);
+  if (tag){ const r = fit(ctx, tag, {maxW:W - 420, start:28, min:20, maxLines:1, body:true, ff:bold}); esthTag(ctx, r, e + 38, rowY, 'left', small2); }
+  { const r = fit(ctx, hy ? 'Հ․Յ․Դ․ ՆՈՐ ՍԵՐՈՒՆԴ' : 'F.R.A. NOR SEROUND', {maxW:380, start:28, min:18, maxLines:1, body:true, ff:bold}); drawText(ctx, {...r, role:''}, W - e - 38, rowY, {align:'right', color:small2}); }
+  inkGrain(ctx, .1); ctx.fillStyle = frame; ctx.fillRect(0, 0, W, e); ctx.fillRect(0, H - e, W, e); ctx.fillRect(0, 0, e, H); ctx.fillRect(W - e, 0, e, H);
+  esthLogo(ctx, B0 - e - 30, e + 30, 'right');
 }
 function hexA(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 
@@ -1925,7 +2063,7 @@ const RUG = 29;
 const RUGS = {rouge:['#86201f', '#1e2f52', '#eadfc6', '#c98a2e'], grenat:['#5f1418', '#24365c', '#eadfc6', '#c98a2e'], corail:['#c4412f', '#1e2f52', '#f3e6cb', '#e3a13c'], jaune:['#d9a021', '#7c1d1d', '#f5ecd2', '#1e2f52'], abricot:['#c46a1b', '#6f1a1c', '#f3e6cb', '#20345c'], bleu:['#1b2f58', '#8c2320', '#eadfc6', '#c98a2e'], encre:['#211f1d', '#7f2220', '#e6dcc4', '#b98435'], creme:['#e6dac0', '#8c2320', '#20345c', '#c98a2e']};
 function rugTex(k){
   const key = 'r' + k + H; if (paperCache.has(key)) return paperCache.get(key);
-  const C = (RUGS[k] || RUGS.rouge).map(h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }), w = W / 6, h = Math.round(H / 6), s = mk(w, h), sx = s.getContext('2d'), im = sx.createImageData(w, h), r = mulberry(7);
+  const C = rugOf(k).map(h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }), w = W / 6, h = Math.round(H / 6), s = mk(w, h), sx = s.getContext('2d'), im = sx.createImageData(w, h), r = mulberry(7);
   const put = (x, y, c) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const o = (y * w + x) * 4, j = 1 + (r() - .5) * .13; im.data[o] = C[c][0] * j; im.data[o + 1] = C[c][1] * j; im.data[o + 2] = C[c][2] * j; im.data[o + 3] = 255; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
     const e = Math.min(x, y, w - 1 - x, h - 1 - y); if (e >= RUG) continue;
@@ -1990,6 +2128,7 @@ function renderEsth2(ctx, v, i){
   const comp = compOf(i), pal = palOf(i), acc = pal.c, pk = palKey(i), story = S.fmt === 'story', pad = 64, cut = cutOf(CUR, i), {tag, sub, title} = esthTexts(), n = title.length;
   const T0 = story ? SAFE.top : 0, B0 = story ? H - SAFE.bottom + 60 : H, BW = {sat:0, con:1.25, bri:1.04}, bold = {font:'archivo', b:true}, lightC = '#f4efe3';
   const left = S.pos === 'right' && !story || story, tx = left ? pad : W - pad, tal = left ? 'left' : 'right';
+  if (['portail', 'mono', 'ruban', 'une'].includes(comp)){ renderEsth3(ctx, v, i, {comp, pk, story, cut, tag, sub, title, n, T0, B0, BW, bold, lightC, tx, tal, pad}); return; }
   if (comp === 'heros'){
     /* blurred photo, flat block of colour, the person in front of it, the name across the chest */
     ctx.fillStyle = '#171412'; ctx.fillRect(0, 0, W, H);
@@ -2016,17 +2155,17 @@ function renderEsth2(ctx, v, i){
   if (comp === 'degrade'){
     /* grainy gradient, giant title, black and white subject with coloured echoes behind it */
     ctx.drawImage(gradTex(pk), 0, 0);
-    const dark = pk === 'jaune' || pk === 'creme', ink = dark ? '#141210' : lightC, y0 = T0 + 176, th = n < 14 ? 370 : n < 30 ? 470 : 540;
+    const dark = lightPal(pk), ink = dark ? '#141210' : lightC, y0 = T0 + 176, th = n < 14 ? 370 : n < 30 ? 470 : 540;
     const mkT = (y, q = 1) => poster(title, {x:36, y, w:W - 72, h:th * q, color:ink, k:1.7, kMax:2.6, gap:.02, maxLines:4}); let t = mkT(y0), over = false;
     if (cut){
       const hd = t ? t.h : 0, sb = {x:-10, y:y0 + hd * .56, w:W + 20, h:H - y0 - hd * .56}; let g = placeCut(ctx, cut, sb, BW, {dry:true});
       over = !!t && hiddenPart(cut, g, t) > .34; if (over){ t = mkT(y0, .8); sb.y = y0 + t.h + 20; sb.h = H - sb.y; g = placeCut(ctx, cut, sb, BW, {dry:true}); }
       putPoster(ctx, t);
-      const m = maskedPhoto(CUR, cut, BW), G = GRADS[pk] || GRADS.rouge; [[3, G[3], .5], [2, G[1], .7], [1, G[2], .85]].forEach(([q, col, o]) => { ctx.save(); ctx.globalAlpha = o; ctx.drawImage(tinted(m, col), g.x + q * 46, g.y + q * 10, g.w, g.h); ctx.restore(); });
+      const m = maskedPhoto(CUR, cut, BW), G = gradOf(pk); [[3, G[3], .5], [2, G[1], .7], [1, G[2], .85]].forEach(([q, col, o]) => { ctx.save(); ctx.globalAlpha = o; ctx.drawImage(tinted(m, col), g.x + q * 46, g.y + q * 10, g.w, g.h); ctx.restore(); });
       placeCut(ctx, cut, sb, BW);
     } else if (CUR){
       /* no cut-out: a black and white print with rounded corners and its two coloured echoes */
-      const G = GRADS[pk] || GRADS.rouge, top = y0 + (t?.h || 0) + 56, bx = frameOverride({x:92, y:top, w:W - 184, h:B0 - top - 210}); [[2, G[3], .6], [1, G[2], .9]].forEach(([q, col, o]) => { ctx.save(); ctx.globalAlpha = o; ctx.fillStyle = col; ctx.fillRect(bx.x + q * 26, bx.y + q * 26, bx.w, bx.h); ctx.restore(); });
+      const G = gradOf(pk), top = y0 + (t?.h || 0) + 56, bx = frameOverride({x:92, y:top, w:W - 184, h:B0 - top - 210}); [[2, G[3], .6], [1, G[2], .9]].forEach(([q, col, o]) => { ctx.save(); ctx.globalAlpha = o; ctx.fillStyle = col; ctx.fillRect(bx.x + q * 26, bx.y + q * 26, bx.w, bx.h); ctx.restore(); });
       drawPhoto(ctx, {...v, ...BW}, {x:92, y:top, w:W - 184, h:B0 - top - 210}); putPoster(ctx, t);
     } else putPoster(ctx, t);
     const sr = sub ? fit(ctx, sub, {role:'sub', maxW:W - pad * 2, maxH:100, start:36, min:24, maxLines:2, gap:.5, body:true, ff:bold}) : null;
@@ -2054,7 +2193,7 @@ function renderEsth2(ctx, v, i){
   }
   if (comp === 'tapis'){
     /* the visual is a rug: woven border, subject standing in the field */
-    const m = RUG * 6, field = {rouge:'#1c2a49', grenat:'#1c2a49', corail:'#1e2f52', jaune:'#5f1618', abricot:'#5f1a16', bleu:'#6a1a1a', encre:'#4c1516', creme:'#7a1f1d'}[pk] || '#1c2a49', gold = '#e6b25a'; clothTex(ctx, field, m - 6);
+    const m = RUG * 6, field = {rouge:'#1c2a49', grenat:'#1c2a49', corail:'#1e2f52', jaune:'#5f1618', abricot:'#5f1a16', bleu:'#6a1a1a', encre:'#4c1516', creme:'#7a1f1d'}[pk] || (ownOf(pk) || [])[2] || '#1c2a49', gold = '#e6b25a'; clothTex(ctx, field, m - 6);
     const y0 = Math.max(m + 44, T0 + 30), iw = W - 2 * m; let y = y0;
     if (tag){ const r = fit(ctx, tag, {maxW:iw - 60, start:36, min:20, maxLines:1, body:true, ff:bold}); esthTag(ctx, r, W / 2, y, 'center', gold); y += r.h + 26; }
     const th = n < 14 ? 220 : n < 30 ? 310 : 400, t = poster(title, {x:m + 44, y, w:iw - 88, h:th, al:.5, F:flare, color:lightC, k:1.35, kMax:1.9, gap:.018, maxLines:5}); const ty = y; y += (t?.h || 0) + 26;
@@ -2069,9 +2208,8 @@ function renderEsth2(ctx, v, i){
     ctx.save(); ctx.strokeStyle = gold; ctx.lineWidth = 3; ctx.strokeRect(m + 10, m + 10, W - 2 * m - 20, H - 2 * m - 20); ctx.restore();
     inkGrain(ctx, .1); esthLogo(ctx, H - m - 34 - (story ? 60 : 0), m + 34); return;
   }
-  if (comp === 'riso'){
-    /* two inks printed out of register: the colour under, the dark one shifted, the title overprinted */
-    const paper = '#f0eadb', dark = pk === 'bleu' ? '#b3261e' : '#17244a', col = pk === 'encre' ? '#b3261e' : pk === 'creme' ? '#e8891c' : pk === 'jaune' ? '#ffd800' : acc; ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H);
+  { /* two inks printed out of register: the colour under, the dark one shifted, the title overprinted */
+    const paper = '#f0eadb', dark = ownOf(pk) ? ownOf(pk)[2] : pk === 'bleu' ? '#b3261e' : '#17244a', col = pk === 'encre' ? '#b3261e' : pk === 'creme' ? '#e8891c' : pk === 'jaune' ? '#ffd800' : acc; ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H);
     const th = n < 14 ? 330 : n < 30 ? 430 : 520, foot = tag || sub ? 116 : 40, t = poster(title, {x:44, y:B0 - foot - th, w:W - 88, h:th, va:1, color:dark, k:1.55, kMax:2.3, gap:.02, maxLines:4}), f = {x:44, y:T0 + (story ? 20 : 44), w:W - 88, h:0}; f.h = (t ? t.y - 26 : B0 - foot) - f.y;
     if (CUR){
       const p = photoSheet({...v, sat:0, con:1.3, bri:1.1}, f), b = BOXES.photo, q = mk(b.w, b.h); q.getContext('2d').drawImage(p, -b.x, -b.y);
@@ -2087,27 +2225,6 @@ function renderEsth2(ctx, v, i){
     if (sub){ const r = fit(ctx, sub, {role:'sub', maxW:W - 60 - sx, maxH:72, start:32, min:18, maxLines:2, gap:.45, body:true, ff:{font:'archivo'}}); drawText(ctx, r, sx, by - r.h / 2, {color:dark}); }
     inkGrain(ctx, .2); drawLogo(ctx, 'black', 130); return;
   }
-  /* photo inside the letters: the title fills the page, the subject comes out of it */
-  const bgc = pk === 'encre' ? '#121110' : acc, lightBg = pal.on === '#121110', ink = lightBg ? '#121110' : lightC; ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H); inkGrain(ctx, .16);
-  const y0 = T0 + 190, foot = sub ? 150 : 70, th = B0 - y0 - foot, t = poster(title, {x:34, y:y0, w:W - 68, h:th, color:'#ffffff', k:n < 9 ? 3.2 : 2.3, kMax:n < 9 ? 5 : 3.4, gap:.018, maxLines:4});
-  if (t){
-    t.y += (th - t.h) / 2; const c = mk(W, H), x = c.getContext('2d'), full = {x:0, y:Math.max(0, t.y - 40), w:W, h:t.h + 80}; x.drawImage(t.c, t.x - t.P, t.y - t.P);
-    if (CUR){
-      const p = photoSheet({...v, sat:.9, con:1.15, bri:1.14}, full); /* the photo is pushed darker on a light page and lighter on a dark one: the word must read first */
-      const q = mk(W, H), z = q.getContext('2d'), m = meanLum(p); z.filter = lightBg ? `brightness(${clamp(.36 / Math.max(.05, m), .35, 1)}) contrast(1.12)` : `brightness(${clamp(.6 / Math.max(.05, m), 1, 2.4)})`; z.drawImage(p, 0, 0); z.filter = 'none';
-      z.fillStyle = lightBg ? 'rgba(18,14,12,.16)' : 'rgba(255,244,225,.24)'; z.fillRect(0, 0, W, H);
-      x.globalCompositeOperation = 'source-in'; x.drawImage(q, 0, 0);
-    } else { x.globalCompositeOperation = 'source-in'; x.fillStyle = ink; x.fillRect(0, 0, W, H); }
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8; layer(ctx, c, 0, 0, W, H, 'Titre'); ctx.restore(); BOXES.main = {x:t.x, y:t.y, w:t.w, h:t.h, gap:t.gap, align:'left', size:t.size};
-    if (cut){
-      const g = coverGeo(v, full), hid = hiddenPart(cut, g, t), mp = maskedPhoto(CUR, cut, {sat:.95, con:1.12, bri:1.06});
-      /* the subject comes out of the letters only when enough of the title stays readable */
-      if (hid < .36 && [0, .5].every(q => hiddenPart(cut, g, {...t, y:t.y + t.h * q, h:t.h / 2}) < .5)){ const q = mk(W, H), z = q.getContext('2d'); z.drawImage(mp, g.x, g.y, g.w, g.h); z.globalCompositeOperation = 'destination-in'; z.fillStyle = '#000'; z.fillRect(full.x, full.y, full.w, t.y + t.h - full.y); layer(ctx, q, 0, 0, W, H, 'Sujet détouré'); }
-    }
-  }
-  if (tag){ const r = fit(ctx, tag, {maxW:W - 330, start:40, min:22, maxLines:1, body:true, ff:bold}); esthTag(ctx, r, tx, T0 + 74, tal, ink); }
-  if (sub){ const r = fit(ctx, sub, {role:'sub', maxW:W - pad * 2, maxH:92, start:36, min:24, maxLines:2, gap:.5, body:true, ff:bold}); drawText(ctx, r, pad, B0 - 52 - r.h, {color:ink}); }
-  drawLogo(ctx, 'black', 130);
 }
 
 /* Déclaration forte: big text; guillemets open on the first page and close on the last page of each language */
@@ -2136,7 +2253,7 @@ const LAY2 = {auto:'Auto', photo:'Grande photo + texte', portrait:'Portrait + te
 /* the slide-2 style that continues the look of each proposal of slide 1, and the styles that go well with each kind of post */
 const SUITE = {news:['fondu', 'bandeau', 'cadre'], citation:['fondu', 'surligne', 'bandeau'], commem:['fondu', 'passe', 'bandeau'], perso:['duo', 'vignette', 'passe'], breaking:['fondu', 'bandeau', 'cadre']};
 /* Esthétique: the slides that follow each composition */
-const SUITE_ESTH = {echo:'echo', papier:'papier', derriere:'fondu', affiche:'couleur', dechire:'papier', vertical:'papier', heros:'bandeau', degrade:'degrade', archive:'lettre', tapis:'tapis', riso:'papier', lettres:'couleur'};
+const SUITE_ESTH = {echo:'echo', papier:'papier', derriere:'fondu', affiche:'couleur', rubans:'bandeau', vertical:'papier', heros:'bandeau', degrade:'degrade', archive:'lettre', tapis:'tapis', riso:'papier', portail:'degrade', mono:'couleur', ruban:'degrade', une:'papier'};
 const suiteOf = i => isEsth(S.cat) ? SUITE_ESTH[compOf(i)] : (SUITE[famOf(S.cat)] || SUITE.news)[i];
 const LAY_FIT = {esth2:['suite', 'tapis', 'degrade', 'lettre', 'papier', 'couleur', 'bandeau'], esth:['suite', 'papier', 'echo', 'couleur', 'fondu', 'texte'], news:['suite', 'fondu', 'bandeau', 'cadre', 'frise', 'photo'], citation:['suite', 'surligne', 'citation', 'bandeau', 'texte'], commem:['suite', 'passe', 'fondu', 'bandeau', 'frise'], perso:['suite', 'duo', 'vignette', 'portrait', 'passe'], declaration:['suite', 'texte', 'couleur', 'citation', 'bandeau'], breaking:['suite', 'bandeau', 'cadre', 'fondu', 'couleur']};
 const layGroups = () => { const a = LAY_FIT[famOf(S.cat)] || LAY_FIT.news; return [a, Object.keys(LAY2).filter(l => l !== 'auto' && !a.includes(l) && (l !== 'suite'))]; };
@@ -2409,7 +2526,7 @@ function renderPage(ctx, v, i){
     if (pap) inkGrain(ctx, .08);
   } else if (lay === 'tapis' || lay === 'degrade' || lay === 'lettre'){
     /* the pages of the second set: rug border, grainy gradient or archive letter */
-    const rug = lay === 'tapis', let_ = lay === 'lettre', gk = pal ? palKey(i) : c === 'breaking' ? 'rouge' : 'grenat', m = rug ? RUG * 6 : 0, lightPage = lay === 'degrade' && (gk === 'jaune' || gk === 'creme');
+    const rug = lay === 'tapis', let_ = lay === 'lettre', gk = pal ? palKey(i) : c === 'breaking' ? 'rouge' : 'grenat', m = rug ? RUG * 6 : 0, lightPage = lay === 'degrade' && lightPal(gk);
     if (rug){ clothTex(ctx, '#efe6d2', m - 6); ctx.drawImage(rugTex(gk), 0, 0); bg = '#efe6d2'; ink = '#2a1f16'; acc = '#8c2320'; }
     else if (let_){ ctx.drawImage(letterTex(), 0, 0); bg = '#e9dabb'; ink = '#2a1f16'; acc = '#a3271f'; }
     else { ctx.drawImage(gradTex(gk), 0, 0); ink = lightPage ? '#141210' : '#ffffff'; acc = ink; bg = pal ? pal.c : '#6d141a'; if (!lightPage){ ctx.fillStyle = 'rgba(20,4,4,.26)'; ctx.fillRect(0, 0, W, H); } }
@@ -3213,19 +3330,29 @@ function paintEsthBar(i){
   if (b.dataset.cat !== S.cat){
     b.dataset.cat = S.cat;
     const op = (o, a) => (a ? `<option value="">${a}</option>` : '') + Object.entries(o).map(([k, v]) => `<option value="${k}">${v.n || v}</option>`).join('');
-    b.innerHTML = `<label>Composition<span><select data-o="comp">${op(compsOf())}</select><button type="button" title="Essayer la composition suivante" aria-label="Composition suivante">›</button></span></label><label>Couleur<span><select data-o="pal">${op(PALS, 'Automatique')}</select></span></label><label>Détourage du sujet<span><select data-o="cut">${op({perso:'Personne', fond:'Ciel ou fond uni', non:'Sans détourage'}, 'Automatique')}</select></span></label>`;
+    b.innerHTML = `<label>Composition<span><select data-o="comp">${op(compsOf())}</select><button type="button" title="Essayer la composition suivante" aria-label="Composition suivante">›</button></span></label><div class="sw">Couleur de l’affiche<div></div></div><div class="own" hidden>${['Principale', 'Seconde', 'Foncée'].map((l, k) => `<label>${l}<input type="color" data-k="${k}"></label>`).join('')}</div><label>Autres couleurs<span><select data-o="pal">${op({...PALS, own:'Mes couleurs'}, 'Automatique')}</select></span></label><label>Détourage du sujet<span><select data-o="cut">${op({perso:'Personne', fond:'Ciel ou fond uni', non:'Sans détourage'}, 'Automatique')}</select></span></label>`;
     b.dataset.i = i;
   }
   const o = esthOpt(i); b.querySelectorAll('select').forEach(s => { const v = s.dataset.o === 'comp' ? compOf(i) : o[s.dataset.o] || ''; if (s.value !== v) s.value = v; });
+  /* three reference colours for this composition, then the user's own three */
+  const E = compsOf()[compOf(i)], now = o.pal === 'own' ? 'own' : o.pal || E.pal, box = b.querySelector('.sw div'), sig = E.cols.join() + now;
+  if (box.dataset.sig !== sig){
+    box.dataset.sig = sig; const chip = k => { const [c, d] = gradOf(k); return `linear-gradient(135deg,${c} 50%,${d} 50%)`; };
+    box.innerHTML = E.cols.map(k => `<button type="button" data-pal="${k}" class="${now === k ? 'on' : ''}" title="${PALS[k].n}" aria-label="${PALS[k].n}" aria-pressed="${now === k}"><i style="background:${chip(k)}"></i></button>`).join('') + `<button type="button" data-pal="own" class="mine ${now === 'own' ? 'on' : ''}" aria-pressed="${now === 'own'}"><i style="background:conic-gradient(#e33,#fb0,#3b6,#28f,#a3c,#e33)"></i>Mes couleurs</button>`;
+  }
+  const own = b.querySelector('.own'); own.hidden = now !== 'own'; if (!own.hidden && o.own) own.querySelectorAll('input').forEach(q => { if (q !== document.activeElement && q.value !== o.own[q.dataset.k]) q.value = o.own[q.dataset.k]; });
 }
+/* the first time, "Mes couleurs" starts from the colours on screen */
+function pickPal(i, k){ if (k === 'own'){ const o = (S.edits[optKey(i)] ||= {}); if (!o.own){ const g = gradOf(palKey(i)); o.own = [g[0], g[1], g[3]]; } } setEsth(i, 'pal', k === compsOf()[compOf(i)].pal ? '' : k); }
+grid.addEventListener('input', e => { const el = e.target.closest('.estb .own input'); if (!el) return; const i = +el.closest('.estb').dataset.i, o = S.edits[optKey(i)]; if (!o?.own) return; o.own = o.own.map((c, k) => k === +el.dataset.k ? el.value : c); clearTimeout(pickPal.t); pickPal.t = setTimeout(render, 120); });
 function setEsth(i, k, v){
   const o = (S.edits[optKey(i)] ||= {}); if (v) o[k] = v; else delete o[k];
   /* another composition: the moves made by hand for the previous one are forgotten (font and colour are kept) */
   if (k === 'comp') for (const f of ['', 'story|']){ const e = S.edits[f + S.cat + '|' + i]; if (e) for (const r of ['main', 'sub', 'tag', 'block', 'photo', 'logo', 'grad']) if (e[r]) for (const q of ['dx', 'dy', 'scale', 'width', 'gap', 'align', 'bx', 'by', 'bw', 'bh', 'h', 'o']) delete e[r][q]; }
   render();
 }
-grid.addEventListener('change', e => { const el = e.target.closest('.estb select'); if (el) setEsth(+el.closest('.estb').dataset.i, el.dataset.o, el.value); });
-grid.addEventListener('click', e => { const b = e.target.closest('.estb button'); if (!b) return; const i = +b.closest('.estb').dataset.i; const K = Object.keys(compsOf()); setEsth(i, 'comp', K[(K.indexOf(compOf(i)) + 1) % K.length]); });
+grid.addEventListener('change', e => { const el = e.target.closest('.estb select'); if (!el) return; const i = +el.closest('.estb').dataset.i; el.dataset.o === 'pal' ? pickPal(i, el.value) : setEsth(i, el.dataset.o, el.value); });
+grid.addEventListener('click', e => { const b = e.target.closest('.estb button'); if (!b) return; const i = +b.closest('.estb').dataset.i; if (b.dataset.pal){ pickPal(i, b.dataset.pal); return; } const K = Object.keys(compsOf()); setEsth(i, 'comp', K[(K.indexOf(compOf(i)) + 1) % K.length]); });
 /* style of slides 2 and 3, for one proposal */
 function pickLayUI(i, k, l){ chooseLay(i, k, l); const s = slideInfo(S.slide); if (s.k !== k) S.slide = (s.s - s.k) + k; render(); }
 grid.addEventListener('change', e => { const el = e.target.closest('.lays select'); if (el) pickLayUI(+el.dataset.i, +el.dataset.k, el.value); });
